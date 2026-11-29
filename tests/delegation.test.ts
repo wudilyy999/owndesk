@@ -106,3 +106,40 @@ test("full access is per task; a child inherits only its lead’s operational to
     assert.deepEqual(toolsForTask({ ...config, fullAccessChildren: true }, true), {})
   }
 })
+
+test("an installation grant applies across agent roles and respects explicit task contracts", () => {
+  const full = { workstationAccess: "full" as const }
+  for (const context of [
+    {},
+    { objectiveRound: {} },
+    { lifeSession: { prompt: "Explore" } },
+  ]) {
+    const lead = toolsForTask({ ...full, ...context })
+    const child = toolsForTask({ ...full, ...context }, true)
+    for (const name of ["fs_write", "fs_read", "browser_open", "ask_user"])
+      assert(name in lead && name in child)
+    assert("run_full_access_agent" in lead && "report_to_parent" in child)
+    assert(!("complete_task" in child))
+    assert.equal("life_log" in lead, "lifeSession" in context)
+  }
+  const life = { lifeSession: { prompt: "Explore" } }
+  assert(!("key_type" in toolsForTask({ ...life, workstationAccess: "standard" })))
+  assert("key_type" in toolsForTask({ ...life, ...full }))
+  assert.match(
+    buildInstructions(
+      { ...life, ...full, memories: [], instructions: "" },
+      "2026-11-29T00:00:00Z"
+    ),
+    /# Workstation/
+  )
+  for (const purpose of [
+    { lifeSession: { coview: {} } },
+    { workflowCompilation: {} },
+    { workflowExecution: {} },
+    { manualCompilation: {} },
+  ]) {
+    assert(!("run_full_access_agent" in toolsForTask({ ...full, ...purpose })))
+    assert.deepEqual(toolsForTask({ ...full, ...purpose }, true), {})
+  }
+  assert(!("fs_write" in toolsForTask({ ...full, workstationChannel: "desktop" })))
+})

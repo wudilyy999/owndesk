@@ -1,3 +1,4 @@
+import { workstationAccessSchema } from "@/lib/agent/workstation-access"
 import { withdrawnMemory } from "@/lib/companion/forgotten"
 import { continuationAtAdmission } from "@/lib/continuation"
 import { randomUUID } from "node:crypto"
@@ -25,7 +26,7 @@ import {
   TASK_QUEUE,
   TASK_WORKFLOW,
 } from "@/lib/durable"
-import { getMaxSteps } from "@/lib/config"
+import { getMaxSteps, getSetting } from "@/lib/config"
 import { agentSnapshot } from "@/lib/agent/snapshot"
 import { assertDelegationRoster } from "@/lib/agent/roster"
 import { freezeWorkflowCompilation, freezeWorkflowExecution } from "@/lib/workflows"
@@ -85,6 +86,15 @@ export async function submitTask(ownerId: string, source: string, raw: TaskInput
     input.timeZone,
     !input.workflowExecution || input.workflowExecution.allowRepair === true
   )
+  if (
+    input.workstationAccess &&
+    (!["web", "companion"].includes(source) || input.fullAccessChildren)
+  )
+    throw new HttpError(400, "工作站权限只能由主人为本次任务选择一次")
+  if (config.runtime === "agent")
+    config.workstationAccess =
+      input.workstationAccess ??
+      workstationAccessSchema.parse(await getSetting("agent.workstationAccess"))
   if (input.fullAccessChildren) {
     if (
       !["web", "companion"].includes(source) ||
@@ -703,6 +713,7 @@ export async function getTask(ownerId: string, taskId: string) {
     segments: segments.rows,
     configSnapshot: {
       runtime: task.configSnapshot.runtime,
+      workstationAccess: task.configSnapshot.workstationAccess,
       model: task.configSnapshot.model,
     },
     thread: thread ?? null,

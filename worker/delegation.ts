@@ -92,6 +92,9 @@ export async function executeDelegate(
         task.ownerId,
         task.configSnapshot.timeZone
       )
+      // Keep the grant made for this task even if the owner changed the default since admission.
+      if (task.configSnapshot.workstationAccess)
+        config.workstationAccess = task.configSnapshot.workstationAccess
       const { files } = await trackActivity(task.id, () =>
         collectArtifacts(task.id, segmentNo, actionNo, task.agentId, input.files, {
           requireHumanReview: false,

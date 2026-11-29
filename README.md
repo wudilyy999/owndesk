@@ -24,7 +24,7 @@ It chats with you, works on a real desktop, keeps long-running goals moving, and
 
 Give OwnDesk a task in plain language. It opens a browser, works with files and desktop apps, and hands back something you can download. You can watch its screen, take over for a login, and hand control back. Bigger goals run in rounds until they are done.
 
-On a chat task card or in the task composer, you can grant a child agent full access to the task’s workstation. The lead hands it the desktop for one assignment and resumes when it reports back. They share files, the task budget and action approvals. Read-only analysts can still work in parallel.
+In Settings → Models and Agents, choose the default workstation access for **all agents**. Full Access applies to new tasks, including scheduled work and autonomous activity. You can override it on the chat confirmation card or the task form. The lead, an approved handoff recipient, and a foreground child use the same grant, fixed when the task starts. They share the task budget and still request approval for sensitive actions. Side-by-side link reading, workflow replay, and candidate evaluation keep their dedicated environments.
 
 When you want OwnDesk itself to change, describe the change in chat. It builds and tests a new version in an isolated copy, and you decide whether to adopt it. If the new version fails its health checks, OwnDesk switches back to the previous image and keeps your tasks and files.
 

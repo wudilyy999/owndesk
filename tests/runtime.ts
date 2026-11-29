@@ -54,6 +54,7 @@ assert(
     "paymentsubmit",
     "handoff",
     "workstationchild",
+    "agentaccess",
     "routinehandoff",
     "objectives",
   ].includes(focus),
@@ -204,29 +205,46 @@ const modelServer = createServer((req, res) => {
     const scenario = scenarios.get(marker[2])!
     scenario.calls.push(body)
     const index = scenario.calls.length
-    if (scenario.kind === "workstationchild") {
+    if (scenario.kind === "agentaccess" && index <= 2) {
+      assert(
+        body.tools.some(
+          (t: { function: { name: string } }) =>
+            t.function.name === "run_full_access_agent"
+        )
+      )
+      if (index === 1)
+        return answer(res, index, "fs_write", { path: "source.csv", content: goodCsv })
+      await scenario.beforeComplete!()
+      return answer(res, index, "delegate", {
+        agentId: scenario.targetId,
+        brief: "Create report.csv with your foreground assistant",
+        files: [{ path: "source.csv", mediaType: "text/csv" }],
+      })
+    }
+    if (scenario.kind === "workstationchild" || scenario.kind === "agentaccess") {
       const names = body.tools.map((t: { function: { name: string } }) => t.function.name)
-      const child = index === 2 || index === 3
+      const turn = scenario.kind === "agentaccess" ? index - 2 : index
+      const child = turn === 2 || turn === 3
       assert.equal(names.includes("report_to_parent"), child)
       assert.equal(names.includes("complete_task"), !child)
       assert.equal(names.includes("run_full_access_agent"), !child)
       if (child)
         assert.match(JSON.stringify(body.messages), /You are the foreground child/)
-      if (index === 1)
+      if (turn === 1)
         return answer(res, index, "run_full_access_agent", {
           brief: "Create report.csv for the lead",
         })
-      if (index === 2)
+      if (turn === 2)
         return answer(res, index, "fs_write", { path: "report.csv", content: goodCsv })
-      if (index === 3)
+      if (turn === 3)
         return answer(res, index, "report_to_parent", {
           summary: "report.csv is ready for verification",
         })
-      if (index === 4) {
+      if (turn === 4) {
         assert.match(JSON.stringify(body.messages), /ready for verification/)
         return answer(res, index, "fs_read", { path: "report.csv" })
       }
-      assert.equal(index, 5)
+      assert.equal(turn, 5)
       assert.match(JSON.stringify(body.messages), /2026-10-13,200/)
       return answer(res, index, "complete_task", {
         summary: "Checked the child’s CSV",
@@ -1556,7 +1574,7 @@ try {
       const { taskId } = await submitTask(ownerId, source, {
         agentId: agent.id,
         ...(kind === "workstationchild" ? { fullAccessChildren: true as const } : {}),
-        ...(kind.startsWith("handoff_")
+        ...(kind.startsWith("handoff_") || kind === "agentaccess"
           ? {
               delegateAgentIds: [
                 scenario.targetId!,
@@ -7601,18 +7619,56 @@ try {
           "Actual owner-authenticated /objectives page: nav link, list, cross-origin create refused, create with an optional round limit, achieved status after reload, resume and pause buttons",
       })
     }
-    if (focus === "workstationchild") {
-      const run = await submit("workstationchild")
-      const result = await completed(run.taskId)
-      assert.equal(run.scenario.calls.length, 5)
-      assert.equal(result.artifacts.length, 1)
-      assert.equal(
-        await readFile(
-          path.join(process.env.ARTIFACT_DIR!, result.artifacts[0].storagePath),
-          "utf8"
-        ),
-        goodCsv
+    if (focus === "workstationchild" || focus === "agentaccess") {
+      if (focus === "agentaccess") await setSetting("agent.workstationAccess", "full")
+      const run = await submit(
+        focus,
+        false,
+        "custom/runtime-fixture",
+        async (scenario) => {
+          if (focus !== "agentaccess") return
+          const [recipient] = await db
+            .insert(schema.agents)
+            .values({
+              name: "Recipient",
+              role: "Execution",
+              model: "custom/runtime-fixture",
+            })
+            .returning()
+          agents.push(recipient.id)
+          scenario.targetId = recipient.id
+          scenario.beforeComplete = () =>
+            setSetting("agent.workstationAccess", "standard")
+        }
       )
+      const result = await completed(run.taskId)
+      assert.equal(run.scenario.calls.length, focus === "agentaccess" ? 7 : 5)
+      if (focus === "agentaccess") {
+        const { rows } = await pool.query(
+          "SELECT agent_id, snapshot->'config'->>'workstationAccess' AS access FROM task_segments WHERE task_id=$1 ORDER BY segment_no",
+          [run.taskId]
+        )
+        assert.deepEqual(rows, [
+          { agent_id: run.agentId, access: "full" },
+          { agent_id: run.scenario.targetId, access: "full" },
+        ])
+        assert.equal(await getSetting("agent.workstationAccess"), "standard")
+        checks.push({
+          check:
+            "Lead and handoff recipient both retained full access after the global default changed; recipient delegated to a foreground child",
+        })
+      }
+      const expected =
+        focus === "agentaccess" ? ["report.csv", "source.csv"] : ["report.csv"]
+      assert.deepEqual(result.artifacts.map((a) => a.name).sort(), expected)
+      for (const artifact of result.artifacts)
+        assert.equal(
+          await readFile(
+            path.join(process.env.ARTIFACT_DIR!, artifact.storagePath),
+            "utf8"
+          ),
+          goodCsv
+        )
       const { rows } = await pool.query(
         "SELECT type, payload->>'id' AS id FROM task_events WHERE task_id=$1 AND type IN ('workstation_child_started','workstation_child_reported') ORDER BY seq",
         [run.taskId]

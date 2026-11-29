@@ -490,6 +490,7 @@ const desktopLaunchTool = tool({
 })
 export function toolsForTask(
   config: {
+    workstationAccess?: import("./workstation-access").WorkstationAccess
     fullAccessChildren?: true
     connections?: unknown[]
     companionContext?: { images: unknown[] }
@@ -505,15 +506,16 @@ export function toolsForTask(
   },
   child = false
 ) {
+  const full = config.workstationAccess === "full"
   const canRunChild =
-    config.fullAccessChildren &&
-    !config.lifeSession &&
+    (full ||
+      (config.fullAccessChildren && !config.lifeSession && !config.objectiveRound)) &&
+    !config.lifeSession?.coview &&
     !config.workflowExecution &&
     !config.workflowCompilation &&
-    !config.manualCompilation &&
-    !config.objectiveRound
+    !config.manualCompilation
   if (child && !canRunChild) return {}
-  if (config.lifeSession) {
+  if (config.lifeSession && (!full || config.lifeSession.coview)) {
     const allowed = config.lifeSession.coview ? coviewToolNames : lifeToolNames
     return Object.fromEntries(
       Object.entries(toolsForCoordinateMode("pixels")).filter(([name]) =>
@@ -547,7 +549,8 @@ export function toolsForTask(
   const selected = Object.fromEntries(
     Object.entries(available).filter(
       ([name]) =>
-        !Object.hasOwn(lifeTools, name) &&
+        (!Object.hasOwn(lifeTools, name) ||
+          (!!config.lifeSession && name !== "coview_reply")) &&
         (!Object.hasOwn(taskTeamTools, name) ||
           (!config.workflowExecution && !config.objectiveRound)) &&
         (name !== "connection_call" || !!config.connections?.length) &&

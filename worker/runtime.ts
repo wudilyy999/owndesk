@@ -632,7 +632,10 @@ async function runTool(
     return { ok: !("error" in output), output }
   }
   if (toolName === "load_task_image") {
-    if (task.configSnapshot.lifeSession)
+    if (
+      task.configSnapshot.lifeSession &&
+      task.configSnapshot.workstationAccess !== "full"
+    )
       return { ok: false, output: { error: "This tool requires an owner task" } }
     const context = task.configSnapshot.companionContext
     const control = await assertAgentControl(task.id, task.agentId, segmentNo)
@@ -671,7 +674,11 @@ async function runTool(
         ok: false,
         output: { error: "This tool is not available in your own time." },
       }
-    if (toolName.startsWith("fs_") && !lifePathAllowed(String(input.path ?? ".")))
+    if (
+      task.configSnapshot.workstationAccess !== "full" &&
+      toolName.startsWith("fs_") &&
+      !lifePathAllowed(String(input.path ?? "."))
+    )
       return {
         ok: false,
         output: { error: `In your own time you may only use files under ${LIFE_DIR}.` },
