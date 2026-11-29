@@ -57,7 +57,8 @@ import {
 import { ArtifactValidationError, collectArtifacts, type Deliverable } from "./artifacts"
 import { createTaskRequest } from "./requests"
 import { revokeDesktop } from "./desktop-gateway"
-import { taskTeamTools } from "@/lib/agent/team-tools"
+import { redactSecrets } from "@/lib/redact-secrets"
+import { taskTeamTools, workstationChildTools } from "@/lib/agent/team-tools"
 import {
   taskChildTool,
   settleSegmentChildren,
@@ -92,6 +93,7 @@ import {
 } from "./workflow-execution"
 
 type ToolResult = ActionResult & {
+  workstationChild?: { id: string; brief: string } | null
   paused?: boolean
   requestId?: string
   completed?: boolean
@@ -462,7 +464,8 @@ async function runTool(
   raw: Record<string, unknown>,
   epoch: number,
   ownerMessageSeq?: number,
-  history: ModelMessage[] = []
+  history: ModelMessage[] = [],
+  childId?: string
 ): Promise<ToolResult> {
   if (
     ownerMessageSeq !== undefined &&
@@ -482,6 +485,30 @@ async function runTool(
             "New owner instructions arrived; read them before deciding the next action.",
         },
       }
+  }
+  if (childId || Object.hasOwn(workstationChildTools, toolName)) {
+    const allowed = toolsForTask(task.configSnapshot, !!childId)
+    if (!Object.hasOwn(allowed, toolName))
+      return { ok: false, output: { error: "Tool outside this assignment" } }
+    if (toolName === "run_full_access_agent" || toolName === "report_to_parent") {
+      const control = await assertAgentControl(task.id, task.agentId, segmentNo)
+      if (control.epoch !== epoch)
+        return { ok: false, stale: true, output: { error: "Control changed" } }
+      const parsed = workstationChildTools[toolName].inputSchema as z.ZodObject
+      const input = parsed.safeParse(raw)
+      if (!input.success) return { ok: false, output: { error: input.error.message } }
+      const start = toolName === "run_full_access_agent"
+      const id = childId ?? `${task.id}:${segmentNo}:${actionNo}`
+      const text = redactSecrets(String(start ? input.data.brief : input.data.summary))
+      const output = { id, access: "full", message: text }
+      await appendEvent(
+        task.id,
+        `workstation-child:${segmentNo}:${actionNo}`,
+        start ? "workstation_child_started" : "workstation_child_reported",
+        output
+      )
+      return { ok: true, output, workstationChild: start ? { id, brief: text } : null }
+    }
   }
   if (
     task.configSnapshot.workstationChannel === "desktop" &&
@@ -995,6 +1022,7 @@ async function runSegment(taskId: string, segmentNo: number) {
     },
   ]
   const goalIndex = history.length - 1
+  let workstationChild: { id: string; brief: string } | null = null
   let actionNo = 0,
     decisionNo = 1,
     iteration = 0,
@@ -1210,6 +1238,27 @@ async function runSegment(taskId: string, segmentNo: number) {
           ...loadedManualIds,
         ]),
       }
+      const child: { id: string; brief: string } | null = workstationChild
+      const turnHistory = child
+        ? history.map((m, i): ModelMessage =>
+            i === 0
+              ? {
+                  role: "system",
+                  content:
+                    String(m.content) +
+                    "\nYou are the foreground child on this task. Work only on the assignment in the user goal; report findings and file paths with report_to_parent. The lead handles final delivery.",
+                }
+              : i === goalIndex
+                ? {
+                    role: "user",
+                    content:
+                      String(m.content) +
+                      "\nSubtask assigned by the lead: " +
+                      child.brief,
+                  }
+                : m
+          )
+        : history
       const decision = await DBOS.runStep(
         async () =>
           await (task.configSnapshot.workflowExecution
@@ -1221,7 +1270,7 @@ async function runSegment(taskId: string, segmentNo: number) {
                 afterHandback,
                 decisionNo
               )
-            : decide(taskId, segmentNo, decisionNo, history, goalIndex)),
+            : decide(taskId, segmentNo, decisionNo, turnHistory, goalIndex, !!child)),
         {
           name: task.configSnapshot.workflowExecution
             ? `workflow-decision-${iteration}`
@@ -1251,7 +1300,7 @@ async function runSegment(taskId: string, segmentNo: number) {
         : [
             {
               toolCallId: `answer-${decisionNo}`,
-              toolName: "complete_task",
+              toolName: child ? "report_to_parent" : "complete_task",
               input: {
                 summary: decision.text,
                 files: (task.configSnapshot.objectiveRound
@@ -1299,7 +1348,8 @@ async function runSegment(taskId: string, segmentNo: number) {
                     call.input,
                     decision.epoch,
                     ownerMessageSeq,
-                    history
+                    history,
+                    child?.id
                   )
                 } catch (error) {
                   if (error instanceof WorkspacePaused)
@@ -1309,6 +1359,10 @@ async function runSegment(taskId: string, segmentNo: number) {
               },
               { name: `tool-${number}-${call.toolName}` }
             )
+        if (result.workstationChild !== undefined) {
+          workstationChild = result.workstationChild
+          invalidated = true
+        }
         if (result.completed || result.delegated) return result.output
         if (call.toolName === "load_manual" && result.ok)
           loadedManualIds.add(String(result.output.id))
@@ -1339,7 +1393,9 @@ async function runSegment(taskId: string, segmentNo: number) {
                   call.toolName,
                   call.input,
                   decision.epoch,
-                  ownerMessageSeq
+                  ownerMessageSeq,
+                  history,
+                  child?.id
                 ),
               { name: "complete-after-owner-review" }
             )
@@ -1359,7 +1415,9 @@ async function runSegment(taskId: string, segmentNo: number) {
                   call.toolName,
                   call.input,
                   current.epoch,
-                  ownerMessageSeq
+                  ownerMessageSeq,
+                  history,
+                  child?.id
                 ),
               { name: "connection-after-owner-approval" }
             )
@@ -1379,7 +1437,9 @@ async function runSegment(taskId: string, segmentNo: number) {
                   call.toolName,
                   call.input,
                   decision.epoch,
-                  ownerMessageSeq
+                  ownerMessageSeq,
+                  history,
+                  child?.id
                 ),
               { name: "sensitive-action-after-owner-approval" }
             )

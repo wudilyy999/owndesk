@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { z } from "zod"
-import { delegationTools, completionTools } from "@/lib/agent/tools"
+import { delegationTools, completionTools, toolsForTask } from "@/lib/agent/tools"
 import { taskInputSchema } from "@/db/schema"
 import { buildInstructions } from "@/lib/agent/instructions"
 
@@ -61,4 +61,48 @@ test("handoff permission is an optional owner task input with an empty-by-absenc
     }).success,
     false
   )
+})
+
+test("full access is per task; a child inherits only its lead’s operational tools", () => {
+  const base = { agentId: "lead", goal: "Compare reports", clientRequestId: "compare" }
+  assert.equal(taskInputSchema.parse(base).fullAccessChildren, undefined)
+  assert.equal(
+    taskInputSchema.parse({ ...base, fullAccessChildren: true }).fullAccessChildren,
+    true
+  )
+  assert(!("run_full_access_agent" in toolsForTask({})))
+  assert.deepEqual(toolsForTask({}, true), {})
+  for (const config of [
+    {},
+    { connections: [{}], manuals: [{}] },
+    { workstationChannel: "desktop" as const },
+  ]) {
+    const parent = toolsForTask({ ...config, fullAccessChildren: true })
+    const child = toolsForTask({ ...config, fullAccessChildren: true }, true)
+    assert("run_full_access_agent" in parent && !("report_to_parent" in parent))
+    assert("report_to_parent" in child && "ask_user" in child)
+    assert.equal("fs_write" in child, !("workstationChannel" in config))
+    assert.equal("connection_call" in child, "connections" in config)
+    for (const name of [
+      "run_full_access_agent",
+      "spawn_agent",
+      "delegate",
+      "complete_task",
+    ])
+      assert(!(name in child))
+    for (const name of Object.keys(child))
+      assert(name === "report_to_parent" || name in parent)
+  }
+  for (const config of [
+    { lifeSession: {} },
+    { objectiveRound: {} },
+    { workflowExecution: {} },
+    { manualCompilation: {} },
+    { workflowCompilation: {} },
+  ]) {
+    assert(
+      !("run_full_access_agent" in toolsForTask({ ...config, fullAccessChildren: true }))
+    )
+    assert.deepEqual(toolsForTask({ ...config, fullAccessChildren: true }, true), {})
+  }
 })

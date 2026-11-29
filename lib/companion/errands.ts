@@ -40,12 +40,17 @@ async function claim(messageId: string, status: "confirmed" | "cancelled") {
   if (!rows.length) throw new HttpError(409, "This proposal was already answered")
 }
 
-export async function confirmErrand(ownerId: string, messageId: string) {
+export async function confirmErrand(
+  ownerId: string,
+  messageId: string,
+  fullAccessChildren = false
+) {
   const { message, timeZone } = await ownedProposal(ownerId, messageId)
   const goal = (message.metadata as { goal: string }).goal
   return submitTask(ownerId, "companion", {
     agentId: message.agentId,
     companionProposalId: message.id,
+    ...(fullAccessChildren ? { fullAccessChildren: true as const } : {}),
     goal,
     clientRequestId: `errand:${messageId}`,
     timeZone,

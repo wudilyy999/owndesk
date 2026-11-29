@@ -777,6 +777,7 @@ export const taskInputSchema = z.object({
       roundNo: z.number().int().min(1).max(100000),
     })
     .optional(),
+  fullAccessChildren: z.literal(true).optional(),
   delegateAgentIds: z.array(z.string().min(1).max(100)).max(32).optional(),
   threadId: z.string().min(1).max(100).optional(),
   goal: z.string().trim().min(1).max(16000),
@@ -877,6 +878,7 @@ export const tasks = pgTable(
       desktopCoordinateMode?: "pixels" | "normalized_1000"
       workflowCompilation?: WorkflowCompilation
       workflowExecution?: WorkflowExecution
+      fullAccessChildren?: true
       workstationChannel?: "desktop"
       // A companion's daily-life session: restricted tools, own prompt
       lifeSession?: { prompt: string; coview?: { requestId: string; url: string } }

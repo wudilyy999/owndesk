@@ -1,4 +1,4 @@
-import { taskTeamTools } from "./team-tools"
+import { taskTeamTools, workstationChildTools } from "./team-tools"
 import { readResultTool } from "./read-result"
 // Tool schemas adapted from the pinned MIT upstream lib/agent/tools.ts at the pinned MIT baseline.
 // No execute callbacks: model decisions and effects are separate durable steps.
@@ -488,19 +488,31 @@ const desktopLaunchTool = tool({
     "Open Thunar, the shared browser, Writer, Calc or Mousepad. Returns a fresh observation. Use current controls for file changes.",
   inputSchema: z.object({ application: workflowApplicationSchema }),
 })
-export function toolsForTask(config: {
-  connections?: unknown[]
-  companionContext?: { images: unknown[] }
-  agentZeroPlugins?: unknown[]
-  manuals?: unknown[]
-  manualCompilation?: unknown
-  desktopCoordinateMode?: "pixels" | "normalized_1000"
-  workflowCompilation?: unknown
-  workflowExecution?: { allowRepair?: boolean }
-  workstationChannel?: "desktop"
-  lifeSession?: { prompt?: string; coview?: unknown }
-  objectiveRound?: unknown
-}) {
+export function toolsForTask(
+  config: {
+    fullAccessChildren?: true
+    connections?: unknown[]
+    companionContext?: { images: unknown[] }
+    agentZeroPlugins?: unknown[]
+    manuals?: unknown[]
+    manualCompilation?: unknown
+    desktopCoordinateMode?: "pixels" | "normalized_1000"
+    workflowCompilation?: unknown
+    workflowExecution?: { allowRepair?: boolean }
+    workstationChannel?: "desktop"
+    lifeSession?: { prompt?: string; coview?: unknown }
+    objectiveRound?: unknown
+  },
+  child = false
+) {
+  const canRunChild =
+    config.fullAccessChildren &&
+    !config.lifeSession &&
+    !config.workflowExecution &&
+    !config.workflowCompilation &&
+    !config.manualCompilation &&
+    !config.objectiveRound
+  if (child && !canRunChild) return {}
   if (config.lifeSession) {
     const allowed = config.lifeSession.coview ? coviewToolNames : lifeToolNames
     return Object.fromEntries(
@@ -542,6 +554,18 @@ export function toolsForTask(config: {
         (name !== "load_manual" || !!config.manuals?.length)
     )
   )
+  if (canRunChild) {
+    if (child) {
+      for (const name of [
+        ...Object.keys(taskTeamTools),
+        "delegate",
+        "list_agents",
+        "complete_task",
+      ])
+        delete selected[name]
+      selected.report_to_parent = workstationChildTools.report_to_parent
+    } else selected.run_full_access_agent = workstationChildTools.run_full_access_agent
+  }
   if (config.objectiveRound && "complete_task" in selected)
     selected.complete_task = objectiveCompleteTool
   return selected
