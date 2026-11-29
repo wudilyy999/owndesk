@@ -1,7 +1,11 @@
 import { z } from "zod"
 
+const preferredMethod = z
+  .strictObject({ id: z.string().min(1).max(200), revision: z.number().int().positive() })
+  .optional()
 const textRef = z.string().regex(/^t\d+$/)
 export const paymentInputSchema = z.strictObject({
+  preferredMethod,
   merchant: z.string().trim().min(1).max(500),
   amount: z.string().trim().min(1).max(500),
   purpose: z.string().trim().min(1).max(1000),
@@ -42,6 +46,7 @@ export const paymentMethodSchema = z.strictObject({
 })
 export const paymentApprovalSchema = paymentInspectionSchema.extend({
   purpose: z.literal("payment"),
+  preferredMethod,
   merchant: z.string(),
   amount: z.string(),
   reason: z.string(),

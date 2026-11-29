@@ -319,6 +319,7 @@ export async function executeVaultFill(
     ).toISOString(),
     ...(payment ? { payment } : {}),
   })
+  let automatic: boolean
   const client = await pool.connect()
   try {
     await client.query("BEGIN")
@@ -330,7 +331,14 @@ export async function executeVaultFill(
     )
     if (state.cancel_requested_at) throw new TaskCancelled()
     await assertVaultGrant(client, task.id, grant)
-    await createTaskRequest(task.id, segmentNo, requestId, "approval", grant, client)
+    automatic = await createTaskRequest(
+      task.id,
+      segmentNo,
+      requestId,
+      "approval",
+      grant,
+      client
+    )
     await client.query("COMMIT")
   } catch (error) {
     await client.query("ROLLBACK")
@@ -344,7 +352,7 @@ export async function executeVaultFill(
     ok: true,
     requestId,
     output: {
-      waitingForOwner: true,
+      waitingForOwner: !automatic,
       origin: grant.origin,
       fields: input.fields.map((f) => f.field),
     },

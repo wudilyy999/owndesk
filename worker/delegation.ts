@@ -95,6 +95,7 @@ export async function executeDelegate(
       // Keep the grant made for this task even if the owner changed the default since admission.
       if (task.configSnapshot.workstationAccess)
         config.workstationAccess = task.configSnapshot.workstationAccess
+      if (task.configSnapshot.preauthorizedActions) config.preauthorizedActions = true
       const { files } = await trackActivity(task.id, () =>
         collectArtifacts(task.id, segmentNo, actionNo, task.agentId, input.files, {
           requireHumanReview: false,

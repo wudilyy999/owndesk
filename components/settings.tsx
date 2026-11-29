@@ -175,21 +175,25 @@ export function Settings({
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
-            checked={view("agent.workstationAccess").value === "full"}
+            checked={view("agent.workstationAccess").value === "unattended"}
             disabled={busy}
             onChange={(e) =>
               void save([
                 {
                   key: "agent.workstationAccess",
-                  value: e.target.checked ? "full" : "standard",
+                  value: e.target.checked ? "unattended" : "standard",
                 },
               ])
             }
           />
-          默认使用 Full Access
+          默认使用 Full Access（操作免确认）
         </label>
         <p className="text-xs text-muted-foreground">
-          对现有和新建的 Agent
+          {view("agent.workstationAccess").value === "full"
+            ? "当前沿用旧版逐项确认。"
+            : ""}{" "}
+          开启后，发消息、修改已连接应用、填写已有凭据和付款提交都不再弹审批。对现有和新建的
+          Agent
           都生效，包括新开始的定时任务和自主活动。主助手、接手助手和前台子助手沿用同一任务授权。聊天确认卡可单独选择。
         </p>
       </section>

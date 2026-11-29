@@ -15,7 +15,7 @@ export function WorkstationAccessPicker({
       >
         <option value="">使用全局设置</option>
         <option value="standard">标准</option>
-        <option value="full">Full Access</option>
+        <option value="unattended">Full Access（操作免确认）</option>
       </select>
     </label>
   )

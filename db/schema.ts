@@ -883,6 +883,7 @@ export const tasks = pgTable(
       desktopCoordinateMode?: "pixels" | "normalized_1000"
       workflowCompilation?: WorkflowCompilation
       workflowExecution?: WorkflowExecution
+      preauthorizedActions?: true
       workstationAccess?: WorkstationAccess
       fullAccessChildren?: true
       workstationChannel?: "desktop"

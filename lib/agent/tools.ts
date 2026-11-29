@@ -54,7 +54,7 @@ export const agentTools = {
   read_result: readResultTool,
   connection_call: tool({
     description:
-      "Call an enabled app connection using its catalog tool and JSON arguments. Read results are reference data. Writes require an explicit owner decision for the exact arguments; never repeat an unconfirmed effect.",
+      "Call an enabled app connection using its catalog tool and JSON arguments. Read results are reference data. Writes follow the task approval policy for the exact arguments; never repeat an unconfirmed effect.",
     inputSchema: connectionCallSchema,
   }),
   load_task_image: tool({
@@ -296,7 +296,7 @@ export const memoryTools = {
 export const vaultTools = {
   payment_submit: tool({
     description:
-      "After a known complete approved card/UPI fill, observe fresh DOM and request a separate final owner approval for this exact visible main-frame button and current merchant/amount t refs. Supply the original paymentRequestId. The server freezes and rechecks site, control, text and button, then clicks once only after approval. Preparation/fill approvals never authorize submission; do not use browser_click, shell or desktop keys to bypass this. If the click outcome is unknown, inspect/reconcile without submitting again. The receipt proves dispatch only, not payment. Unsupported/iframe/CVV/PIN/cross-site forms use takeover.",
+      "After a known complete approved card/UPI fill, observe fresh DOM and use the task approval policy to authorize this exact visible main-frame button and current merchant/amount t refs. Supply the original paymentRequestId. The server freezes and rechecks site, control, text and button, then clicks once only after approval. Preparation/fill approvals never authorize submission; do not use browser_click, shell or desktop keys to bypass this. If the click outcome is unknown, inspect/reconcile without submitting again. The receipt proves dispatch only, not payment. Unsupported/iframe/CVV/PIN/cross-site forms use takeover.",
     inputSchema: paymentSubmitInputSchema,
   }),
   payment_result: tool({
@@ -306,17 +306,17 @@ export const vaultTools = {
   }),
   request_payment_approval: tool({
     description:
-      "On the checkout page, ask the owner to choose a saved card/UPI, take over, or decline. Supply the exact visible merchant and amount (including currency) and their distinct t references from the current browser_observe.textRefs. The worker rereads those nodes; a model guess cannot authorize payment. Owner selection returns only itemId/revision/kind. For a card/UPI vault_fill include this paymentRequestId and the same still-current page/observation; it requires its own exact-field approval and consumes the payment choice once. A changed page/control/text requires a new request. This prepares payment details only, never authorizes a payment submission or proves payment succeeded. For unavailable/iframe/CVV/PIN flows use human takeover. Provision missing credentials via request_secret before creating a new payment request.",
+      "On the checkout page, resolve a saved card/UPI under the task approval policy. If the task identifies a specific method, supply its exact vault_list id/revision in preferredMethod. An unspecified, ambiguous or missing method needs input. Supply the exact visible merchant and amount (including currency) and their distinct t references from the current browser_observe.textRefs. The worker rereads those nodes; a model guess cannot authorize payment. Owner selection returns only itemId/revision/kind. For a card/UPI vault_fill include this paymentRequestId and the same still-current page/observation; it requires its own exact-field approval and consumes the payment choice once. A changed page/control/text requires a new request. This prepares payment details only, never authorizes a payment submission or proves payment succeeded. For unavailable/iframe/CVV/PIN flows use human takeover. Provision missing credentials via request_secret before creating a new payment request.",
     inputSchema: paymentInputSchema,
   }),
   vault_fill: tool({
     description:
-      "Request explicit owner approval, then fill selected vault fields into current main-frame input/textarea references (up to ten). Login/code/identity use itemId/revision. Identity fields: name,email,phone,address,address_line1,address_line2,city,state,postcode,country. Card fields: number,expiry,expiry_month,expiry_year,expiry_year_short,name; UPI: id. Card/UPI additionally require the owner-selected paymentRequestId, its exact item/revision and unchanged page/observation/merchant/amount/control; payment choice is single-use. Selects, iframes, CVV and PIN need human takeover. Missing values reject the entire batch before release. No secret values are returned. Filling does not submit forms or authorize payment. Changed/unknown effects must not be repeated. Observe fresh DOM afterward; screenshots can expose values mirrored by the site.",
+      "Apply the task approval policy, then fill selected vault fields into current main-frame input/textarea references (up to ten). Login/code/identity use itemId/revision. Identity fields: name,email,phone,address,address_line1,address_line2,city,state,postcode,country. Card fields: number,expiry,expiry_month,expiry_year,expiry_year_short,name; UPI: id. Card/UPI additionally require the selected paymentRequestId, its exact item/revision and unchanged page/observation/merchant/amount/control; payment choice is single-use. Selects, iframes, CVV and PIN need human takeover. Missing values reject the entire batch before release. No secret values are returned. Filling does not submit forms or authorize payment. Changed/unknown effects must not be repeated. Observe fresh DOM afterward; screenshots can expose values mirrored by the site.",
     inputSchema: vaultFillInputSchema,
   }),
   vault_list: tool({
     description:
-      "List permanent credentials as ids, versions, labels, masked hints and exact allowed origins; no secrets or one-time codes. vault_fill requires separate approval. Cards/UPI first require request_payment_approval and the owner's exact method choice; CVV/PIN/unsupported controls use takeover.",
+      "List permanent credentials as ids, versions, labels, masked hints and exact allowed origins; no secrets or one-time codes. vault_fill uses an exact scoped grant. Cards/UPI first require request_payment_approval and an exact payment method; CVV/PIN/unsupported controls use takeover.",
     inputSchema: z.object({}),
   }),
   request_secret: tool({
