@@ -24,6 +24,8 @@ It chats with you, works on a real desktop, keeps long-running goals moving, and
 
 Give OwnDesk a task in plain language. It opens a browser, works with files and desktop apps, and hands back something you can download. You can watch its screen, take over for a login, and hand control back. Bigger goals run in rounds until they are done.
 
+On a chat task card or in the task composer, you can grant a child agent full access to the task’s workstation. The lead hands it the desktop for one assignment and resumes when it reports back. They share files, the task budget and action approvals. Read-only analysts can still work in parallel.
+
 When you want OwnDesk itself to change, describe the change in chat. It builds and tests a new version in an isolated copy, and you decide whether to adopt it. If the new version fails its health checks, OwnDesk switches back to the previous image and keeps your tasks and files.
 
 ## Highlights

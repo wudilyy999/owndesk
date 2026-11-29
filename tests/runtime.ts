@@ -53,6 +53,7 @@ assert(
     "paymentdeadline",
     "paymentsubmit",
     "handoff",
+    "workstationchild",
     "routinehandoff",
     "objectives",
   ].includes(focus),
@@ -203,6 +204,35 @@ const modelServer = createServer((req, res) => {
     const scenario = scenarios.get(marker[2])!
     scenario.calls.push(body)
     const index = scenario.calls.length
+    if (scenario.kind === "workstationchild") {
+      const names = body.tools.map((t: { function: { name: string } }) => t.function.name)
+      const child = index === 2 || index === 3
+      assert.equal(names.includes("report_to_parent"), child)
+      assert.equal(names.includes("complete_task"), !child)
+      assert.equal(names.includes("run_full_access_agent"), !child)
+      if (child)
+        assert.match(JSON.stringify(body.messages), /You are the foreground child/)
+      if (index === 1)
+        return answer(res, index, "run_full_access_agent", {
+          brief: "Create report.csv for the lead",
+        })
+      if (index === 2)
+        return answer(res, index, "fs_write", { path: "report.csv", content: goodCsv })
+      if (index === 3)
+        return answer(res, index, "report_to_parent", {
+          summary: "report.csv is ready for verification",
+        })
+      if (index === 4) {
+        assert.match(JSON.stringify(body.messages), /ready for verification/)
+        return answer(res, index, "fs_read", { path: "report.csv" })
+      }
+      assert.equal(index, 5)
+      assert.match(JSON.stringify(body.messages), /2026-10-13,200/)
+      return answer(res, index, "complete_task", {
+        summary: "Checked the child’s CSV",
+        files: [{ path: "report.csv", mediaType: "text/csv" }],
+      })
+    }
     if (scenario.kind.startsWith("objective_")) {
       // Each round is its own task; the round number and this round's calls come from the request
       const roundNo = Number(
@@ -1522,8 +1552,10 @@ try {
         scenario.otherMemoryId = otherNote.id
       }
       if (prepare) await prepare(scenario, agent.id)
-      const { taskId } = await submitTask(ownerId, "test", {
+      const source = kind === "workstationchild" ? "web" : "test"
+      const { taskId } = await submitTask(ownerId, source, {
         agentId: agent.id,
+        ...(kind === "workstationchild" ? { fullAccessChildren: true as const } : {}),
         ...(kind.startsWith("handoff_")
           ? {
               delegateAgentIds: [
@@ -7567,6 +7599,32 @@ try {
       checks.push({
         check:
           "Actual owner-authenticated /objectives page: nav link, list, cross-origin create refused, create with an optional round limit, achieved status after reload, resume and pause buttons",
+      })
+    }
+    if (focus === "workstationchild") {
+      const run = await submit("workstationchild")
+      const result = await completed(run.taskId)
+      assert.equal(run.scenario.calls.length, 5)
+      assert.equal(result.artifacts.length, 1)
+      assert.equal(
+        await readFile(
+          path.join(process.env.ARTIFACT_DIR!, result.artifacts[0].storagePath),
+          "utf8"
+        ),
+        goodCsv
+      )
+      const { rows } = await pool.query(
+        "SELECT type, payload->>'id' AS id FROM task_events WHERE task_id=$1 AND type IN ('workstation_child_started','workstation_child_reported') ORDER BY seq",
+        [run.taskId]
+      )
+      assert.deepEqual(
+        rows.map((r) => r.type),
+        ["workstation_child_started", "workstation_child_reported"]
+      )
+      assert.equal(rows[0].id, rows[1].id)
+      checks.push({
+        check:
+          "Full-access child wrote the file, returned control, and the lead read and delivered its exact bytes",
       })
     }
     if (focus === "core") {

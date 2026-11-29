@@ -19,6 +19,18 @@ export const analysisAssignment = z.object({
   brief: z.string().trim().min(1).max(1800),
   receipts: z.array(z.string().min(1).max(180)).max(4).default([]),
 })
+export const workstationChildTools = {
+  run_full_access_agent: tool({
+    description:
+      "Give one subtask to a foreground child on this task’s workstation. It inherits task tools and approvals, has exclusive control, and returns a report before you continue. Call alone.",
+    inputSchema: z.object({ brief: z.string().trim().min(1).max(1800) }),
+  }),
+  report_to_parent: tool({
+    description:
+      "Return control and findings to the lead. Include paths to files you created and any unchecked results. Call alone.",
+    inputSchema: z.object({ summary: z.string().trim().min(1).max(16000) }),
+  }),
+}
 export const taskTeamTools = {
   spawn_agent: tool({
     description:

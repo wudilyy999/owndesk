@@ -70,13 +70,14 @@ export async function decide(
   segmentNo: number,
   decisionNo: number,
   history: ModelMessage[],
-  goalIndex = history.findLastIndex((message) => message.role === "user")
+  goalIndex = history.findLastIndex((message) => message.role === "user"),
+  child = false
 ) {
   try {
-    return await decideOnRoute(taskId, segmentNo, decisionNo, history, goalIndex)
+    return await decideOnRoute(taskId, segmentNo, decisionNo, history, goalIndex, child)
   } catch (error) {
     if (!(error instanceof RetryWithFallback)) throw error
-    return decideOnRoute(taskId, segmentNo, decisionNo, history, goalIndex)
+    return decideOnRoute(taskId, segmentNo, decisionNo, history, goalIndex, child)
   }
 }
 
@@ -85,7 +86,8 @@ async function decideOnRoute(
   segmentNo: number,
   decisionNo: number,
   history: ModelMessage[],
-  goalIndex: number
+  goalIndex: number,
+  child: boolean
 ): Promise<
   | Decision
   | { kind: "request"; requestId: string }
@@ -99,7 +101,16 @@ async function decideOnRoute(
     )
   ).rows[0]
   if (prior && prior.status !== "retryable")
-    return requestDecision(taskId, segmentNo, decisionNo, history)
+    return requestDecision(
+      taskId,
+      segmentNo,
+      decisionNo,
+      history,
+      undefined,
+      undefined,
+      undefined,
+      child
+    )
   const forceCompaction = prior?.error?.startsWith("ContextWindowExceeded:") ?? false
   const compactionAttempt = (
     await pool.query<{ status: string; error: string | null }>(
@@ -201,7 +212,7 @@ async function decideOnRoute(
     epoch: workspace.epoch,
     bootId: workspace.bootId,
   }
-  const tools = toolsForTask(task.configSnapshot)
+  const tools = toolsForTask(task.configSnapshot, child)
   const schemaTokens = estimateContextTokens(toolSchemas(tools))
   const limits = {
     ...DEFAULT_CONTEXT_LIMITS,
@@ -320,11 +331,20 @@ async function decideOnRoute(
       "Pinned/recent context exceeds the reserved window after available compaction; reduce the input or increase its configured window"
     )
   try {
-    return await requestDecision(taskId, segmentNo, decisionNo, view, route, undefined, {
-      model,
-      estimatedInput: rawEstimate,
-      through: checkpoint?.through ?? 0,
-    })
+    return await requestDecision(
+      taskId,
+      segmentNo,
+      decisionNo,
+      view,
+      route,
+      undefined,
+      {
+        model,
+        estimatedInput: rawEstimate,
+        through: checkpoint?.through ?? 0,
+      },
+      child
+    )
   } catch (error) {
     // The provider refused the context before answering: compact once and rebuild the same step
     // (OpenCode's overflow rule). The refused attempt keeps its unknown cost; a refusal after
@@ -340,7 +360,7 @@ async function decideOnRoute(
         [taskId, segmentNo, decisionNo]
       )
       if (retried.rowCount)
-        return decide(taskId, segmentNo, decisionNo, history, goalIndex)
+        return decide(taskId, segmentNo, decisionNo, history, goalIndex, child)
     }
     throw error
   }
@@ -353,7 +373,8 @@ async function requestDecision(
   history: ModelMessage[],
   route?: { model: string; fallback: string | null },
   compaction?: { through: number; continuation?: Continuation; memoryRevision?: string },
-  context?: Decision["context"]
+  context?: Decision["context"],
+  child = false
 ): Promise<Decision | { kind: "request"; requestId: string } | { kind: "capacity" }> {
   const key = [taskId, segmentNo, decisionNo]
   const previous = (
@@ -461,6 +482,7 @@ async function requestDecision(
       {
         decisionNo,
         model: spec,
+        ...(child ? { actor: "workstation_child" } : {}),
         phase: compaction
           ? "context_compaction"
           : task.configSnapshot.workflowCompilation
@@ -500,7 +522,7 @@ async function requestDecision(
       const agent = agentTurn({
         ...prompt,
         model: await createModel(spec, credentials),
-        tools: compaction ? {} : toolsForTask(task.configSnapshot),
+        tools: compaction ? {} : toolsForTask(task.configSnapshot, child),
         ...(!compaction &&
         (task.configSnapshot.workflowCompilation || task.configSnapshot.workflowExecution)
           ? { toolChoice: "required" as const }
@@ -628,6 +650,7 @@ async function requestDecision(
         costMicros: decision.costMicros,
         ...(decision.compaction ? { compaction: decision.compaction } : {}),
         ...(decision.context ? { context: decision.context } : {}),
+        ...(child ? { actor: "workstation_child" } : {}),
         phase: compaction
           ? "context_compaction"
           : task.configSnapshot.workflowCompilation

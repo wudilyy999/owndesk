@@ -64,6 +64,7 @@ export function Workspace({
     ""
   const [agentId, setAgentId] = useState(initialAgentId)
   const [stepLimit, setStepLimit] = useState(maxSteps)
+  const [fullAccessChildren, setFullAccessChildren] = useState(false)
   const [delegateAgentIds, setDelegateAgentIds] = useState<string[]>([])
   const [handbackNote, setHandbackNote] = useState("")
   const [delivery, setDelivery] = useState(defaultDelivery)
@@ -532,6 +533,7 @@ export function Workspace({
               ...(attachments.length
                 ? { attachmentIds: attachments.map((file) => file.id) }
                 : {}),
+              ...(fullAccessChildren ? { fullAccessChildren: true } : {}),
               ...(delegateAgentIds.length ? { delegateAgentIds } : {}),
               goal,
               ...(conversationId ? { threadId: conversationId } : {}),
@@ -594,6 +596,7 @@ export function Workspace({
               setAttachments([])
               selectTask(result.taskId)
               setDelegateAgentIds([])
+              setFullAccessChildren(false)
               setDelivery(defaultDelivery)
               try {
                 sessionStorage.removeItem(storageKey)
@@ -644,6 +647,14 @@ export function Workspace({
               </label>
             ))}
           </details>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={fullAccessChildren}
+              onChange={(e) => setFullAccessChildren(e.target.checked)}
+            />
+            允许子代理使用本次任务的全部工作站权限
+          </label>
           <DeliveryOptions
             maxSteps={maxSteps}
             stepLimit={stepLimit}

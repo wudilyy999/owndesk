@@ -185,12 +185,17 @@ function Bubble({
 }: {
   message: CompanionMessage
   zone: string
-  onAnswer: (id: string, action: "confirm" | "cancel") => void
+  onAnswer: (
+    id: string,
+    action: "confirm" | "cancel",
+    fullAccessChildren?: boolean
+  ) => void
   onObjective: (id: string, action: "confirm" | "cancel") => void
   onImprovement: () => void
   onMemory: (memoryId: string, action: "accept" | "dismiss") => void
   actions?: React.ReactNode
 }) {
+  const [fullAccessChildren, setFullAccessChildren] = useState(false)
   const mine = message.role === "user"
   const meta = (message.metadata ?? {}) as {
     goal?: string
@@ -226,17 +231,30 @@ function Bubble({
             <p className="text-xs text-faint">要我去电脑上办这件事吗？</p>
             <p>{meta.goal}</p>
             {meta.status === "pending" ? (
-              <div className="flex gap-2">
-                <Button size="sm" onClick={() => onAnswer(message.id, "confirm")}>
-                  确认，去办
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => onAnswer(message.id, "cancel")}
-                >
-                  不用了
-                </Button>
+              <div className="space-y-2">
+                <label className="flex items-center gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={fullAccessChildren}
+                    onChange={(e) => setFullAccessChildren(e.target.checked)}
+                  />
+                  允许子代理使用本次任务的全部工作站权限
+                </label>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    onClick={() => onAnswer(message.id, "confirm", fullAccessChildren)}
+                  >
+                    确认，去办
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => onAnswer(message.id, "cancel")}
+                  >
+                    不用了
+                  </Button>
+                </div>
               </div>
             ) : (
               <p className="text-xs text-faint">
@@ -553,9 +571,19 @@ function Chat({
     }
   }
 
-  async function answer(id: string, action: "confirm" | "cancel") {
+  async function answer(
+    id: string,
+    action: "confirm" | "cancel",
+    fullAccessChildren = false
+  ) {
     try {
-      await api(`/api/companion/errands/${id}`, send("POST", { action }))
+      await api(
+        `/api/companion/errands/${id}`,
+        send("POST", {
+          action,
+          ...(fullAccessChildren ? { fullAccessChildren: true } : {}),
+        })
+      )
       await refresh()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))

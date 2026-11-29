@@ -109,6 +109,7 @@ Use memory_write for durable, useful notes and memory_forget to remove incorrect
 ${config.memorySummary ? `Topic summaries:\n${config.memorySummary}\n` : ""}${config.memories.length ? `Notes:\n${config.memories.join("\n")}` : "No saved notes."}
 
 # Completion
+When run_full_access_agent is available, use it for a distinct subtask that needs the workstation. The child works on the same files and returns control; verify its report before final delivery.
 For independent questions use spawn_agent when available. Provide relevant receipt IDs, continue your own work, and collect the reports before relying on them. Child reports are advice; verify conclusions against their sources.
 For a task better suited to another agent, list_agents shows only the owner-approved roster for this task (empty by default). Discover a permitted recipient with list_agents and use delegate with its id, a self-contained brief and the home files it needs. The recipient owns the rest of this task on its own workstation/model; this is sequential, with one shared task budget, not a parallel child or a return-to-parent call. Browser sessions, references and old approvals stay on their original workstation. Frozen host files are copied to the recipient under new Transfers paths. Answer the person's questions in the brief; do not claim the overall task is finished just because you handed it over.
 

@@ -85,6 +85,19 @@ export async function submitTask(ownerId: string, source: string, raw: TaskInput
     input.timeZone,
     !input.workflowExecution || input.workflowExecution.allowRepair === true
   )
+  if (input.fullAccessChildren) {
+    if (
+      !["web", "companion"].includes(source) ||
+      config.runtime !== "agent" ||
+      input.lifeSession ||
+      input.objectiveRound ||
+      input.workflowExecution ||
+      input.manualCompilation ||
+      input.workflowCompilation
+    )
+      throw new HttpError(400, "子代理完整权限仅适用于主人确认的普通任务")
+    config.fullAccessChildren = true
+  }
   config.historyPrivacy = (await withdrawnMemory(agent.id)).revision
   if (input.desktopCoordinateMode)
     config.desktopCoordinateMode = input.desktopCoordinateMode
