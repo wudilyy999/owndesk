@@ -10,7 +10,11 @@ import { eq } from "drizzle-orm"
 import type { ModelMessage } from "ai"
 import { pool, db } from "@/db"
 import { tasks } from "@/db/schema"
-import { taskChildTool, recoverTaskChildren } from "@/worker/task-children"
+import {
+  taskChildTool,
+  recoverTaskChildren,
+  ownerChildControl,
+} from "@/worker/task-children"
 import { abortTaskActivity } from "@/worker/activity"
 import { toolsForTask } from "@/lib/agent/tools"
 import { setCustomPrice } from "@/lib/spend"
@@ -63,7 +67,16 @@ if (process.argv[2] === "--interrupted") {
       assert(!m.tools?.length)
       const input = JSON.parse(m.messages.at(-1).content)
       for (const source of input.sources) {
-        assert.equal(source.id, input.brief)
+        assert.equal(
+          source.id,
+          ["guide A", "fork A"].includes(input.brief) ? "A" : input.brief
+        )
+        if (["guide A", "fork A"].includes(input.brief)) {
+          assert(!JSON.stringify(m.messages).includes("source-B"))
+          assert(m.messages.some((msg: { content: string }) => msg.content === "A"))
+          if (input.brief === "fork A")
+            assert(!JSON.stringify(m.messages).includes("guide A"))
+        }
         assert.equal(source.text, "source-" + source.id)
       }
       requests.push(input.brief)
@@ -175,9 +188,53 @@ if (process.argv[2] === "--interrupted") {
     )
     assert("error" in (await call(18, "spawn_agent", { brief: "task cost cap" })))
     await pool.query(`UPDATE tasks SET budget='{"maxSteps":12}' WHERE id=$1`, [id])
+    const cmd = (action: string, target: unknown, text = "", req = randomUUID()) =>
+      ownerChildControl(
+        owner,
+        { taskId: id, id: target, action, text, requestId: req },
+        modelAt(url)
+      )
+    const req = randomUUID()
+    const follow = (await cmd("guide", one.id, "guide A", req)) as { id: string }
+    await seen("guide A")
+    assert.equal(
+      ((await cmd("guide", one.id, "guide A", req)) as { id: string }).id,
+      follow.id
+    )
+    const fork = (await cmd("fork", one.id, "fork A")) as { id: string }
+    await seen("fork A")
+    held.get("fork A")!()
+    held.get("guide A")!()
+    assert.equal((await call(22, "wait_agent", one)).detail, "Report guide A")
+    assert.equal((await call(23, "wait_agent", fork)).detail, "Report fork A")
+    assert.equal((await call(24, "wait_agent", two)).detail, "Report B")
+    await cmd("select", fork.id)
+    assert(
+      (
+        await pool.query(
+          "SELECT payload->>'text' AS text FROM task_events WHERE task_id=$1 AND type='owner_supplement'",
+          [id]
+        )
+      ).rows[0].text.includes("Report fork A")
+    )
+    await assert.rejects(
+      ownerChildControl("outsider", {
+        taskId: id,
+        id: one.id,
+        action: "cancel",
+        requestId: randomUUID(),
+      })
+    )
     const c = await call(8, "spawn_agent", { brief: "cancel" })
     await seen("cancel")
-    assert.equal((await call(8, "close_agent", c)).status, "cancelled")
+    const waiter = call(8, "wait_agent", c)
+    const liveGuide = (await cmd("guide", c.id, "interruptible follow-up")) as {
+      id: string
+    }
+    await seen("interruptible follow-up")
+    await cmd("cancel", liveGuide.id)
+    assert.equal((await waiter).id, liveGuide.id)
+    assert.equal((await call(8, "close_agent", liveGuide)).status, "cancelled")
     const killed = spawn(
       process.execPath,
       ["--import", "tsx", "tests/task-team.ts", "--interrupted", id, url],
@@ -194,7 +251,7 @@ if (process.argv[2] === "--interrupted") {
     const replay = await call(9, "spawn_agent", { brief: "interrupt" })
     assert.equal((await call(10, "wait_agent", replay)).status, "interrupted")
     assert.equal(requests.filter((x) => x === "interrupt").length, 1)
-    assert.equal((await call(11, "wait_agent", one)).detail, "Report A")
+    assert.equal((await call(11, "wait_agent", one)).detail, "Report guide A")
     const stopped = await call(12, "spawn_agent", { brief: "parent stops" })
     await seen("parent stops")
     await pool.query("UPDATE tasks SET cancel_requested_at=now() WHERE id=$1", [id])
@@ -213,10 +270,10 @@ if (process.argv[2] === "--interrupted") {
           [id]
         )
       ).rows[0].n,
-      5
+      8
     )
     console.log(
-      "PASS: concurrent independent scopes, isolated inputs, replay, targeted wait/close, cost, actual process loss, parent cancellation and step budget; five local provider requests."
+      "PASS: concurrent independent scopes, isolated inputs, replay, targeted wait/close, cost, actual process loss, parent cancellation and step budget; eight local provider requests; owner guidance, branch choice, ordered scoped conversation."
     )
   } finally {
     server.closeAllConnections()

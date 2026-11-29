@@ -1,3 +1,4 @@
+import { ChildControls } from "./child-controls"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -110,9 +111,13 @@ export function TaskDetail({
     (request) =>
       request.kind === "takeover" && ["pending", "decided"].includes(request.status)
   )
-  const children = events.filter((e) => e.type === "child_started")
+  const children = events.filter((e) =>
+    ["child_started", "lab_child_started"].includes(e.type)
+  )
   const reports = new Map(
-    events.filter((e) => e.type === "child_result").map((e) => [e.payload.id, e.payload])
+    events
+      .filter((e) => ["child_result", "lab_child_result"].includes(e.type))
+      .map((e) => [e.payload.id, e.payload])
   )
   const active = !["completed", "cancelled", "failed"].includes(detail.status)
   return (
@@ -359,7 +364,58 @@ export function TaskDetail({
                 {Array.isArray(e.payload.receipts) && e.payload.receipts.length > 0 && (
                   <p>依据：{e.payload.receipts.join("、")}</p>
                 )}
-                {r && (
+                <p>
+                  模型：{String(e.payload.model ?? detail.configSnapshot.runtime)} ·{" "}
+                  {e.payload.previous ? `来自子任务 ${e.payload.previous}` : "独立任务"} ·
+                  本轮 #{e.seq}
+                </p>
+                {e.type === "lab_child_started" && (
+                  <p>
+                    调用{" "}
+                    {
+                      events.filter(
+                        (n) => n.type === "child_charge" && n.payload.id === e.payload.id
+                      ).length
+                    }{" "}
+                    次 · 已知费用 $
+                    {(
+                      events
+                        .filter(
+                          (n) =>
+                            n.type === "child_charge" && n.payload.id === e.payload.id
+                        )
+                        .reduce((sum, n) => sum + Number(n.payload.costMicros ?? 0), 0) /
+                      1e6
+                    ).toFixed(6)}
+                    {events.some(
+                      (n) =>
+                        n.type === "child_charge" &&
+                        n.payload.id === e.payload.id &&
+                        n.payload.costMicros == null
+                    )
+                      ? "（含待核对费用）"
+                      : ""}
+                  </p>
+                )}
+                <ChildControls
+                  id={String(e.payload.id)}
+                  lab={e.type === "lab_child_started"}
+                  task={detail.id}
+                  active={active}
+                  running={state === "running"}
+                  complete={state === "completed"}
+                  send={controlAction}
+                />
+                {events
+                  .filter(
+                    (n) => n.type === "lab_child_note" && n.payload.id === e.payload.id
+                  )
+                  .map((n) => (
+                    <p key={n.seq}>
+                      指导 #{n.seq}：{String(n.payload.text)}
+                    </p>
+                  ))}
+                {r && e.type !== "lab_child_started" && (
                   <p>
                     费用：
                     {r.costMicros == null
@@ -371,6 +427,27 @@ export function TaskDetail({
             )
           })}
         </section>
+      )}
+      {events.some((e) => e.type === "project_access") && (
+        <details>
+          <summary>项目说明、技能与工具使用记录</summary>
+          <ul>
+            {events
+              .filter((e) => e.type === "project_access")
+              .map((e) => (
+                <li key={e.seq}>
+                  #{e.seq} {String(e.payload.model)} ·{" "}
+                  {String(e.payload.tool ?? "作用范围")} ·{" "}
+                  {String(e.payload.path ?? e.payload.revision)}{" "}
+                  {["permissions", "rules", "skills"]
+                    .flatMap((k) =>
+                      Array.isArray(e.payload[k]) ? (e.payload[k] as string[]) : []
+                    )
+                    .join("、")}
+                </li>
+              ))}
+          </ul>
+        </details>
       )}
       <details className="my-5">
         <summary className="cursor-pointer text-sm text-muted-foreground">

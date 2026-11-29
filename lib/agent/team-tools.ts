@@ -27,3 +27,13 @@ export const taskTeamTools = {
   }),
   ...childControls,
 }
+export const childCommand = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("cancel"), id: z.uuid(), requestId: z.uuid() }),
+  z.object({ action: z.literal("select"), id: z.uuid(), requestId: z.uuid() }),
+  z.object({
+    action: z.enum(["guide", "fork"]),
+    id: z.uuid(),
+    requestId: z.uuid(),
+    text: z.string().trim().min(1).max(1800),
+  }),
+])

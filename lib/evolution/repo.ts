@@ -14,7 +14,7 @@ const exec = promisify(execFile)
 export const evolutionDir = () => path.resolve(env.EVOLUTION_DIR)
 export const repoDir = () => path.join(evolutionDir(), "versions.git")
 
-const identity = {
+export const labIdentity = {
   GIT_AUTHOR_NAME: "OwnDesk Lab",
   GIT_AUTHOR_EMAIL: "lab@owndesk.local",
   GIT_COMMITTER_NAME: "OwnDesk Lab",
@@ -78,7 +78,7 @@ export async function commitTree(
     const treeId = await gitText(["write-tree"], index)
     const commit = await gitText(
       ["commit-tree", treeId, "-p", parent, "-m", message],
-      identity
+      labIdentity
     )
     await git(["update-ref", `refs/heads/${branch}`, commit])
     return commit

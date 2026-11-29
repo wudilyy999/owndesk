@@ -1,3 +1,14 @@
+import {
+  integrateRevision,
+  resolution,
+  assignedPath,
+  projectScope,
+  projectPath,
+} from "./child-workspace"
+import { trackedLabChild, labNotes } from "./lab-child-control"
+import { pool } from "@/db"
+import { appendEvent } from "@/lib/task-events"
+import { randomUUID } from "node:crypto"
 import { childTeam, createChildRunner, subagentTools, type ChildJob } from "./subagents"
 import { redactSecrets } from "@/lib/redact-secrets"
 import { openLabJournal } from "./journal"
@@ -50,6 +61,18 @@ const clip = (text: string, limit = OUTPUT_CHARS) =>
 
 const tools = {
   ...subagentTools,
+  integrate_agent: tool({
+    description:
+      "Review and integrate one completed editor revision. On conflict read both versions and resubmit with explicit resolutions. Specify affected unit tests or run all. The merged source is tested in the isolated lab.",
+    inputSchema: z.object({
+      id: z.uuid(),
+      resolutions: z.array(resolution).max(8).default([]),
+      tests: z
+        .array(assignedPath.refine((p) => /^tests\/.+\.test\.ts$/.test(p)))
+        .max(12)
+        .default([]),
+    }),
+  }),
   read_result: readResultTool,
   list_files: tool({
     description: "List files under a directory of the project (not node_modules).",
@@ -230,6 +253,7 @@ export function reformerSystem(rules: string) {
     '- For a new table or nullable column, add a NEW db/extensions/<name>.json manifest. Example: {"operations":[{"op":"addColumn","table":"tasks","column":{"name":"review_note","type":"text"}}]}. For createTable provide columns and optionally primaryKey. Never change existing manifests or official migrations.',
     "- Read before you edit; keep the change small and focused; match the existing code style; keep user-facing text in Simplified Chinese like the rest of the UI.",
     "- Find the requested feature in application code. Once you have its entry points, edit them before broad searches or baseline checks. Stay focused on the feature; investigate protected lab/evaluator code or synthetic fixtures only when a reported failure requires it.",
+    "- Split independent edits with spawn_agent role=editor. Wait for and review the private change, integrate_agent with affected tests, and resolve conflicts using both versions. Failed checks require repairs before finish.",
     "- For independent code investigation or test design, optionally spawn_agent on selected source files; continue working and use wait_agent for findings before relying on them. The child reads a frozen revision. Recheck citations if you edited the file. Its report is advice, never acceptance evidence. Close unneeded children. Simple changes need no delegation.",
     "- Pick the lightest observable check: run a focused test for logic and give its expectation; use preview_web for visible behavior, then fix and recheck. A web preview cannot verify a backend task or delivery. Use view_diff to inspect your changes.",
     "- Add at least one unit test for new logic. Run typecheck before finishing and fix every error. Format the files you changed with run_check format.",
@@ -240,6 +264,15 @@ export function reformerSystem(rules: string) {
     .join("\n")
 }
 
+export async function verifyIntegrated(
+  lab: LabContainer,
+  revision: string,
+  restore: (commit: string) => Promise<void>,
+  files: string[]
+) {
+  await restore(revision)
+  return runTool(lab, "run_check", { kind: "test", files })
+}
 export const reformerJournal = (taskId: string, parent: string) =>
   openLabJournal<{
     commit: string
@@ -295,6 +328,20 @@ export async function runReformer(input: {
       : ""
   let typecheckFailures = journal.last?.state.failures ?? 0
   const maxTurns = input.maxTurns ?? input.objective.budget.roundMaxSteps
+  const scopes = new Map<string, Awaited<ReturnType<typeof projectScope>>>()
+  const scoped = async (paths: string[]) => {
+    const key = JSON.stringify(paths)
+    let value = scopes.get(key)
+    if (!value) {
+      value = await projectScope(input.parent, paths, Object.keys(tools))
+      scopes.set(key, value)
+    }
+    return value
+  }
+  let activeScope = await scoped([])
+  const rootTools = Object.fromEntries(
+    Object.entries(tools).filter(([n]) => activeScope.tools.includes(n))
+  )
   const request = labContext({
     taskId: input.taskId,
     resume,
@@ -302,17 +349,46 @@ export async function runReformer(input: {
     segment: SEGMENT.reformer,
     model,
     providerOptions,
-    tools,
+    tools: rootTools,
     output: 16000,
     timeout: 300000,
     system: (remainingSteps) =>
-      `${reformerSystem(input.rules)}\nAfter this request, ${remainingSteps} model requests remain in this round, shared with the candidate's chat and independent acceptance review. Use the relevant files you have already found, implement the smallest complete change, run the checks and finish promptly so the reviewer can use the remaining allowance.`,
+      `${reformerSystem(input.rules)}\nScoped project guidance: ${JSON.stringify([...activeScope.rules, ...activeScope.skills]).slice(0, 10000)}\nAfter this request, ${remainingSteps} model requests remain in this round, shared with the candidate's chat and independent acceptance review. Use the relevant files you have already found, implement the smallest complete change, run the checks and finish promptly so the reviewer can use the remaining allowance.`,
   })
+  const dirtyScopes = new Set<string>()
   const jobs = journal.last?.state.children ?? []
+  const runChild = createChildRunner({
+    onAttempt: async (job, id) => {
+      const {
+        rows: [r],
+      } = await pool.query(
+        "SELECT model,cost_micros::text AS cost FROM task_model_attempts WHERE task_id=$1 AND id=$2",
+        [input.taskId, id]
+      )
+      await appendEvent(input.taskId, "child-charge:" + id, "child_charge", {
+        id: job.id,
+        model: r.model,
+        costMicros: r.cost,
+        attempt: id,
+      })
+    },
+    guidance: (id, seq) => labNotes(input.taskId, id, seq),
+    ...input,
+    model,
+    providerOptions,
+    trace: async (job, entry) => {
+      await appendEvent(input.taskId, "project:" + randomUUID(), "project_access", {
+        childId: job.id,
+        ...entry,
+        message: `${job.role} · ${entry.tool ?? "项目权限"} · ${entry.path ?? job.files.join(", ")}`,
+      })
+    },
+  })
   await using team = childTeam(
     input.taskId,
     jobs,
-    createChildRunner({ ...input, model, providerOptions }),
+    (job, signal) =>
+      trackedLabChild(input.taskId, input.spec, job, signal, (s) => runChild(job, s)),
     input.log
   )
   for (let turn = journal.turn; turn <= maxTurns; turn++) {
@@ -372,7 +448,106 @@ export async function runReformer(input: {
     for (const call of result.toolCalls) {
       const args = call.input as Record<string, unknown>
 
+      const targets = [
+        args.path,
+        ...(call.toolName === "integrate_agent"
+          ? (jobs.find((j) => j.id === args.id)?.files ?? [])
+          : []),
+        ...(Array.isArray(args.tests) ? args.tests : []),
+        ...(Array.isArray(args.files) ? args.files : []),
+        ...(typeof args.dir === "string" && args.dir !== "."
+          ? [args.dir + "/file.ts"]
+          : []),
+      ].filter(
+        (p): p is string => typeof p === "string" && projectPath.safeParse(p).success
+      )
+      activeScope = await scoped(targets)
+      const allowed = activeScope.tools.includes(call.toolName)
+      await appendEvent(
+        input.taskId,
+        "lead-scope:" + turn + ":" + call.toolCallId,
+        "project_access",
+        {
+          model: input.spec,
+          revision: input.parent,
+          tool: call.toolName,
+          allowed,
+          paths: targets,
+          rules: activeScope.rules.map((r) => r.path),
+          skills: activeScope.skills.map((r) => r.path),
+          permissions: activeScope.tools,
+          message: `${call.toolName} · ${allowed ? "允许" : "项目限制"}`,
+        }
+      )
+      const guidance = JSON.stringify([...activeScope.rules, ...activeScope.skills])
+      const unseen =
+        (call.toolName === "write_file" || call.toolName === "edit_file") &&
+        guidance !== "[]" &&
+        !dirtyScopes.has(guidance)
+      if (unseen) {
+        dirtyScopes.add(guidance)
+        results.content.push({
+          type: "tool-result",
+          toolCallId: call.toolCallId,
+          toolName: call.toolName,
+          output: {
+            type: "text",
+            value:
+              "Read this directory guidance before retrying the edit: " +
+              guidance.slice(0, 10000),
+          },
+        })
+        continue
+      }
+      if (!allowed) {
+        results.content.push({
+          type: "tool-result",
+          toolCallId: call.toolCallId,
+          toolName: call.toolName,
+          output: { type: "text", value: "Tool disabled in the selected project scope" },
+        })
+        continue
+      }
       if (call.toolName === "finish") {
+        const integrated = checks.filter((c) => c.kind === "child_integration")
+        if (integrated.length) {
+          const tree = await gitText(["rev-parse", (await checkpoint()) + "^{tree}"])
+          const required = [...new Set(integrated.map((c) => c.expected))]
+          let blocked = false
+          for (const expected of required) {
+            if (
+              integrated.some(
+                (c) => c.tree === tree && c.expected === expected && c.status === "pass"
+              )
+            )
+              continue
+            const rerun = await runTool(input.lab, "run_check", {
+              kind: "test",
+              files: expected === "unit suite" ? [] : expected.split(", "),
+            })
+            checks.push({
+              tree,
+              kind: "child_integration",
+              expected,
+              status: rerun.ok ? "pass" : "fail",
+              detail: redactSecrets(rerun.output).slice(-700),
+            })
+            if (!rerun.ok) {
+              blocked = true
+              results.content.push({
+                type: "tool-result",
+                toolCallId: call.toolCallId,
+                toolName: call.toolName,
+                output: {
+                  type: "text",
+                  value: "Integrated tests still fail: " + rerun.output,
+                },
+              })
+              break
+            }
+          }
+          if (blocked) continue
+        }
         const summary = String(args.summary ?? "").slice(0, 2000)
         const check = await runTool(input.lab, "run_check", { kind: "typecheck" })
         input.log?.(`turn ${turn}: finish (typecheck ${check.ok ? "ok" : "failed"})`)
@@ -410,6 +585,53 @@ export async function runReformer(input: {
                   ? await team.close(args)
                   : await team.list()
           outcome = { ok: true, output: JSON.stringify(value) }
+        } else if (call.toolName === "integrate_agent") {
+          const spec = (tools.integrate_agent.inputSchema as z.ZodObject).parse(args) as {
+            id: string
+            resolutions: z.infer<typeof resolution>[]
+            tests: string[]
+          }
+          const child = await team.wait({ id: spec.id })
+          if (child.status !== "completed" || !child.commit)
+            throw Error("Editor has no completed change")
+          const job = jobs.find((j) => j.id === spec.id)!
+          const merged = await integrateRevision(
+            await checkpoint(),
+            child.commit,
+            job.files,
+            spec.resolutions
+          )
+          if (!merged.commit) {
+            outcome = { ok: false, output: JSON.stringify(merged) }
+          } else {
+            const tree = await gitText(["rev-parse", merged.commit + "^{tree}"])
+            const result = await verifyIntegrated(
+              input.lab,
+              merged.commit,
+              async (head) => {
+                await input.restore(head)
+                commit = head
+              },
+              spec.tests
+            )
+            dirty = true
+            checks.push({
+              tree,
+              kind: "child_integration",
+              expected: spec.tests.join(", ") || "unit suite",
+              status: result.ok ? "pass" : "fail",
+              detail: redactSecrets(result.output).slice(-700),
+            })
+            outcome = {
+              ok: result.ok,
+              output: JSON.stringify({
+                commit,
+                child: child.commit,
+                tests: spec.tests.length ? spec.tests : "all",
+                result: result.output,
+              }),
+            }
+          }
         } else if (call.toolName === "read_result") {
           const page = readResult(messages, args)
           outcome = { ok: !("error" in page), output: JSON.stringify(page) }
