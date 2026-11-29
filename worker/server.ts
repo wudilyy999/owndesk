@@ -101,6 +101,8 @@ export async function startWorker() {
     "UPDATE task_model_attempts SET status='unknown',error='Worker stopped during model request' WHERE status='pending'"
   )
 
+  await (await import("./task-children")).recoverTaskChildren()
+
   // Fence surviving workstation processes before DBOS replays any task.
   for (const workspace of await db.select().from(workstationControl)) {
     if (!workspace.activeTaskId || workspace.mode === "quarantined") continue

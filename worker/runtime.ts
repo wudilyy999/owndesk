@@ -1,5 +1,5 @@
 import { readResult } from "@/lib/agent/read-result"
-import { recallLibrary } from "@/lib/library"
+import { knowledgeFor } from "@/lib/agent/knowledge"
 import { executeConnectionTool } from "./connections"
 import { readUpload } from "@/lib/uploads"
 import { importTaskUploads } from "./uploads"
@@ -25,7 +25,6 @@ import {
 import { buildInstructions } from "@/lib/agent/instructions"
 import { requestCancellation, requestTakeover } from "@/lib/task-control"
 import { appendEvent, appendEventInTransaction } from "@/lib/task-events"
-import { recallNotes } from "@/lib/companion/memory"
 import { taskMemoryContext } from "@/lib/task-memory"
 import { hasTaskSupplement, taskSupplements } from "@/lib/task-supplements"
 import {
@@ -58,6 +57,12 @@ import {
 import { ArtifactValidationError, collectArtifacts, type Deliverable } from "./artifacts"
 import { createTaskRequest } from "./requests"
 import { revokeDesktop } from "./desktop-gateway"
+import { taskTeamTools } from "@/lib/agent/team-tools"
+import {
+  taskChildTool,
+  settleSegmentChildren,
+  closeSegmentChildren,
+} from "./task-children"
 import { trackActivity } from "./activity"
 import { executeMemoryTool } from "./memory"
 import { executeLifeTool, lifePathAllowed, LIFE_DIR } from "./life"
@@ -577,6 +582,22 @@ async function runTool(
   ).safeParse(raw)
   if (!parsed.success) return { ok: false, output: { error: parsed.error.message } }
   const input = parsed.data as Record<string, unknown>
+  if (Object.hasOwn(taskTeamTools, toolName)) {
+    if (!Object.hasOwn(toolsForTask(task.configSnapshot), toolName))
+      return { ok: false, output: { error: "Children unavailable in this task" } }
+    const control = await assertAgentControl(task.id, task.agentId, segmentNo)
+    if (control.epoch !== epoch)
+      return { ok: false, stale: true, output: { error: "Control changed" } }
+    const output = await taskChildTool(
+      task,
+      segmentNo,
+      actionNo,
+      toolName,
+      input,
+      history
+    )
+    return { ok: !("error" in output), output }
+  }
   if (toolName === "read_result") {
     if (!Object.hasOwn(toolsForTask(task.configSnapshot), toolName))
       return { ok: false, output: { error: "Receipt reads unavailable in this mode" } }
@@ -637,10 +658,12 @@ async function runTool(
   }
   if (toolName === "connection_call")
     return executeConnectionTool(task, segmentNo, actionNo, input, epoch, ownerMessageSeq)
-  if (toolName === "search_library")
-    return { ok: true, output: { entries: await recallLibrary(task.ownerId, input) } }
-  if (toolName === "recall_memory") {
-    const output = await recallNotes(task.agentId, input)
+  if (toolName === "search_library" || toolName === "recall_memory") {
+    const readers = knowledgeFor(task.ownerId, task.agentId)
+    const output =
+      toolName === "search_library"
+        ? await readers.search_library.execute(input)
+        : await readers.recall_memory.execute(input)
     return { ok: !("error" in output), output }
   }
   if (toolName === "load_manual") {
@@ -916,6 +939,13 @@ async function runTool(
 }
 
 export async function runAgent(taskId: string, segmentNo: number) {
+  try {
+    return await runSegment(taskId, segmentNo)
+  } finally {
+    await closeSegmentChildren(taskId, segmentNo)
+  }
+}
+async function runSegment(taskId: string, segmentNo: number) {
   const initial = await DBOS.runStep(
     async () => {
       const [task] = await db.select().from(tasks).where(eq(tasks.id, taskId))
@@ -1042,11 +1072,13 @@ export async function runAgent(taskId: string, segmentNo: number) {
         })
         ownerMessageSeq = supplement.seq
       }
+      if (control.budget.maxCostMicros !== undefined)
+        await settleSegmentChildren(taskId, segmentNo)
       const usageRows = await DBOS.runStep(
         async () =>
           (
             await pool.query<{ spent: string; unknown: number; decisions: number }>(
-              "SELECT COALESCE(sum(COALESCE(cost_micros,reconciled_cost_micros)),0)::text AS spent,count(*) FILTER(WHERE cost_micros IS NULL AND reconciled_cost_micros IS NULL)::int AS unknown,(SELECT count(*)::int FROM task_model_decisions WHERE task_id=$1 AND status='succeeded') AS decisions FROM task_model_attempts WHERE task_id=$1",
+              "SELECT COALESCE(sum(COALESCE(cost_micros,reconciled_cost_micros)),0)::text AS spent,count(*) FILTER(WHERE cost_micros IS NULL AND reconciled_cost_micros IS NULL)::int AS unknown,(SELECT count(*)::int FROM task_model_decisions WHERE task_id=$1 AND status='succeeded') + count(*) FILTER (WHERE segment_no<0)::int AS decisions FROM task_model_attempts WHERE task_id=$1",
               [taskId]
             )
           ).rows,

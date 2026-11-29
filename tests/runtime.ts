@@ -1373,6 +1373,13 @@ async function navLink(page: import("playwright").Page, name: string) {
   const deadline = Date.now() + 30000
   while (Date.now() < deadline) {
     if (await link.isVisible()) return link
+    const menu = page.getByRole("button", { name: "页面导航" })
+    if (await menu.isVisible()) {
+      const item = page.getByRole("menuitem", { name, exact: true })
+      if (!(await item.isVisible())) await menu.click()
+      await item.waitFor()
+      return item
+    }
     if (await drawer.isVisible()) {
       await drawer.click()
       await link.waitFor()
@@ -9585,7 +9592,8 @@ try {
           path: path.join(directory, "settings.png"),
           fullPage: true,
         })
-        await page.getByRole("link", { name: "返回工作现场", exact: true }).click()
+        await page.getByRole("link", { name: "返回对话", exact: true }).click()
+        await page.getByRole("link", { name: "任务记录", exact: true }).click()
         await page.getByLabel("选择 Agent").selectOption(agent.id)
         const run = randomUUID(),
           scenario: Scenario = { kind: "report", calls: [] }

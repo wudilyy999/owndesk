@@ -110,6 +110,10 @@ export function TaskDetail({
     (request) =>
       request.kind === "takeover" && ["pending", "decided"].includes(request.status)
   )
+  const children = events.filter((e) => e.type === "child_started")
+  const reports = new Map(
+    events.filter((e) => e.type === "child_result").map((e) => [e.payload.id, e.payload])
+  )
   const active = !["completed", "cancelled", "failed"].includes(detail.status)
   return (
     <section
@@ -330,6 +334,43 @@ export function TaskDetail({
             ? ` · ${detail.usage.uncertain_attempts} 次请求未获完整回执`
             : ""}
         </p>
+      )}
+      {children.length > 0 && (
+        <section aria-label="并行子任务" className="space-y-2">
+          <h3 className="font-medium">并行子任务</h3>
+          {children.map((e) => {
+            const r = reports.get(e.payload.id)
+            const state = String(r?.status ?? "running")
+            const labels: Record<string, string> = {
+              running: "进行中",
+              completed: "已完成",
+              interrupted: "已中断",
+              cancelled: "已取消",
+              failed: "失败",
+            }
+            return (
+              <details key={e.seq} className="rounded-lg border p-2 text-sm">
+                <summary className="cursor-pointer">
+                  {labels[state] ?? state} · {String(e.payload.brief)}
+                </summary>
+                <p className="whitespace-pre-wrap">
+                  {String(r?.detail ?? "等待子助手报告…")}
+                </p>
+                {Array.isArray(e.payload.receipts) && e.payload.receipts.length > 0 && (
+                  <p>依据：{e.payload.receipts.join("、")}</p>
+                )}
+                {r && (
+                  <p>
+                    费用：
+                    {r.costMicros == null
+                      ? "待核对"
+                      : `$${(Number(r.costMicros) / 1e6).toFixed(6)}`}
+                  </p>
+                )}
+              </details>
+            )
+          })}
+        </section>
       )}
       <details className="my-5">
         <summary className="cursor-pointer text-sm text-muted-foreground">

@@ -2,7 +2,8 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { createRequire } from "node:module"
 import path from "node:path"
-import { generateText, type ModelMessage, type ToolResultPart } from "ai"
+import type { ModelMessage, ToolResultPart } from "ai"
+import { agentTurn } from "@/lib/agent/turn"
 import { createOpenAI } from "@ai-sdk/openai"
 import {
   compactContext,
@@ -292,12 +293,12 @@ test("actual Responses serialization sends stateless reasoning and preserves too
     },
   })("gpt-6.1-sol")
   await assert.rejects(
-    generateText({
+    agentTurn({
       model,
-      ...context,
+      instructions: context.instructions,
+      providerOptions: context.providerOptions,
       tools: { screen_capture: agentTools.screen_capture },
-      maxRetries: 0,
-    }),
+    }).generate({ messages: context.messages }),
     /Offline serialization capture/
   )
   assert.equal(captured.length, 1)

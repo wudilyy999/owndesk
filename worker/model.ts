@@ -1,6 +1,7 @@
 import { withdrawnMemory } from "@/lib/companion/forgotten"
 import { sealHistory, type Continuation } from "@/lib/continuation"
-import { generateText, type ModelMessage } from "ai"
+import { type ModelMessage } from "ai"
+import { agentTurn, toolSchemas } from "@/lib/agent/turn"
 import { db, pool } from "@/db"
 import { tasks } from "@/db/schema"
 import { eq } from "drizzle-orm"
@@ -201,13 +202,7 @@ async function decideOnRoute(
     bootId: workspace.bootId,
   }
   const tools = toolsForTask(task.configSnapshot)
-  const schemaTokens = estimateContextTokens(
-    Object.entries(tools).map(([name, tool]) => ({
-      name,
-      description: tool.description,
-      schema: z.toJSONSchema(tool.inputSchema as z.ZodType),
-    }))
-  )
+  const schemaTokens = estimateContextTokens(toolSchemas(tools))
   const limits = {
     ...DEFAULT_CONTEXT_LIMITS,
     window: routed
@@ -495,22 +490,25 @@ async function requestDecision(
           typeof value === "string" ? redact(value) : value
         )
       ) as ModelMessage[]
-      const result = await generateText({
+      const { messages, ...prompt } = prepareModelContext(spec, safeHistory, {
+        taskId,
+        threadId: task.threadId,
+        segmentNo,
+        epoch: workspace.epoch,
+        bootId: workspace.bootId,
+      })
+      const agent = agentTurn({
+        ...prompt,
         model: await createModel(spec, credentials),
         tools: compaction ? {} : toolsForTask(task.configSnapshot),
         ...(!compaction &&
         (task.configSnapshot.workflowCompilation || task.configSnapshot.workflowExecution)
           ? { toolChoice: "required" as const }
           : {}),
-        ...prepareModelContext(spec, safeHistory, {
-          taskId,
-          threadId: task.threadId,
-          segmentNo,
-          epoch: workspace.epoch,
-          bootId: workspace.bootId,
-        }),
         maxOutputTokens: compaction ? 4096 : DEFAULT_CONTEXT_LIMITS.output,
-        maxRetries: 0,
+      })
+      const result = await agent.generate({
+        messages,
         abortSignal: AbortSignal.any([signal, AbortSignal.timeout(240000)]),
       })
       const usage = z

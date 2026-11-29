@@ -1,3 +1,4 @@
+import { childTeam, createChildRunner, subagentTools, type ChildJob } from "./subagents"
 import { redactSecrets } from "@/lib/redact-secrets"
 import { openLabJournal } from "./journal"
 import type { ContextCheckpoint } from "@/lib/agent/context"
@@ -48,6 +49,7 @@ const clip = (text: string, limit = OUTPUT_CHARS) =>
     : text
 
 const tools = {
+  ...subagentTools,
   read_result: readResultTool,
   list_files: tool({
     description: "List files under a directory of the project (not node_modules).",
@@ -228,6 +230,7 @@ export function reformerSystem(rules: string) {
     '- For a new table or nullable column, add a NEW db/extensions/<name>.json manifest. Example: {"operations":[{"op":"addColumn","table":"tasks","column":{"name":"review_note","type":"text"}}]}. For createTable provide columns and optionally primaryKey. Never change existing manifests or official migrations.',
     "- Read before you edit; keep the change small and focused; match the existing code style; keep user-facing text in Simplified Chinese like the rest of the UI.",
     "- Find the requested feature in application code. Once you have its entry points, edit them before broad searches or baseline checks. Stay focused on the feature; investigate protected lab/evaluator code or synthetic fixtures only when a reported failure requires it.",
+    "- For independent code investigation or test design, optionally spawn_agent on selected source files; continue working and use wait_agent for findings before relying on them. The child reads a frozen revision. Recheck citations if you edited the file. Its report is advice, never acceptance evidence. Close unneeded children. Simple changes need no delegation.",
     "- Pick the lightest observable check: run a focused test for logic and give its expectation; use preview_web for visible behavior, then fix and recheck. A web preview cannot verify a backend task or delivery. Use view_diff to inspect your changes.",
     "- Add at least one unit test for new logic. Run typecheck before finishing and fix every error. Format the files you changed with run_check format.",
     "- Claims about tests count for nothing: an independent evaluator rebuilds and retests everything.",
@@ -241,6 +244,7 @@ export const reformerJournal = (taskId: string, parent: string) =>
   openLabJournal<{
     commit: string
     failures: number
+    children?: ChildJob[]
     progress: string[]
     checks?: DevelopmentCheck[]
     finished?: ReformerResult
@@ -304,6 +308,13 @@ export async function runReformer(input: {
     system: (remainingSteps) =>
       `${reformerSystem(input.rules)}\nAfter this request, ${remainingSteps} model requests remain in this round, shared with the candidate's chat and independent acceptance review. Use the relevant files you have already found, implement the smallest complete change, run the checks and finish promptly so the reviewer can use the remaining allowance.`,
   })
+  const jobs = journal.last?.state.children ?? []
+  await using team = childTeam(
+    input.taskId,
+    jobs,
+    createChildRunner({ ...input, model, providerOptions }),
+    input.log
+  )
   for (let turn = journal.turn; turn <= maxTurns; turn++) {
     if (await input.cancelled())
       return { summary: "本轮已停止", turns: turn - 1, finished: false, checks }
@@ -326,6 +337,7 @@ export async function runReformer(input: {
         state: {
           commit,
           failures: typecheckFailures,
+          children: jobs,
           progress: progress.slice(-12),
           checks,
           finished,
@@ -383,7 +395,22 @@ export async function runReformer(input: {
       }
       let outcome: { ok: boolean; output: string }
       try {
-        if (call.toolName === "read_result") {
+        if (
+          call.toolName === "spawn_agent" ||
+          call.toolName === "wait_agent" ||
+          call.toolName === "list_subagents" ||
+          call.toolName === "close_agent"
+        ) {
+          const value =
+            call.toolName === "spawn_agent"
+              ? await team.spawn(args, await checkpoint())
+              : call.toolName === "wait_agent"
+                ? await team.wait(args)
+                : call.toolName === "close_agent"
+                  ? await team.close(args)
+                  : await team.list()
+          outcome = { ok: true, output: JSON.stringify(value) }
+        } else if (call.toolName === "read_result") {
           const page = readResult(messages, args)
           outcome = { ok: !("error" in page), output: JSON.stringify(page) }
         } else if (call.toolName === "view_diff") {

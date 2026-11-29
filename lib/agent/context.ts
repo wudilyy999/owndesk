@@ -708,6 +708,14 @@ export function forProvider(spec: string, messages: ModelMessage[]) {
   return shaped
 }
 
+// Project history only when sending it. Stored receipts remain intact for recovery and paging.
+export function projectHistory(
+  spec: string,
+  history: ModelMessage[],
+  session?: { epoch: number; bootId: string | null }
+) {
+  return forProvider(spec, compactContext(history, session))
+}
 // The durable journal owns history and identities; this is a disposable model view.
 export function prepareModelContext(
   spec: string,
@@ -722,12 +730,10 @@ export function prepareModelContext(
 ) {
   return {
     instructions: history.filter((message) => message.role === "system"),
-    messages: forProvider(
+    messages: projectHistory(
       spec,
-      compactContext(
-        history.filter((message) => message.role !== "system"),
-        session
-      )
+      history.filter((message) => message.role !== "system"),
+      session
     ),
     ...(parseModelSpec(spec)?.provider === "openai"
       ? {

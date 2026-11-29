@@ -14,7 +14,7 @@ export function WorkspaceBackLink({ className }: { className?: string }) {
       )}
     >
       <ArrowLeft className="size-3.5" aria-hidden="true" />
-      返回工作现场
+      返回对话
     </Link>
   )
 }
