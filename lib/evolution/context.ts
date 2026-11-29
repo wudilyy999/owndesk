@@ -26,6 +26,7 @@ export function labContext<T extends ToolSet>(input: {
   providerOptions?: Parameters<typeof generateText>[0]["providerOptions"]
   output: number
   signal?: AbortSignal
+  onAttempt?: (id: string) => Promise<void>
   timeout: number
   resume?: { checkpoint?: ContextCheckpoint }
   system?: (remaining: number) => string
@@ -59,6 +60,7 @@ export function labContext<T extends ToolSet>(input: {
       result = await call(receipt.remainingSteps)
     } catch (error) {
       await finishAttempt(receipt.id, receipt.price, null, String(error))
+      await input.onAttempt?.(receipt.id)
       throw error
     }
     const u = result.totalUsage
@@ -73,6 +75,7 @@ export function labContext<T extends ToolSet>(input: {
             cached: u.inputTokenDetails.cacheReadTokens ?? 0,
           }
     )
+    await input.onAttempt?.(receipt.id)
     return result
   }
   return async (history: ModelMessage[]) => {

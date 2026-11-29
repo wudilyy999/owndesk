@@ -152,13 +152,86 @@ export async function startWorker() {
   void registerRunningVersion().catch((error) =>
     console.error("Recording the running version failed", error)
   )
-  const server = createServer((req, res) => {
+  const server = workerHttpServer()
+  const closeGateway = attachDesktopGateway(server)
+  const listenHost =
+    env.WORKER_HOST === "127.0.0.1" && !env.WORKSTATION_NETWORK ? "::" : env.WORKER_HOST
+  server.listen(env.WORKER_PORT, listenHost, () =>
+    console.log(`Worker ready on ${listenHost}:${env.WORKER_PORT}`)
+  )
+  const abort = new AbortController()
+  const controls = (async () => {
+    let lastBudgetCheck = 0
+    while (!abort.signal.aborted) {
+      await processControlRequests()
+      if (Date.now() - lastBudgetCheck >= 5000) {
+        await resumeMonthlyBudgets()
+        await sweepVault()
+        lastBudgetCheck = Date.now()
+      }
+      await delay(250, undefined, { signal: abort.signal })
+    }
+  })().catch(async (error) => {
+    if (!abort.signal.aborted) await failStop(error)
+  })
+  const telegram = runTelegram(abort.signal).catch(async (error) => {
+    if (!abort.signal.aborted) await failStop(error)
+  })
+  // QQ / WeChat / Telegram companion channels: answer saved inbound messages, send queued ones
+  const channels = (async () => {
+    while (!abort.signal.aborted) {
+      await channelTick().catch((error) => console.error("channel tick failed", error))
+      await delay(2000, undefined, { signal: abort.signal })
+    }
+  })().catch(() => {})
+  const wechat = runWechat(abort.signal).catch(() => {})
+  const idleWorkstations = (async () => {
+    while (!abort.signal.aborted) {
+      const stopped = await sweepIdleWorkstations()
+      if (stopped.length) console.log("Idle workstations stopped", stopped)
+      await delay(30000, undefined, { signal: abort.signal })
+    }
+  })().catch(async (error) => {
+    if (abort.signal.aborted && (error as NodeJS.ErrnoException).code === "ABORT_ERR")
+      return
+    await failStop(error)
+  })
+
+  async function shutdown() {
+    server.close()
+    abort.abort()
+    await closeTrialAtShutdown().catch(() =>
+      console.warn("Candidate trial will be reclaimed on restart")
+    )
+    await closeGateway()
+    await controls
+    await telegram
+    await channels
+    await wechat
+    await idleWorkstations
+    await stopInstallationWorkstations()
+    await waitForControlRequests()
+    await DBOS.shutdown({ workflowCompletionTimeoutMS: 1000 })
+    await closeDurableClient()
+    lease.release()
+    await pool.end()
+    process.exit(0)
+  }
+  process.once("SIGTERM", shutdown)
+  process.once("SIGINT", shutdown)
+}
+
+// HTTP controls are independent of the installation lease and worker background loops.
+export function workerHttpServer() {
+  return createServer((req, res) => {
     if (
       [
         "/internal/demonstrations/record",
         "/internal/workflows/template",
         "/internal/versions/switch",
         "/internal/versions/official",
+        "/internal/child-control",
+        "/internal/source-review",
         "/internal/improvements",
         "/internal/improvement-trial",
       ].includes(req.url ?? "") &&
@@ -181,7 +254,15 @@ export async function startWorker() {
           }
           const input = JSON.parse(Buffer.concat(chunks).toString())
           let result
-          if (req.url === "/internal/improvement-trial") {
+          if (req.url === "/internal/child-control") {
+            result = await (
+              await import("./task-children")
+            ).ownerChildControl(owner.userId, input)
+          } else if (req.url === "/internal/source-review") {
+            result = await (
+              await import("@/lib/evolution/source-review")
+            ).sourceReview(owner.userId, input)
+          } else if (req.url === "/internal/improvement-trial") {
             const { objectiveId, command } = z
               .object({ objectiveId: z.string().min(1).max(100), command: trialCommand })
               .parse(input)
@@ -340,70 +421,4 @@ export async function startWorker() {
       .writeHead(200, { "Content-Type": "application/json" })
       .end(JSON.stringify({ ready: true, version: APPLICATION_VERSION }))
   })
-  const closeGateway = attachDesktopGateway(server)
-  const listenHost =
-    env.WORKER_HOST === "127.0.0.1" && !env.WORKSTATION_NETWORK ? "::" : env.WORKER_HOST
-  server.listen(env.WORKER_PORT, listenHost, () =>
-    console.log(`Worker ready on ${listenHost}:${env.WORKER_PORT}`)
-  )
-  const abort = new AbortController()
-  const controls = (async () => {
-    let lastBudgetCheck = 0
-    while (!abort.signal.aborted) {
-      await processControlRequests()
-      if (Date.now() - lastBudgetCheck >= 5000) {
-        await resumeMonthlyBudgets()
-        await sweepVault()
-        lastBudgetCheck = Date.now()
-      }
-      await delay(250, undefined, { signal: abort.signal })
-    }
-  })().catch(async (error) => {
-    if (!abort.signal.aborted) await failStop(error)
-  })
-  const telegram = runTelegram(abort.signal).catch(async (error) => {
-    if (!abort.signal.aborted) await failStop(error)
-  })
-  // QQ / WeChat / Telegram companion channels: answer saved inbound messages, send queued ones
-  const channels = (async () => {
-    while (!abort.signal.aborted) {
-      await channelTick().catch((error) => console.error("channel tick failed", error))
-      await delay(2000, undefined, { signal: abort.signal })
-    }
-  })().catch(() => {})
-  const wechat = runWechat(abort.signal).catch(() => {})
-  const idleWorkstations = (async () => {
-    while (!abort.signal.aborted) {
-      const stopped = await sweepIdleWorkstations()
-      if (stopped.length) console.log("Idle workstations stopped", stopped)
-      await delay(30000, undefined, { signal: abort.signal })
-    }
-  })().catch(async (error) => {
-    if (abort.signal.aborted && (error as NodeJS.ErrnoException).code === "ABORT_ERR")
-      return
-    await failStop(error)
-  })
-
-  async function shutdown() {
-    server.close()
-    abort.abort()
-    await closeTrialAtShutdown().catch(() =>
-      console.warn("Candidate trial will be reclaimed on restart")
-    )
-    await closeGateway()
-    await controls
-    await telegram
-    await channels
-    await wechat
-    await idleWorkstations
-    await stopInstallationWorkstations()
-    await waitForControlRequests()
-    await DBOS.shutdown({ workflowCompletionTimeoutMS: 1000 })
-    await closeDurableClient()
-    lease.release()
-    await pool.end()
-    process.exit(0)
-  }
-  process.once("SIGTERM", shutdown)
-  process.once("SIGINT", shutdown)
 }

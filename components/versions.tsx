@@ -1,5 +1,6 @@
 "use client"
 // Versions: what is running, the versions kept for one-click rollback, switch history.
+import { SourceReview } from "./source-review"
 import { PageLayout } from "@/components/page-header"
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
@@ -289,6 +290,9 @@ export function Versions({ initial }: { initial: VersionsOverview }) {
                 <p>评测：{c.checks.map((x) => `${x.name} ${x.status}`).join(" · ")}</p>
               ) : (
                 <p>尚无评测结果</p>
+              )}
+              {c.phase === "done" && c.commit && (
+                <SourceReview id={c.objectiveId} roundNo={c.roundNo} />
               )}
               {c.phase === "done" && c.commit && (
                 <Button

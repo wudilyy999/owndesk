@@ -24,6 +24,7 @@ const file = "lib/contract.ts",
 const { promise: release, resolve: go } = Promise.withResolvers<void>()
 const calls: string[] = []
 const faults: string[] = []
+const directed = new Set<string>()
 const server = createServer((req, res) => {
   void (async () => {
     const parts = []
@@ -52,40 +53,53 @@ const server = createServer((req, res) => {
       const job = JSON.parse(
         body.messages.find((m: { role: string }) => m.role === "user").content
       )
+      if (JSON.stringify(body.messages).includes("ONLY-TARGET-A")) directed.add(job.brief)
       const isTest = job.brief === "plan checks",
         name = isTest ? other : file
       const seen = body.messages
         .filter((m: { role: string }) => m.role === "tool")
         .map((m: { content: string }) => m.content)
       calls.push(job.brief)
-      if (
-        !body.tools.every((t: { function: { name: string } }) =>
-          ["read_lines", "report"].includes(t.function.name)
+      if (job.brief === "edit terms") {
+        const n = seen.length
+        tool = n === 0 ? "edit_file" : n === 1 ? "read_lines" : "report"
+        args =
+          n === 0
+            ? { path: file, before: "30", after: "60" }
+            : n === 1
+              ? { path: file, start: 1 }
+              : { summary: "Edited contract", sources: [{ path: file, line: 1 }] }
+        if (n === 2) assert(seen.some((x: string) => x.includes("60")))
+      } else {
+        if (
+          !body.tools.every((t: { function: { name: string } }) =>
+            ["read_lines", "report"].includes(t.function.name)
+          )
         )
-      )
-        faults.push("excess authority")
-      if (
-        body.messages.some(
-          (m: { content: unknown }) =>
-            typeof m.content === "string" &&
-            m.content.includes(isTest ? "trace entry" : "plan checks")
+          faults.push("excess authority")
+        if (
+          body.messages.some(
+            (m: { content: unknown }) =>
+              typeof m.content === "string" &&
+              m.content.includes(isTest ? "trace entry" : "plan checks")
+          )
         )
-      )
-        faults.push("context crossover")
-      await release
-      tool = "read_lines"
-      args = { path: name, start: 1 }
-      if (!seen.length && !isTest) {
-        tool = "report"
-        args = { summary: "premature", sources: [{ path: name, line: 1 }] }
-      } else if (seen.some((s: string) => s.includes("1: "))) {
-        tool = "report"
-        args = {
-          summary: isTest ? "Test the previous terms" : "Trace the contract definition",
-          sources: [{ path: name, line: 1 }],
+          faults.push("context crossover")
+        await release
+        tool = "read_lines"
+        args = { path: name, start: 1 }
+        if (!seen.length && !isTest) {
+          tool = "report"
+          args = { summary: "premature", sources: [{ path: name, line: 1 }] }
+        } else if (seen.some((s: string) => s.includes("1: "))) {
+          tool = "report"
+          args = {
+            summary: isTest ? "Test the previous terms" : "Trace the contract definition",
+            sources: [{ path: name, line: 1 }],
+          }
+          if (!isTest && !seen.some((s: string) => s.includes(old)))
+            faults.push("read mutable working tree")
         }
-        if (!isTest && !seen.some((s: string) => s.includes(old)))
-          faults.push("read mutable working tree")
       }
     }
     res.writeHead(200, { "Content-Type": "application/json" })
@@ -178,8 +192,18 @@ try {
     [randomUUID(), objective.id, taskId]
   )
   const jobs: Job[] = []
-  const run = createChildRunner({ taskId, spec, model, cancelled: async () => false })
-  const team = childTeam(taskId, jobs, run)
+  const { trackedLabChild, labOwnerControl, labNotes } =
+    await import("@/lib/evolution/lab-child-control")
+  const run = createChildRunner({
+    taskId,
+    spec,
+    model,
+    cancelled: async () => false,
+    guidance: (id, after) => labNotes(taskId, id, after),
+  })
+  const team = childTeam(taskId, jobs, (job, signal) =>
+    trackedLabChild(taskId, spec, job, signal, (s) => run(job, s))
+  )
   const one = await team.spawn(
       { role: "explorer", brief: "trace entry", files: [file] },
       revision
@@ -189,6 +213,12 @@ try {
       revision
     )
   assert.equal((await team.list()).filter((j) => j.status === "running").length, 2)
+  await labOwnerControl(taskId, {
+    action: "guide",
+    id: one.id,
+    requestId: randomUUID(),
+    text: "ONLY-TARGET-A",
+  })
   await writeFile(path.join(root, file), changed)
   go()
   const reports = await Promise.all([team.wait(one), team.wait(two)])
@@ -198,6 +228,7 @@ try {
     file
   )
   assert.deepEqual(faults, [])
+  assert.deepEqual([...directed], ["trace entry"])
   assert.equal(calls.length, 5)
   await assert.rejects(team.wait({ id: randomUUID() }))
   await assert.rejects(sourceLines(revision, "../.env", 1))
@@ -257,6 +288,69 @@ try {
   console.log(
     "PASS: real reformer spawned child, waited and received its report in the next parent model turn."
   )
+  const editor = await team.spawn(
+    { role: "editor", brief: "edit terms", files: [file] },
+    revision
+  )
+  const done = await team.wait(editor)
+  assert(done.status === "completed" && done.commit)
+  assert.equal((await sourceLines(done.commit, file, 1))[0][1], "export const term = 60")
+  assert.equal((await sourceLines(revision, file, 1))[0][1], old)
+  const { sourceReview } = await import("@/lib/evolution/source-review")
+  const { writeImprovement, readImprovement, setEvolutionEnabled } =
+    await import("@/lib/evolution/store")
+  await setEvolutionEnabled(true)
+  const now = new Date().toISOString()
+  await writeImprovement({
+    objectiveId: objective.id,
+    ownerId: owner,
+    agentId: agent,
+    title: "Inspect",
+    request: "Review contract",
+    checklist: ["Check term"],
+    baseVersionId: null,
+    baseCommit: revision,
+    status: "working",
+    createdAt: now,
+    updatedAt: now,
+    candidates: [
+      {
+        roundNo: 1,
+        branch: "candidate",
+        parent: revision,
+        commit: done.commit,
+        taskId,
+        phase: "done",
+      },
+    ],
+  })
+  const base = { objectiveId: objective.id, roundNo: 1 }
+  const listing = await sourceReview(owner, { ...base, action: "files" })
+  assert("files" in listing && listing.files?.[0].path === file)
+  const diff = await sourceReview(owner, { ...base, action: "diff", path: file })
+  assert(
+    "lines" in diff && diff.lines?.some((l) => l.next === 1 && l.text.includes("60"))
+  )
+  const note = {
+    ...base,
+    path: file,
+    head: done.commit,
+    action: "comment",
+    side: "new",
+    line: 1,
+    note: "Double-check the units",
+    requestId: randomUUID(),
+  }
+  await assert.rejects(sourceReview("wrong", note))
+  await assert.rejects(sourceReview(owner, { ...note, head: revision }))
+  await assert.rejects(sourceReview(owner, { ...note, line: 10 }))
+  const forked = await sourceReview(owner, note)
+  assert("objectiveId" in forked)
+  assert.equal((await readImprovement(forked.objectiveId))?.fork?.commit, done.commit)
+  assert.deepEqual(await sourceReview(owner, note), forked)
+  console.log(
+    "PASS: editor private commit, anchored diff and owner feedback fork; original unchanged, stale/foreign/invalid line rejected and replay idempotent."
+  )
   console.log(
     "PASS: independent contexts; overlapping lifetimes; frozen sources; rejected premature citation; child reports; receipt replay; shared PostgreSQL budget (5 calls, no sixth)."
   )
@@ -265,5 +359,7 @@ try {
   server.closeAllConnections()
   server.close()
   await pool.end()
-  await rm(root, { recursive: true, force: true })
+  if (process.argv.includes("--keep-ui-fixture"))
+    console.log("REVIEW_FIXTURE_ROOT=" + root)
+  else await rm(root, { recursive: true, force: true })
 }

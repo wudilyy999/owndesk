@@ -39,7 +39,7 @@ When you want OwnDesk itself to change, describe the change in chat. It builds a
 
 ## Try these first
 
-After connecting a model, open the home page and talk to your assistant. Ask a question, look up a shared note, or describe work in the same conversation. When the assistant proposes a computer task, confirm its card to start it. Open **任务记录** (Task history) to follow its progress or get its files. For independent questions, ask it to split the analysis. Expand a child in the task details to see its brief, sources, report, and cost.
+After connecting a model, open the home page and talk to your assistant. Ask a question, look up a shared note, or describe work in the same conversation. When the assistant proposes a computer task, confirm its card to start it. Open **任务记录** (Task history) to follow its progress or get its files. For independent questions, ask it to split the analysis. Expand a child in the task details to see its brief, sources, report, and cost, send guidance, stop it, or explore a branch from an earlier round. Self-improvement also supports isolated editors, conflict review and line comments on a specific candidate revision.
 
 | You want to…                  | Ask OwnDesk…                                                                                                                   |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |

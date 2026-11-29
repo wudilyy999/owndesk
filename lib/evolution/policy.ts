@@ -28,6 +28,8 @@ const PROTECTED: RegExp[] = [
   /^lib\/docker\.ts$/,
   /^lib\/agent\//,
   /^worker\/budgets\.ts$/,
+  /^worker\/task-children\.ts$/,
+  /^lib\/model-attempt\.ts$/,
   /^worker\/network\.ts$/,
   /^worker\/control\.ts$/,
   /^worker\/desktop-gateway\.ts$/,
@@ -37,7 +39,9 @@ const PROTECTED: RegExp[] = [
   /^THIRD_PARTY\.md$/,
   /^provenance\.json$/,
   /^licenses\//,
-  /^AGENTS\.md$/,
+  /(?:^|\/)AGENTS\.md$/,
+  /(?:^|\/)\.owndesk\/tools\.json$/,
+  /(?:^|\/)\.agents\/skills\//,
 ]
 // Where a B1 candidate may work at all
 const ALLOWED: RegExp[] = [/^app\//, /^components\//, /^lib\//, /^worker\//, /^tests\//]
