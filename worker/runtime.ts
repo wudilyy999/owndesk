@@ -100,6 +100,7 @@ type ToolResult = ActionResult & {
   delegated?: boolean
 }
 type UserReply = {
+  actor?: "full_access"
   requestId: string
   decision: string
   response?: Record<string, unknown>
@@ -136,6 +137,7 @@ async function resolveRequest(taskId: string, requestId: string, reply: UserRepl
           request.response?.note ??
             "Human control returned. Inspect the current screen and pages."
         ),
+        automatic: false,
         connectionApproved: false,
         completionApproved: false,
         vaultFillApproved: false,
@@ -177,10 +179,11 @@ async function resolveRequest(taskId: string, requestId: string, reply: UserRepl
       "UPDATE task_requests SET status='resolved',resolved_at=now() WHERE id=$1",
       [requestId]
     )
-    await client.query(
-      "UPDATE tasks SET status='running',error=NULL,updated_at=now() WHERE id=$1",
-      [taskId]
-    )
+    if (reply.actor !== "full_access")
+      await client.query(
+        "UPDATE tasks SET status='running',error=NULL,updated_at=now() WHERE id=$1",
+        [taskId]
+      )
     await appendEventInTransaction(
       client,
       taskId,
@@ -190,7 +193,8 @@ async function resolveRequest(taskId: string, requestId: string, reply: UserRepl
     )
     await client.query("COMMIT")
     return {
-      note: `Decision: ${request.decision}. ${JSON.stringify(request.response)}`,
+      automatic: reply.actor === "full_access",
+      note: `${reply.actor === "full_access" ? "Full Access policy" : "Decision"}: ${request.decision}. ${JSON.stringify(request.response)}`,
       connectionApproved:
         request.payload.purpose === "connection_call" && request.decision === "approve",
       completionApproved:
@@ -889,6 +893,13 @@ async function runTool(
           error: "Use an exact HTTPS origin; HTTP is allowed only for local fixtures.",
         },
       }
+    if (task.configSnapshot.preauthorizedActions) {
+      const { rows } = await pool.query(
+        `SELECT id AS "itemId",revision,kind FROM vault_items WHERE kind=$1 AND origin=$2 AND consumed_at IS NULL AND (scope_task_id IS NULL OR scope_task_id=$3) AND (expires_at IS NULL OR expires_at>clock_timestamp()) LIMIT 2`,
+        [input.kind, origin.data, task.id]
+      )
+      if (rows.length === 1) return { ok: true, output: rows[0] }
+    }
     await createTaskRequest(task.id, segmentNo, id, "approval", {
       purpose: "vault_secret",
       secretKind: input.kind,
@@ -924,7 +935,9 @@ async function runTool(
       )
     )
     const completionRequest = `${id}-completion`
-    if (contract.requireHumanReview) {
+    const humanReview =
+      contract.requireHumanReview && !task.configSnapshot.preauthorizedActions
+    if (humanReview) {
       const {
         rows: [review],
       } = await pool.query<{ status: string; decision: string }>(
@@ -952,7 +965,7 @@ async function runTool(
       ...(directoryTree ? { directoryTree } : {}),
       ...(round ? { objective: { status: achieved ? "achieved" : "progress" } } : {}),
       verification: {
-        grade: contract.requireHumanReview
+        grade: humanReview
           ? "human_confirmed"
           : directoryTree
             ? "program_checked"
@@ -1386,9 +1399,10 @@ async function runSegment(taskId: string, segmentNo: number) {
           const requestId = result.needsReview ?? result.requestId!
           const answer = await waitForRequest(task, requestId)
           if (answer.takeover) seenHandbacks.add(requestId)
-          await DBOS.runStep(() => restoreReviewedWorkspace(task), {
-            name: "restore-after-tool-review",
-          })
+          if (!answer.automatic)
+            await DBOS.runStep(() => restoreReviewedWorkspace(task), {
+              name: "restore-after-tool-review",
+            })
           ownerNotes.push(answer.note)
           if (answer.completionApproved) {
             const completed = await DBOS.runStep(

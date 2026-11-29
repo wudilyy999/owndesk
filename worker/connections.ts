@@ -78,13 +78,19 @@ export async function executeConnectionTool(
       )
     ).rows[0]
     if (!request) {
-      await createTaskRequest(task.id, segmentNo, requestId, "approval", {
-        purpose: "connection_call",
-        question: `允许 ${reference.name} 执行 ${input.tool}？`,
-        input,
-        connectionRevision: reference.revision,
-      })
-      return { ok: true, requestId, output: { waitingForOwner: true } }
+      const automatic = await createTaskRequest(
+        task.id,
+        segmentNo,
+        requestId,
+        "approval",
+        {
+          purpose: "connection_call",
+          question: `允许 ${reference.name} 执行 ${input.tool}？`,
+          input,
+          connectionRevision: reference.revision,
+        }
+      )
+      return { ok: true, requestId, output: { waitingForOwner: !automatic } }
     }
     if (!isDeepStrictEqual(request.payload.input, input))
       throw new Error("Connection approval input changed")

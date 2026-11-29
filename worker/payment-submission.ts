@@ -187,6 +187,7 @@ export async function executePaymentSubmit(
       }
     throw error
   }
+  let automatic: boolean
   const client = await pool.connect()
   try {
     await client.query("BEGIN")
@@ -225,7 +226,14 @@ export async function executePaymentSubmit(
       expiresAt: time.expires.toISOString(),
     })
     await assertPaymentSubmission(client, task.id, grant)
-    await createTaskRequest(task.id, segmentNo, requestId, "approval", grant, client)
+    automatic = await createTaskRequest(
+      task.id,
+      segmentNo,
+      requestId,
+      "approval",
+      grant,
+      client
+    )
     await client.query("COMMIT")
   } catch (error) {
     await client.query("ROLLBACK")
@@ -238,7 +246,7 @@ export async function executePaymentSubmit(
   return {
     ok: true,
     requestId,
-    output: { waitingForOwner: true, submissionRequestId: requestId },
+    output: { waitingForOwner: !automatic, submissionRequestId: requestId },
   }
 }
 

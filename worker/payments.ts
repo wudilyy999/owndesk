@@ -39,6 +39,7 @@ export async function createPaymentRequest(
         merchant: saved.merchant,
         amount: saved.amount,
         purpose: saved.reason,
+        ...(saved.preferredMethod ? { preferredMethod: saved.preferredMethod } : {}),
         pageId: saved.pageId,
         observationId: saved.observationId,
         evidenceRefs: {
@@ -126,6 +127,7 @@ export async function createPaymentRequest(
     merchant: input.merchant,
     amount: input.amount,
     reason: input.purpose,
+    ...(input.preferredMethod ? { preferredMethod: input.preferredMethod } : {}),
     pageId: input.pageId,
     observationId: input.observationId,
     agentId: task.agentId,
@@ -134,6 +136,7 @@ export async function createPaymentRequest(
     expiresAt: expires.toISOString(),
     methods: methods.rows,
   })
+  let automatic: boolean
   const client = await pool.connect()
   try {
     await client.query("BEGIN")
@@ -145,7 +148,14 @@ export async function createPaymentRequest(
     )
     if (state.cancel_requested_at) throw new TaskCancelled()
     await assertCredentialScope(client, task.id, approval)
-    await createTaskRequest(task.id, segmentNo, requestId, "approval", approval, client)
+    automatic = await createTaskRequest(
+      task.id,
+      segmentNo,
+      requestId,
+      "approval",
+      approval,
+      client
+    )
     await client.query("COMMIT")
   } catch (error) {
     await client.query("ROLLBACK")
@@ -159,7 +169,7 @@ export async function createPaymentRequest(
     ok: true,
     requestId,
     output: {
-      waitingForOwner: true,
+      waitingForOwner: !automatic,
       paymentRequestId: requestId,
       origin: approval.origin,
       merchant: approval.merchant,

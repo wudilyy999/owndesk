@@ -143,3 +143,20 @@ test("an installation grant applies across agent roles and respects explicit tas
   }
   assert(!("fs_write" in toolsForTask({ ...full, workstationChannel: "desktop" })))
 })
+
+test("the unattended grant changes action instructions; legacy full snapshots keep asking", () => {
+  const config = {
+    instructions: "",
+    memories: [],
+    workstationAccess: "full" as const,
+    companionContext: { proposalId: "one" },
+  }
+  const now = "2026-11-29T00:00:00Z"
+  assert.match(buildInstructions(config, now), /Get an explicit answer with ask_user/)
+  const text = buildInstructions({ ...config, preauthorizedActions: true }, now)
+  assert.match(text, /without asking permission again/)
+  assert.doesNotMatch(
+    text,
+    /Get an explicit answer with ask_user|all separate action approvals/
+  )
+})

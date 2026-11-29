@@ -55,6 +55,8 @@ assert(
     "handoff",
     "workstationchild",
     "agentaccess",
+    "preauthorized",
+    "preauthorized-connections",
     "routinehandoff",
     "objectives",
   ].includes(focus),
@@ -563,6 +565,9 @@ const modelServer = createServer((req, res) => {
           return
         }
         answer(res, index, "request_payment_approval", {
+          ...(scenario.kind === "pay_submit_unattended"
+            ? { preferredMethod: { id: scenario.itemId, revision: scenario.revision } }
+            : {}),
           merchant: "Fixture Store",
           amount: scenario.kind === "pay_mismatch" ? "USD 11.00" : "USD 12.00",
           purpose: "准备受控网站支付资料；不提交付款。",
@@ -2718,8 +2723,11 @@ try {
       focus === "identity" ||
       focus === "payments" ||
       focus === "paymentdeadline" ||
-      focus === "paymentsubmit"
-    ) {
+      focus === "paymentsubmit" ||
+      focus === "preauthorized"
+    )
+      await runVaultChecks()
+    async function runVaultChecks() {
       const { saveVaultItem, deleteVaultItem, sweepVault } = await import("@/lib/vault")
       const { executeVaultFill } = await import("@/worker/vault")
       const { vaultFillInputSchema } = await import("@/lib/vault-schema")
@@ -2960,6 +2968,39 @@ try {
         assert.equal(request.payload.origin, origin)
         assert.equal(((await workstationHealth(run.agentId)) as any).protocolVersion, 6)
         return request
+      }
+      if (focus === "preauthorized") {
+        await setSetting("agent.workstationAccess", "unattended")
+        const run = await fillRun("pay_submit_unattended", "submit")
+        await until(async () => !!run.scenario.release, "policy-only checkout", 120000)
+        assert.equal((await site(run)).submissions, 1)
+        await finish(run)
+        const { rows } = await pool.query(
+          "SELECT payload->>'purpose' AS purpose,payload->>'actor' AS actor FROM task_events WHERE task_id=$1 AND type='request_decided' ORDER BY seq",
+          [run.taskId]
+        )
+        assert.deepEqual(
+          rows,
+          ["payment", "vault_fill", "payment_submit"].map((purpose) => ({
+            purpose,
+            actor: "full_access",
+          }))
+        )
+        assert.equal(
+          (
+            await pool.query(
+              "SELECT 1 FROM task_events WHERE task_id=$1 AND type='request_created'",
+              [run.taskId]
+            )
+          ).rowCount,
+          0
+        )
+        checks.push({
+          check:
+            "Scoped fixture checkout: used the specified matching method, filled and submitted exactly once with zero owner responses",
+          taskId: run.taskId,
+        })
+        return
       }
       const web = spawn(
         process.execPath,
@@ -9107,7 +9148,9 @@ try {
         taskId,
       })
     }
-    if (focus === "connections") {
+    if (focus === "connections" || focus === "preauthorized-connections") {
+      const automatic = focus === "preauthorized-connections"
+      if (automatic) await setSetting("agent.workstationAccess", "unattended")
       const { startMcpFixture } = await import("./fixtures/mcp-server.mjs")
       const { saveConnection, discoverConnection } = await import("@/lib/connections")
       const fixture = await startMcpFixture()
@@ -9140,31 +9183,33 @@ try {
             scenario.itemId = connection.id
           }
         )
-        const read = await pending(run.taskId, "connection_call")
-        assert.equal((read.payload.input as { tool: string }).tool, "fixture_read")
-        assert.deepEqual(fixture.reads, [])
-        assert.deepEqual(fixture.writes, [])
-        await respondToRequest(ownerId, read.id, "approve", read.payloadVersion, {
-          answer: "Approve exact MCP read; server hint is not trusted",
-        })
-        const first = await pending(run.taskId, "connection_call")
-        assert.deepEqual(fixture.reads, ["runtime"])
-        assert.deepEqual(fixture.writes, [])
-        assert.deepEqual(first.payload.input, {
-          connectionId: connection.id,
-          tool: "fixture_write",
-          args: { text: "approved-once" },
-        })
-        await stop()
-        await respondToRequest(ownerId, first.id, "approve", first.payloadVersion, {
-          answer: "Approve exact first write",
-        })
-        await start()
-        const second = await pending(run.taskId, "connection_call")
-        assert.deepEqual(fixture.writes, ["approved-once"])
-        await respondToRequest(ownerId, second.id, "approve", second.payloadVersion, {
-          answer: "Approve controlled lost-response case",
-        })
+        if (!automatic) {
+          const read = await pending(run.taskId, "connection_call")
+          assert.equal((read.payload.input as { tool: string }).tool, "fixture_read")
+          assert.deepEqual(fixture.reads, [])
+          assert.deepEqual(fixture.writes, [])
+          await respondToRequest(ownerId, read.id, "approve", read.payloadVersion, {
+            answer: "Approve exact MCP read; server hint is not trusted",
+          })
+          const first = await pending(run.taskId, "connection_call")
+          assert.deepEqual(fixture.reads, ["runtime"])
+          assert.deepEqual(fixture.writes, [])
+          assert.deepEqual(first.payload.input, {
+            connectionId: connection.id,
+            tool: "fixture_write",
+            args: { text: "approved-once" },
+          })
+          await stop()
+          await respondToRequest(ownerId, first.id, "approve", first.payloadVersion, {
+            answer: "Approve exact first write",
+          })
+          await start()
+          const second = await pending(run.taskId, "connection_call")
+          assert.deepEqual(fixture.writes, ["approved-once"])
+          await respondToRequest(ownerId, second.id, "approve", second.payloadVersion, {
+            answer: "Approve controlled lost-response case",
+          })
+        }
         const review = await until(async () => {
           const task = await getTask(ownerId, run.taskId)
           return task.requests.find(
@@ -9173,6 +9218,25 @@ try {
           )
         }, "connection effect review")
         assert.deepEqual(fixture.writes, ["approved-once", "lose-receipt"])
+        if (automatic) {
+          const decisions = await pool.query(
+            "SELECT payload->>'actor' AS actor FROM task_events WHERE task_id=$1 AND type='request_decided' ORDER BY seq",
+            [run.taskId]
+          )
+          assert.deepEqual(
+            decisions.rows.map((r) => r.actor),
+            ["full_access", "full_access", "full_access"]
+          )
+          assert.equal(
+            (
+              await pool.query(
+                "SELECT 1 FROM task_events WHERE task_id=$1 AND type='request_created' AND payload->>'purpose'='connection_call'",
+                [run.taskId]
+              )
+            ).rowCount,
+            0
+          )
+        }
         await stop()
         await respondToRequest(ownerId, review.id, "continue", review.payloadVersion, {
           note: "Fixture service shows the write happened; continue without another send",
@@ -9190,8 +9254,9 @@ try {
           ["succeeded", "succeeded", "unknown"]
         )
         checks.push({
-          check:
-            "Actual MCP read; exact write approval survives worker restart; interrupted external response is reconciled through owner review without another call",
+          check: automatic
+            ? "Automatic MCP read/write, no per-action confirmation and no repeat of the write with a lost response"
+            : "Actual MCP read; exact write approval survives worker restart; interrupted external response is reconciled through owner review without another call",
           taskId: run.taskId,
         })
       } finally {

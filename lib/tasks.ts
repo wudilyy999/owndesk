@@ -91,10 +91,14 @@ export async function submitTask(ownerId: string, source: string, raw: TaskInput
     (!["web", "companion"].includes(source) || input.fullAccessChildren)
   )
     throw new HttpError(400, "工作站权限只能由主人为本次任务选择一次")
-  if (config.runtime === "agent")
-    config.workstationAccess =
+  if (config.runtime === "agent") {
+    const access =
       input.workstationAccess ??
       workstationAccessSchema.parse(await getSetting("agent.workstationAccess"))
+    // Older snapshots and settings called their tool grant "full" but promised action prompts.
+    config.workstationAccess = access === "unattended" ? "full" : access
+    if (access === "unattended") config.preauthorizedActions = true
+  }
   if (input.fullAccessChildren) {
     if (
       !["web", "companion"].includes(source) ||
@@ -713,7 +717,9 @@ export async function getTask(ownerId: string, taskId: string) {
     segments: segments.rows,
     configSnapshot: {
       runtime: task.configSnapshot.runtime,
-      workstationAccess: task.configSnapshot.workstationAccess,
+      workstationAccess: task.configSnapshot.preauthorizedActions
+        ? "unattended"
+        : task.configSnapshot.workstationAccess,
       model: task.configSnapshot.model,
     },
     thread: thread ?? null,
