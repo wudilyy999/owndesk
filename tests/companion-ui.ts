@@ -450,7 +450,9 @@ try {
   // The header stays tidy: the back link is one line, nothing makes the page scroll sideways
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 })
-    const back = await page.getByRole("link", { name: "返回工作现场" }).boundingBox()
+    const back = await page
+      .getByRole("link", { name: "任务记录", exact: true })
+      .boundingBox()
     assert.ok(back && back.height < 22, `back link wraps at ${width}px`)
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth

@@ -419,7 +419,7 @@ export function Workspace({
       >
         {!conversationId && (
           <header className="space-y-1 border-b border-hairline pb-4">
-            <h1 className="text-2xl font-semibold tracking-tight">工作区</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">任务记录</h1>
             {!agentId && (
               <p className="text-sm text-muted-foreground">
                 <Link href="/settings" className="underline underline-offset-4">

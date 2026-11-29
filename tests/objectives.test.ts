@@ -158,7 +158,15 @@ test("objective rounds end with a complete_task that states the round's verdict"
   const round = toolsForTask({ objectiveRound: { objectiveId: "x", roundNo: 1 } })
   assert.notEqual(plain.complete_task, objectiveCompleteTool)
   assert.equal(round.complete_task, objectiveCompleteTool)
-  assert.deepEqual(Object.keys(round).sort(), Object.keys(plain).sort())
+  // Round-wide objective budgets are handled by the dispatcher; parallel analysts currently belong to ordinary tasks.
+  const advisors = ["spawn_agent", "wait_agent", "list_subagents", "close_agent"]
+  assert(advisors.every((name) => name in plain && !(name in round)))
+  assert.deepEqual(
+    Object.keys(round).sort(),
+    Object.keys(plain)
+      .filter((name) => !advisors.includes(name))
+      .sort()
+  )
   const schema = objectiveCompleteTool.inputSchema as z.ZodType
   assert(schema.safeParse({ summary: "s", objective: { status: "progress" } }).success)
   assert(!schema.safeParse({ summary: "s" }).success)

@@ -641,7 +641,7 @@ export async function getTask(ownerId: string, taskId: string) {
         unknown_cost_attempts: number
         uncertain_attempts: number
       }>(
-        `SELECT (SELECT count(*)::int FROM task_model_decisions WHERE task_id=$1) AS decisions,COALESCE(sum(COALESCE(cost_micros,reconciled_cost_micros)),0)::text AS known_cost_micros,
+        `SELECT (SELECT count(*)::int FROM task_model_decisions WHERE task_id=$1) + count(*) FILTER (WHERE segment_no<0)::int AS decisions,COALESCE(sum(COALESCE(cost_micros,reconciled_cost_micros)),0)::text AS known_cost_micros,
       count(*) FILTER(WHERE cost_micros IS NULL AND reconciled_cost_micros IS NULL)::int AS unknown_cost_attempts,
       count(*) FILTER(WHERE status='unknown')::int AS uncertain_attempts FROM task_model_attempts WHERE task_id=$1`,
         [taskId]
@@ -686,7 +686,7 @@ export async function getTask(ownerId: string, taskId: string) {
           ).rows[0],
         }
       : null,
-    conversationAgentId: task.requestPayload.agentId,
+    conversationAgentId: task.requestPayload.agentId ?? task.agentId,
     segments: segments.rows,
     configSnapshot: {
       runtime: task.configSnapshot.runtime,
@@ -725,7 +725,7 @@ export async function listTasks(ownerId: string) {
     .limit(50)
   return rows.map((task) => ({
     ...task,
-    conversationAgentId: task.requestPayload.agentId,
+    conversationAgentId: task.requestPayload.agentId ?? task.agentId,
   }))
 }
 

@@ -7,7 +7,7 @@ import { redactSecrets } from "@/lib/redact-secrets"
 import { evolutionDir } from "./repo"
 
 export class UnknownLabTurn extends Error {}
-export type JournalRole = "reformer" | "reviewer"
+export type JournalRole = "reformer" | "reviewer" | "subagent"
 type Entry<T> = { messages: ModelMessage[]; state: T; checkpoint?: ContextCheckpoint }
 // Receipt files and candidate refs belong to the trusted worker, outside the candidate tree.
 // A started turn without its complete receipt is an unknown effect, even if the model reported success.

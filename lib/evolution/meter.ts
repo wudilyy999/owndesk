@@ -5,11 +5,10 @@ import { pool } from "@/db"
 import type { PoolClient } from "pg"
 import { setTimeout as delay } from "node:timers/promises"
 import type { Objective } from "@/db/schema"
-import { limitReason, objectiveUsage } from "@/lib/objectives"
-import { callCost, findPrice, toMicros, type Price } from "@/lib/providers/pricing"
+import { findPrice } from "@/lib/providers/pricing"
 import { getCustomPrices, monthlyBlock, monthlyUsage } from "@/lib/spend"
 
-export const SEGMENT = { reformer: 1, reviewer: 2, gateway: 3 } as const
+export const SEGMENT = { reformer: 1, reviewer: 2, gateway: 3, subagent: 4 } as const
 
 export class LabBudgetError extends Error {
   name = "LabBudgetError"
@@ -29,6 +28,8 @@ export async function spendBlock(
 ) {
   // The dispatcher already admitted this round. Its round count must not prevent
   // work inside it (including the last round the owner allowed).
+  // Objectives also dispatch the reformer; resolve this edge only when admitting a request.
+  const { limitReason, objectiveUsage } = await import("@/lib/objectives")
   const reason = limitReason(
     { ...objective.budget, maxRounds: undefined },
     await objectiveUsage(objective.id, client)
@@ -38,8 +39,14 @@ export async function spendBlock(
   return monthlyBlock(await monthlyUsage(objective.ownerId, client), price)
 }
 
-export async function beginAttempt(taskId: string, segmentNo: number, spec: string) {
+export async function beginAttempt(
+  taskId: string,
+  segmentNo: number,
+  spec: string,
+  signal?: AbortSignal
+) {
   while (true) {
+    signal?.throwIfAborted()
     const client = await pool.connect()
     try {
       await client.query("BEGIN")
@@ -122,33 +129,8 @@ export async function beginAttempt(taskId: string, segmentNo: number, spec: stri
     } finally {
       client.release()
     }
-    await delay(250)
+    await delay(250, undefined, { signal })
   }
 }
 
-export async function finishAttempt(
-  id: string,
-  price: Price | null,
-  usage: { input: number; output: number; cached?: number } | null,
-  error?: string
-) {
-  const cost = usage ? callCost(price, usage) : null
-  await pool.query(
-    `UPDATE task_model_attempts SET status=$2,usage=$3,cost_micros=COALESCE($4,cost_micros),error=$5,finished_at=now() WHERE id=$1::bigint`,
-    [
-      id,
-      usage ? "succeeded" : "unknown",
-      usage
-        ? JSON.stringify({
-            input: usage.input,
-            output: usage.output,
-            cached: usage.cached ?? 0,
-            reasoning: 0,
-            missing: false,
-          })
-        : null,
-      cost === null ? null : toMicros(cost),
-      error ? error.slice(0, 2000) : null,
-    ]
-  )
-}
+export { finishAttempt } from "@/lib/model-attempt"

@@ -2,14 +2,13 @@ import { redactSecrets } from "@/lib/redact-secrets"
 // One isolated working history per reformer/reviewer invocation. Summary and normal calls
 // use the same admission/usage ledger. Only model calls are retried; tools run in the caller.
 import { generateText, type LanguageModel, type ModelMessage, type ToolSet } from "ai"
-import { z } from "zod"
+import { toolSchemas } from "@/lib/agent/turn"
 import {
-  compactContext,
+  projectHistory,
   contextMessages,
   estimateContextTokens,
   exceedsInputBudget,
   inputBudget,
-  forProvider,
   isContextWindowError,
   planContextCompaction,
   validateContextSummary,
@@ -26,21 +25,18 @@ export function labContext<T extends ToolSet>(input: {
   tools: T
   providerOptions?: Parameters<typeof generateText>[0]["providerOptions"]
   output: number
+  signal?: AbortSignal
   timeout: number
   resume?: { checkpoint?: ContextCheckpoint }
   system?: (remaining: number) => string
 }) {
-  const schemas = Object.entries(input.tools).map(([name, t]) => ({
-    name,
-    description: t.description,
-    schema: z.toJSONSchema(t.inputSchema as z.ZodType),
-  }))
+  const schemas = toolSchemas(input.tools)
   const window = modelContextWindow(input.spec)
   const output = Math.min(input.output, Math.floor(window / 2))
   const limit = inputBudget(window, output)
   let checkpoint: ContextCheckpoint | undefined = input.resume?.checkpoint
   const project = (history: ModelMessage[], cp = checkpoint) =>
-    forProvider(input.spec, compactContext(contextMessages(history, 0, cp)))
+    projectHistory(input.spec, contextMessages(history, 0, cp))
   const size = (messages: ModelMessage[]) =>
     estimateContextTokens([input.system?.(999), schemas, messages])
   async function metered<
@@ -52,7 +48,12 @@ export function labContext<T extends ToolSet>(input: {
       }
     },
   >(call: (remaining: number) => Promise<R>) {
-    const receipt = await beginAttempt(input.taskId, input.segment, input.spec)
+    const receipt = await beginAttempt(
+      input.taskId,
+      input.segment,
+      input.spec,
+      input.signal
+    )
     let result: R
     try {
       result = await call(receipt.remainingSteps)
@@ -86,7 +87,9 @@ export function labContext<T extends ToolSet>(input: {
           tools: input.tools,
           maxOutputTokens: output,
           maxRetries: 0,
-          abortSignal: AbortSignal.timeout(input.timeout),
+          abortSignal: input.signal
+            ? AbortSignal.any([input.signal, AbortSignal.timeout(input.timeout)])
+            : AbortSignal.timeout(input.timeout),
         })
       )
     let refused = false
@@ -122,7 +125,9 @@ export function labContext<T extends ToolSet>(input: {
           messages: plan.messages.filter((m) => m.role !== "system"),
           maxRetries: 0,
           maxOutputTokens: Math.min(4096, output),
-          abortSignal: AbortSignal.timeout(input.timeout),
+          abortSignal: input.signal
+            ? AbortSignal.any([input.signal, AbortSignal.timeout(input.timeout)])
+            : AbortSignal.timeout(input.timeout),
         })
       )
       const next = {

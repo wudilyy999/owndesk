@@ -39,7 +39,7 @@ When you want OwnDesk itself to change, describe the change in chat. It builds a
 
 ## Try these first
 
-After connecting a model, try one of these:
+After connecting a model, open the home page and talk to your assistant. Ask a question, look up a shared note, or describe work in the same conversation. When the assistant proposes a computer task, confirm its card to start it. Open **任务记录** (Task history) to follow its progress or get its files. For independent questions, ask it to split the analysis. Expand a child in the task details to see its brief, sources, report, and cost.
 
 | You want to…                  | Ask OwnDesk…                                                                                                                   |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |

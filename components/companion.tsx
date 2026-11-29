@@ -5,7 +5,7 @@ import { describeObjectiveSchedule } from "@/lib/schedule"
 // Companion page: chat, the companion's own days, notes it keeps about you, and settings.
 // Chat-bubble and "life feed" ideas follow common companion apps (SillyTavern, AIRI); no code taken.
 import { Dictation } from "@/components/dictation"
-import { WorkspaceBackLink } from "@/components/page-header"
+import { AppNavMenu } from "@/components/navigation"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -106,12 +106,19 @@ export function Companion() {
   return (
     <main className="mx-auto flex h-dvh max-w-3xl flex-col px-4 py-4">
       <header className="flex flex-col gap-2 pb-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-baseline justify-between gap-3 sm:block">
-          <h1 className="min-w-0 truncate text-lg font-medium">{view?.name ?? "…"}</h1>
-          <Link className="text-xs underline" href="/library">
-            资料与跟进
-          </Link>
-          <WorkspaceBackLink />
+        <div className="min-w-0 space-y-1">
+          <h1 className="min-w-0 truncate text-lg font-medium">
+            {view?.name ?? "与助手对话"}
+          </h1>
+          <div className="flex items-center gap-3 whitespace-nowrap">
+            <Link className="text-xs underline" href="/library">
+              资料与跟进
+            </Link>
+            <Link className="text-xs underline" href="/tasks">
+              任务记录
+            </Link>
+            <AppNavMenu />
+          </div>
         </div>
         <nav className="-mx-1 flex [scrollbar-width:none] gap-1 overflow-x-auto px-1 pb-0.5 [&>button]:shrink-0 [&>button]:whitespace-nowrap">
           {tabs.map(([id, label]) => (
@@ -126,7 +133,17 @@ export function Companion() {
           ))}
         </nav>
       </header>
-      {error && <p className="pb-2 text-sm text-destructive">{error}</p>}
+      {error && (
+        <p className="pb-2 text-sm text-destructive">
+          {error === "Create an agent first" ? (
+            <Link href="/settings" className="underline">
+              先创建一个助手，开始对话
+            </Link>
+          ) : (
+            error
+          )}
+        </p>
+      )}
       {view && tab === "chat" && (
         <Chat agentId={view.agentId} zone={view.timeZone} pace={view.typingPace} />
       )}

@@ -20,6 +20,8 @@ try {
   await page.getByLabel("邮箱").fill(credentials.email)
   await page.getByLabel("密码").fill(credentials.password)
   await page.getByRole("button", { name: "登录", exact: true }).click()
+  await page.getByPlaceholder("发消息").waitFor()
+  await page.getByRole("link", { name: "任务记录", exact: true }).click()
   await page.getByRole("region", { name: "对话工作区", exact: true }).waitFor()
   const agentOptions = await page
     .getByLabel("选择 Agent")
@@ -90,10 +92,11 @@ try {
   )
   await page.getByRole("menuitem", { name: "版本", exact: true }).click()
   await page.getByRole("heading", { name: "版本", exact: true }).waitFor()
-  await page.getByRole("link", { name: "返回工作现场", exact: true }).click()
+  await page.getByRole("link", { name: "返回对话", exact: true }).click()
+  await page.getByRole("link", { name: "任务记录", exact: true }).click()
   await page.getByRole("region", { name: "对话工作区", exact: true }).waitFor()
   await page.getByRole("button", { name: "新对话", exact: true }).click()
-  await page.getByRole("heading", { name: "工作区", exact: true }).waitFor()
+  await page.getByRole("heading", { name: "任务记录", exact: true }).waitFor()
   await page.screenshot({ path: path.join(directory, "desktop.png"), fullPage: true })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.screenshot({ path: path.join(directory, "mobile.png"), fullPage: true })
@@ -140,19 +143,21 @@ try {
     path: path.join(directory, "mobile-navigation.png"),
     animations: "disabled",
   })
-  await navigation.getByRole("link", { name: "陪伴聊天", exact: true }).click()
+  await navigation.getByRole("link", { name: "与助手对话", exact: true }).click()
   await page.getByPlaceholder("发消息").waitFor()
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 })
-    const back = await page.getByRole("link", { name: "返回工作现场" }).boundingBox()
-    assert.ok(back && back.height < 22, `Companion back link wraps at ${width}px`)
+    const back = await page
+      .getByRole("link", { name: "任务记录", exact: true })
+      .boundingBox()
+    assert.ok(back && back.height < 22, `Task history link wraps at ${width}px`)
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
       false,
       `Companion must not overflow horizontally at ${width}px`
     )
   }
-  await page.getByRole("link", { name: "返回工作现场" }).click()
+  await page.getByRole("link", { name: "任务记录", exact: true }).click()
   await mobileMenu.click()
   await navigation.getByRole("button", { name: "退出登录", exact: true }).click()
   await page.getByRole("heading", { name: "登录 OwnDesk", exact: true }).waitFor()

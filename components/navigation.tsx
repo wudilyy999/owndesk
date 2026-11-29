@@ -25,7 +25,8 @@ import {
 } from "@/components/ui/dropdown-menu"
 
 const APP_NAV_ITEMS = [
-  { href: "/companion", label: "陪伴聊天", icon: MessageCircle },
+  { href: "/", label: "与助手对话", icon: MessageCircle },
+  { href: "/tasks", label: "任务记录", icon: ListChecks },
   { href: "/library", label: "资料与跟进", icon: Library },
   { href: "/settings", label: "模型与 Agent 设置", icon: Bot },
   { href: "/usage", label: "用量与预算", icon: ChartNoAxesCombined },
@@ -38,11 +39,11 @@ const APP_NAV_ITEMS = [
 ] as const
 
 export function AppNavLinks({ onNavigate }: { onNavigate?: () => void }) {
-  const pathname = usePathname()
+  // The task workspace can also be opened by a legacy /?task= link.
   return (
     <nav aria-label="应用导航" className="grid grid-cols-2 gap-0.5">
       {APP_NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-        const active = pathname === href
+        const active = href === "/tasks"
         return (
           <Link
             key={href}
@@ -67,7 +68,8 @@ export function AppNavLinks({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 export function AppNavMenu() {
-  const pathname = usePathname()
+  const path = usePathname()
+  const pathname = path === "/companion" ? "/" : path
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="ghost" size="sm" />}>

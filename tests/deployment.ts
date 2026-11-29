@@ -739,7 +739,7 @@ try {
       const detail = await state()
       return detail.control?.mode === "human" && detail
     }, "cloud manual sign-in")
-    await page.goto(origin)
+    await page.goto(`${origin}/tasks`)
     await page.getByLabel("选择 Agent").selectOption(agent.id)
     await page
       .getByRole("navigation", { name: "最近对话" })
