@@ -189,7 +189,7 @@ export function Desktop({
           className={cn("font-medium", takeover && "text-amber-800 dark:text-amber-300")}
         >
           {takeover
-            ? "你正在控制桌面，Agent 已暂停"
+            ? "你正在操作，助手已暂停"
             : peekSeconds
               ? `只读偷看${until ? `，还剩 ${left} 秒` : ""}`
               : "只读观看"}
@@ -241,8 +241,8 @@ export function Desktop({
           </DialogTitle>
           <DialogDescription>
             {takeover
-              ? "关闭此窗口会保持 Agent 暂停。回到任务详情后点击交还。"
-              : "Agent 可以继续工作，当前连接无法发送输入。"}
+              ? "关掉这个窗口助手也会继续暂停，回到任务里点“交还给助手”。"
+              : "现在只能看，不能操作。"}
           </DialogDescription>
           {takeover && <Demonstration agentId={agentId} screen={screen} />}
           <div ref={setOverlaySlot} className="relative min-h-0 flex-1 bg-[#1c1917]" />

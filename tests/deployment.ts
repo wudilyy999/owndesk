@@ -328,7 +328,7 @@ try {
   const pageErrors: string[] = []
   page.on("pageerror", (error) => pageErrors.push(error.message))
   await page.goto(`${origin}/settings`)
-  await page.getByRole("heading", { name: "模型与 Agent", exact: true }).waitFor()
+  await page.getByRole("heading", { name: "设置", exact: true }).waitFor()
   await page.screenshot({
     path: path.join(host.directory, "settings.png"),
     fullPage: true,
@@ -600,7 +600,7 @@ try {
     })
     await page.goto(`${origin}/workflows`)
     const exportForm = page.getByRole("region", { name: "导出流程包", exact: true })
-    await exportForm.getByRole("button", { name: "准备脱敏流程包", exact: true }).click()
+    await exportForm.getByRole("button", { name: "导出分享文件", exact: true }).click()
     const downloadButton = exportForm.getByRole("button", {
       name: "下载已审阅的流程包",
       exact: true,
@@ -740,7 +740,7 @@ try {
       return detail.control?.mode === "human" && detail
     }, "cloud manual sign-in")
     await page.goto(`${origin}/tasks`)
-    await page.getByLabel("选择 Agent").selectOption(agent.id)
+    await page.getByLabel("选择助手").selectOption(agent.id)
     await page
       .getByRole("navigation", { name: "最近对话" })
       .getByRole("button")

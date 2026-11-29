@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
+import { ArrowUpRight, FileText, Paperclip } from "lucide-react"
 import { TaskRequest, type PendingRequest } from "@/components/task-request"
 import { UploadPicker } from "@/components/upload-picker"
 import type { UploadReference } from "@/lib/uploads"
@@ -80,14 +81,35 @@ export function CompanionTask({ taskId }: { taskId: string }) {
     cancelled: "已停止",
     failed: "执行失败",
   }
+  const tone = !task
+    ? "bg-muted text-faint"
+    : task.status === "completed"
+      ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+      : ["failed", "cancelled"].includes(task.status)
+        ? "bg-destructive/10 text-destructive"
+        : ["waiting_user", "waiting_human", "needs_review"].includes(task.status)
+          ? "bg-amber-500/10 text-amber-700 dark:text-amber-300"
+          : "bg-primary/10 text-primary"
   return (
-    <section aria-label="聊天任务" className="mt-3 space-y-2 border-t border-border pt-2">
-      <p className="flex flex-wrap gap-3 text-xs text-faint">
-        <span>{task ? (labels[task.status] ?? task.status) : "正在读取任务…"}</span>
-        <Link className="underline" href={`/?task=${encodeURIComponent(taskId)}`}>
-          打开工作现场
+    <section
+      aria-label="聊天任务"
+      className="mt-3 space-y-3 rounded-xl border border-border bg-background/60 p-3"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${tone}`}
+        >
+          {active && <span className="size-1.5 animate-pulse rounded-full bg-current" />}
+          {task ? (labels[task.status] ?? task.status) : "正在读取任务…"}
+        </span>
+        <Link
+          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-primary hover:bg-primary/10"
+          href={`/?task=${encodeURIComponent(taskId)}`}
+        >
+          查看任务
+          <ArrowUpRight className="size-3.5" aria-hidden />
         </Link>
-      </p>
+      </div>
       {error && (
         <p role="alert" className="text-xs text-destructive">
           {error}
@@ -135,24 +157,35 @@ export function CompanionTask({ taskId }: { taskId: string }) {
             />
           )
         )}
-      {task?.attachments.map((file) => (
-        <a
-          key={file.id}
-          href={`/api/uploads/${file.id}`}
-          className="block text-xs underline"
-        >
-          输入文件：{file.name}
-        </a>
-      ))}
-      {task?.artifacts.map((file) => (
-        <a
-          key={file.id}
-          className="block text-sm underline"
-          href={`/api/artifacts/${file.id}`}
-        >
-          {file.name}
-        </a>
-      ))}
+      {!!task?.attachments.length && (
+        <div className="flex flex-wrap gap-2">
+          {task.attachments.map((file) => (
+            <a
+              key={file.id}
+              href={`/api/uploads/${file.id}`}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-xs text-faint hover:text-foreground"
+            >
+              <Paperclip className="size-3.5" aria-hidden />
+              {file.name}
+            </a>
+          ))}
+        </div>
+      )}
+      {!!task?.artifacts.length && (
+        <div className="space-y-1.5">
+          <p className="text-xs text-faint">成果文件</p>
+          {task.artifacts.map((file) => (
+            <a
+              key={file.id}
+              className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm hover:border-primary/40"
+              href={`/api/artifacts/${file.id}`}
+            >
+              <FileText className="size-4 shrink-0 text-primary" aria-hidden />
+              <span className="truncate">{file.name}</span>
+            </a>
+          ))}
+        </div>
+      )}
       {active && task.canSupplement && (
         <Composer
           draftKey={`companion-task:${taskId}`}

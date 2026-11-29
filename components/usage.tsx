@@ -37,7 +37,7 @@ export function Usage({ initial }: { initial: Overview }) {
       const result = await response.json()
       if (!response.ok) throw new Error(result.error)
       setData(result)
-      setMessage("已保存。历史请求的原始回执与价格快照保持不变。")
+      setMessage("已保存")
     } catch (error) {
       setError(error instanceof Error ? error.message : String(error))
     } finally {
@@ -47,7 +47,10 @@ export function Usage({ initial }: { initial: Overview }) {
   const used = Number(data.month.knownCostMicros),
     limit = data.month.budgetMicros
   return (
-    <PageLayout title="用量与预算">
+    <PageLayout
+      title="用量与预算"
+      description="查看模型花费，设置每月预算。预算用完后助手会暂停新的工作。"
+    >
       {error && (
         <p role="alert" aria-label="用量错误" className="text-sm text-destructive">
           {error}
@@ -58,10 +61,7 @@ export function Usage({ initial }: { initial: Overview }) {
           {message}
         </p>
       )}
-      <section
-        aria-label="本月用量"
-        className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-2xs sm:p-6"
-      >
+      <section aria-label="本月用量" className="card space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-medium">
             {data.month.month} · {data.month.timeZone}
@@ -117,20 +117,11 @@ export function Usage({ initial }: { initial: Overview }) {
           </Button>
         </form>
         <p className="text-xs leading-5 text-muted-foreground">
-          费用为估算，以服务商账单为准。预算按你的时区按月统计。达到已知费用上限或存在未核对费用时暂停新的付费请求；已在途请求仍可能使费用超过上限。设置月预算时付费请求串行，本地模型继续运行。下月自动重新检查等待任务。
+          这里的费用是估算，实际以服务商账单为准。用到上限后，助手会暂停需要花钱的工作，下个月自动恢复。价格参考{" "}
+          {PRICES_AS_OF}。
         </p>
-        <p className="text-xs leading-5 text-muted-foreground">
-          留空移除本地值后会恢复环境变量预算；彻底停用需移除
-          OWNDESK_MONTHLY_BUDGET。单价来源为固定目录（{PRICES_AS_OF}
-          ）或自定义值，目录不实时更新。
-        </p>
-        {data.month.legacy > 0 && (
-          <p className="text-xs text-muted-foreground">
-            含 {data.month.legacy} 条迁移记录；旧重试时间缺失时按原决定首次记录时间归档。
-          </p>
-        )}
       </section>
-      <section className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-2xs sm:p-6">
+      <section className="card space-y-4">
         <h2 className="text-lg font-medium">自定义模型单价</h2>
         <form
           className="space-y-3"
@@ -180,7 +171,7 @@ export function Usage({ initial }: { initial: Overview }) {
             ))}
           </div>
           <p className="text-xs text-muted-foreground">
-            单位：美元 / 百万 token。仅影响之后的新请求，旧请求不按新单价重新估算。
+            单位：美元 / 百万 token，只影响以后的花费。
           </p>
           <Button type="submit" disabled={busy}>
             保存模型单价
@@ -206,7 +197,7 @@ export function Usage({ initial }: { initial: Overview }) {
           </div>
         ))}
       </section>
-      <section className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-2xs sm:p-6">
+      <section className="card space-y-4">
         <h2 className="text-lg font-medium">本月按模型汇总</h2>
         {data.models.length ? (
           data.models.map((row) => (
@@ -221,7 +212,7 @@ export function Usage({ initial }: { initial: Overview }) {
           <p className="text-sm text-muted-foreground">本月尚无模型请求。</p>
         )}
       </section>
-      <section className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-2xs sm:p-6">
+      <section className="card space-y-4">
         <h2 className="text-lg font-medium">请求明细</h2>
         {!data.attempts.length && (
           <p className="text-sm text-muted-foreground">还没有请求记录。</p>

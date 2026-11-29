@@ -14,6 +14,19 @@ import { TelegramPanel } from "@/components/telegram"
 import { VaultPanel } from "@/components/vault"
 import { Connections } from "@/components/connections"
 import { AgentZeroPlugins } from "@/components/agent-zero-plugins"
+import { Channels } from "@/components/companion-channels"
+import { SettingsForm as PersonaSettings } from "@/components/companion/persona-settings"
+import { useCompanionView } from "@/components/companion/use-view"
+import { useSearchParams, useRouter } from "next/navigation"
+
+const sections = [
+  ["model", "模型"],
+  ["assistant", "助手"],
+  ["apps", "应用与工具"],
+  ["chat-apps", "聊天软件"],
+  ["accounts", "账号与付款"],
+] as const
+type Section = (typeof sections)[number][0]
 
 function SourceBadge({
   setting,
@@ -34,13 +47,10 @@ function SourceBadge({
     setting.source === "local"
       ? "已保存"
       : setting.source === "env"
-        ? "环境变量"
-        : "default"
+        ? "服务器配置"
+        : "默认"
   return (
-    <span
-      title={setting.env ? `Environment variable: ${setting.env}` : undefined}
-      className={cn("rounded-sm border px-1.5 py-px font-mono text-[10px]", tone)}
-    >
+    <span className={cn("rounded-sm border px-1.5 py-px font-mono text-[10px]", tone)}>
       {label}
     </span>
   )
@@ -67,7 +77,7 @@ function SecretInput({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={
-          setting.value ? `${setting.value}  （留空保留）` : (placeholder ?? "Paste key")
+          setting.value ? `${setting.value}  （留空保留）` : (placeholder ?? "粘贴密钥")
         }
         className="h-8 w-full rounded-lg border border-input bg-transparent pr-2.5 pl-8 font-mono text-[12px] outline-none placeholder:text-faint focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 dark:bg-input/30"
       />
@@ -110,6 +120,13 @@ export function Settings({
     model: "",
     instructions: "",
   })
+  const params = useSearchParams()
+  const router = useRouter()
+  const requested = params.get("section")
+  const section: Section = sections.some(([id]) => id === requested)
+    ? (requested as Section)
+    : "model"
+  const companion = useCompanionView()
   const view = (name: string) => settings.find((setting) => setting.key === name)!
   const meta = providers.find((p) => p.id === provider)!
   useEffect(() => {
@@ -148,7 +165,7 @@ export function Settings({
         )
       )
       setKey("")
-      setMessage("配置已保存，将用于新任务。")
+      setMessage("已保存")
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
     } finally {
@@ -156,7 +173,10 @@ export function Settings({
     }
   }
   return (
-    <PageLayout title="模型与 Agent">
+    <PageLayout
+      title="设置"
+      description="连接模型、调整助手、绑定聊天软件和保存常用账号。"
+    >
       {error && (
         <p
           role="alert"
@@ -166,253 +186,297 @@ export function Settings({
         </p>
       )}
       {message && (
-        <p role="status" className="text-sm">
+        <p role="status" className="text-sm text-ok">
           {message}
         </p>
       )}
-      <section className="space-y-2 rounded-2xl border border-border bg-surface p-5">
-        <h2 className="text-lg font-medium">所有 Agent 的工作站权限</h2>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={view("agent.workstationAccess").value === "unattended"}
-            disabled={busy}
-            onChange={(e) =>
-              void save([
-                {
-                  key: "agent.workstationAccess",
-                  value: e.target.checked ? "unattended" : "standard",
-                },
-              ])
-            }
-          />
-          默认使用 Full Access（操作免确认）
-        </label>
-        <p className="text-xs text-muted-foreground">
-          {view("agent.workstationAccess").value === "full"
-            ? "当前沿用旧版逐项确认。"
-            : ""}{" "}
-          开启后，发消息、修改已连接应用、填写已有凭据和付款提交都不再弹审批。对现有和新建的
-          Agent
-          都生效，包括新开始的定时任务和自主活动。主助手、接手助手和前台子助手沿用同一任务授权。聊天确认卡可单独选择。
-        </p>
-      </section>
-      <form
-        className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-2xs sm:p-6"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void save([
-            { key: `provider.${provider}.baseUrl`, value: endpoint || null },
-            ...(key.trim() ? [{ key: `provider.${provider}.apiKey`, value: key }] : []),
-          ])
-        }}
-      >
-        <h2 className="text-lg font-medium">模型服务</h2>
-        <fieldset disabled={busy} className="space-y-4">
-          <label className="block space-y-2 text-sm">
-            服务商
-            <select
-              aria-label="模型服务商"
-              className="block w-full rounded border border-input bg-background px-3 py-2"
-              value={provider}
-              onChange={(event) => setProvider(event.target.value as ProviderId)}
-            >
-              {providers.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block space-y-2 text-sm">
-            <span>
-              API Key <SourceBadge setting={view(`provider.${provider}.apiKey`)} />
-            </span>
-            <SecretInput
-              setting={view(`provider.${provider}.apiKey`)}
-              value={key}
-              onChange={setKey}
-              placeholder={meta.requiresKey ? "输入 API Key" : "此服务可不填密钥"}
-            />
-          </label>
-          <label className="block space-y-2 text-sm">
-            <span>
-              API 地址 <SourceBadge setting={view(`provider.${provider}.baseUrl`)} />
-            </span>
-            <Input
-              aria-label="API 地址"
-              value={endpoint}
-              onChange={(event) => setEndpoint(event.target.value)}
-              placeholder={meta.defaultBaseUrl || "https://your-provider.example/v1"}
-            />
-          </label>
-          <p className="text-xs leading-5 text-muted-foreground">
-            保留密钥输入框为空会沿用已有密钥。自定义与本地服务需要填写可达地址；本地模型需要已启动且支持相应工具或视觉能力。
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit">保存服务配置</Button>
-            {view(`provider.${provider}.apiKey`).source === "local" && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() =>
-                  save([{ key: `provider.${provider}.apiKey`, value: null }])
+      <nav aria-label="设置分类" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
+        {sections.map(([id, label]) => (
+          <Button
+            key={id}
+            size="sm"
+            variant={section === id ? "secondary" : "ghost"}
+            aria-current={section === id ? "page" : undefined}
+            className="shrink-0"
+            onClick={() => router.replace(`/settings?section=${id}`, { scroll: false })}
+          >
+            {label}
+          </Button>
+        ))}
+      </nav>
+      {section === "model" && (
+        <>
+          <section className="space-y-2 rounded-2xl border border-border bg-surface p-5">
+            <h2 className="text-lg font-medium">权限</h2>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={view("agent.workstationAccess").value === "unattended"}
+                disabled={busy}
+                onChange={(e) =>
+                  void save([
+                    {
+                      key: "agent.workstationAccess",
+                      value: e.target.checked ? "unattended" : "standard",
+                    },
+                  ])
                 }
-              >
-                移除已保存密钥
-              </Button>
-            )}
-          </div>
-        </fieldset>
-      </form>
-      <form
-        className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-2xs sm:p-6"
-        onSubmit={(event) => {
-          event.preventDefault()
-          const form = new FormData(event.currentTarget)
-          void save([
-            { key: "model.default", value: String(form.get("model")) || null },
-            { key: "agent.maxSteps", value: String(form.get("maxSteps")) },
-          ])
-        }}
-      >
-        <h2 className="text-lg font-medium">默认模型与步骤限制</h2>
-        <label className="block space-y-2 text-sm">
-          默认模型
-          <Input
-            key={view("model.default").value}
-            name="model"
-            aria-label="默认模型"
-            defaultValue={view("model.default").value ?? ""}
-            placeholder={`${provider}/模型名称`}
-          />
-        </label>
-        <label className="block space-y-2 text-sm">
-          每任务步骤上限
-          <Input
-            name="maxSteps"
-            aria-label="每任务步骤上限"
-            type="number"
-            min={1}
-            max={200}
-            defaultValue={view("agent.maxSteps").value ?? "40"}
-            required
-          />
-        </label>
-        <p className="text-xs leading-5 text-muted-foreground">
-          模型使用 provider/model
-          格式。任务达到步骤限制会等待你追加额度，不会把未完成工作标成成功。
-        </p>
-        <Button type="submit" disabled={busy}>
-          保存默认配置
-        </Button>
-      </form>
-      <form
-        className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-2xs sm:p-6"
-        onSubmit={async (event) => {
-          event.preventDefault()
-          setBusy(true)
-          setError("")
-          setMessage("")
-          try {
-            const response = await fetch(
-              editing === "new" ? "/api/agents" : `/api/agents/${editing}`,
-              {
-                method: editing === "new" ? "POST" : "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(identity),
+              />
+              完全权限：助手直接动手，不再逐项问你
+            </label>
+            <p className="text-xs leading-5 text-muted-foreground">
+              打开后，发消息、改动已连接的应用、填写保存的账号和付款都会直接进行。关闭时，这些操作会先请你确认。
+            </p>
+          </section>
+          <form
+            className="card space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault()
+              void save([
+                { key: `provider.${provider}.baseUrl`, value: endpoint || null },
+                ...(key.trim()
+                  ? [{ key: `provider.${provider}.apiKey`, value: key }]
+                  : []),
+              ])
+            }}
+          >
+            <h2 className="text-lg font-medium">模型服务</h2>
+            <fieldset disabled={busy} className="space-y-4">
+              <label className="block space-y-2 text-sm">
+                服务商
+                <select
+                  aria-label="模型服务商"
+                  className="block w-full rounded border border-input bg-background px-3 py-2"
+                  value={provider}
+                  onChange={(event) => setProvider(event.target.value as ProviderId)}
+                >
+                  {providers.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block space-y-2 text-sm">
+                <span>
+                  API Key <SourceBadge setting={view(`provider.${provider}.apiKey`)} />
+                </span>
+                <SecretInput
+                  setting={view(`provider.${provider}.apiKey`)}
+                  value={key}
+                  onChange={setKey}
+                  placeholder={meta.requiresKey ? "输入 API Key" : "此服务可不填密钥"}
+                />
+              </label>
+              <label className="block space-y-2 text-sm">
+                <span>
+                  API 地址 <SourceBadge setting={view(`provider.${provider}.baseUrl`)} />
+                </span>
+                <Input
+                  aria-label="API 地址"
+                  value={endpoint}
+                  onChange={(event) => setEndpoint(event.target.value)}
+                  placeholder={meta.defaultBaseUrl || "https://your-provider.example/v1"}
+                />
+              </label>
+              <p className="text-xs leading-5 text-muted-foreground">
+                密钥留空表示沿用已保存的密钥。
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button type="submit">保存服务配置</Button>
+                {view(`provider.${provider}.apiKey`).source === "local" && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      save([{ key: `provider.${provider}.apiKey`, value: null }])
+                    }
+                  >
+                    移除已保存密钥
+                  </Button>
+                )}
+              </div>
+            </fieldset>
+          </form>
+          <form
+            className="card space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault()
+              const form = new FormData(event.currentTarget)
+              void save([
+                { key: "model.default", value: String(form.get("model")) || null },
+                { key: "agent.maxSteps", value: String(form.get("maxSteps")) },
+              ])
+            }}
+          >
+            <h2 className="text-lg font-medium">默认模型</h2>
+            <label className="block space-y-2 text-sm">
+              默认模型
+              <Input
+                key={view("model.default").value}
+                name="model"
+                aria-label="默认模型"
+                defaultValue={view("model.default").value ?? ""}
+                placeholder={`${provider}/模型名称`}
+              />
+            </label>
+            <label className="block space-y-2 text-sm">
+              每个任务最多操作几步
+              <Input
+                name="maxSteps"
+                aria-label="每个任务最多操作几步"
+                type="number"
+                min={1}
+                max={200}
+                defaultValue={view("agent.maxSteps").value ?? "40"}
+                required
+              />
+            </label>
+            <p className="text-xs leading-5 text-muted-foreground">
+              格式是“服务商/模型名”，例如
+              deepseek/deepseek-chat。任务用完步数会停下来问你要不要继续。
+            </p>
+            <Button type="submit" disabled={busy}>
+              保存默认模型
+            </Button>
+          </form>
+        </>
+      )}
+      {section === "assistant" && (
+        <>
+          {companion.view && (
+            <section className="card space-y-4">
+              <h2 className="text-lg font-medium">性格与作息</h2>
+              <PersonaSettings view={companion.view} onSaved={companion.setView} />
+            </section>
+          )}
+          <form
+            className="card space-y-4"
+            onSubmit={async (event) => {
+              event.preventDefault()
+              setBusy(true)
+              setError("")
+              setMessage("")
+              try {
+                const response = await fetch(
+                  editing === "new" ? "/api/agents" : `/api/agents/${editing}`,
+                  {
+                    method: editing === "new" ? "POST" : "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(identity),
+                  }
+                )
+                const result = await response.json()
+                if (!response.ok) throw new Error(result.error)
+                const updated = {
+                  id: result.id,
+                  name: result.name,
+                  role: result.role,
+                  model: result.model ?? "",
+                  instructions: result.instructions ?? "",
+                }
+                setAgentRows((previous) => [
+                  ...previous.filter((agent) => agent.id !== updated.id),
+                  updated,
+                ])
+                setEditing(updated.id)
+                setMessage("已保存")
+              } catch (cause) {
+                setError(cause instanceof Error ? cause.message : String(cause))
+              } finally {
+                setBusy(false)
               }
-            )
-            const result = await response.json()
-            if (!response.ok) throw new Error(result.error)
-            const updated = {
-              id: result.id,
-              name: result.name,
-              role: result.role,
-              model: result.model ?? "",
-              instructions: result.instructions ?? "",
-            }
-            setAgentRows((previous) => [
-              ...previous.filter((agent) => agent.id !== updated.id),
-              updated,
-            ])
-            setEditing(updated.id)
-            setMessage("Agent 已保存。")
-          } catch (cause) {
-            setError(cause instanceof Error ? cause.message : String(cause))
-          } finally {
-            setBusy(false)
-          }
-        }}
-      >
-        <h2 className="text-lg font-medium">创建与编辑 Agent</h2>
-        <fieldset disabled={busy} className="space-y-4">
-          <label className="block space-y-2 text-sm">
-            选择 Agent
-            <select
-              aria-label="编辑 Agent"
-              className="block w-full rounded border border-input bg-background px-3 py-2"
-              value={editing}
-              onChange={(event) => setEditing(event.target.value)}
-            >
-              <option value="new">创建新 Agent</option>
-              {agentRows.map((agent) => (
-                <option key={agent.id} value={agent.id}>
-                  {agent.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block space-y-2 text-sm">
-            名称
-            <Input
-              aria-label="Agent 名称"
-              value={identity.name}
-              onChange={(event) => setIdentity({ ...identity, name: event.target.value })}
-              required
-              maxLength={40}
-            />
-          </label>
-          <label className="block space-y-2 text-sm">
-            职责
-            <Input
-              aria-label="Agent 职责"
-              value={identity.role}
-              onChange={(event) => setIdentity({ ...identity, role: event.target.value })}
-              required
-              maxLength={120}
-            />
-          </label>
-          <label className="block space-y-2 text-sm">
-            专用模型
-            <Input
-              aria-label="Agent 专用模型"
-              value={identity.model}
-              onChange={(event) =>
-                setIdentity({ ...identity, model: event.target.value })
-              }
-              placeholder="留空使用默认模型"
-            />
-          </label>
-          <label className="block space-y-2 text-sm">
-            长期指令
-            <Textarea
-              aria-label="Agent 长期指令"
-              value={identity.instructions}
-              onChange={(event) =>
-                setIdentity({ ...identity, instructions: event.target.value })
-              }
-              maxLength={6000}
-            />
-          </label>
-          <Button type="submit">{editing === "new" ? "创建 Agent" : "保存 Agent"}</Button>
-        </fieldset>
-      </form>
-      {editing !== "new" && <MemoryPanel key={editing} agentId={editing} />}
-      <Connections />
-      <AgentZeroPlugins />
-      <TelegramPanel agents={agentRows} />
-      <VaultPanel />
+            }}
+          >
+            <h2 className="text-lg font-medium">助手和专用模型</h2>
+            <p className="text-xs leading-5 text-muted-foreground">
+              可以再建几个分工不同的助手，比如专门写报告的，任务里可以把一部分工作交给它。
+            </p>
+            <fieldset disabled={busy} className="space-y-4">
+              <label className="block space-y-2 text-sm">
+                选择助手
+                <select
+                  aria-label="编辑助手"
+                  className="block w-full rounded border border-input bg-background px-3 py-2"
+                  value={editing}
+                  onChange={(event) => setEditing(event.target.value)}
+                >
+                  <option value="new">新建助手</option>
+                  {agentRows.map((agent) => (
+                    <option key={agent.id} value={agent.id}>
+                      {agent.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block space-y-2 text-sm">
+                名称
+                <Input
+                  aria-label="助手名称"
+                  value={identity.name}
+                  onChange={(event) =>
+                    setIdentity({ ...identity, name: event.target.value })
+                  }
+                  required
+                  maxLength={40}
+                />
+              </label>
+              <label className="block space-y-2 text-sm">
+                职责
+                <Input
+                  aria-label="助手职责"
+                  value={identity.role}
+                  onChange={(event) =>
+                    setIdentity({ ...identity, role: event.target.value })
+                  }
+                  required
+                  maxLength={120}
+                />
+              </label>
+              <label className="block space-y-2 text-sm">
+                专用模型
+                <Input
+                  aria-label="助手专用模型"
+                  value={identity.model}
+                  onChange={(event) =>
+                    setIdentity({ ...identity, model: event.target.value })
+                  }
+                  placeholder="留空使用默认模型"
+                />
+              </label>
+              <label className="block space-y-2 text-sm">
+                长期指令
+                <Textarea
+                  aria-label="助手长期指令"
+                  value={identity.instructions}
+                  onChange={(event) =>
+                    setIdentity({ ...identity, instructions: event.target.value })
+                  }
+                  maxLength={6000}
+                />
+              </label>
+              <Button type="submit">{editing === "new" ? "创建助手" : "保存助手"}</Button>
+            </fieldset>
+          </form>
+          {editing !== "new" && <MemoryPanel key={editing} agentId={editing} />}
+        </>
+      )}
+      {section === "apps" && (
+        <>
+          <Connections />
+          <AgentZeroPlugins />
+        </>
+      )}
+      {section === "chat-apps" && (
+        <>
+          <TelegramPanel agents={agentRows} />
+          <section className="card space-y-4">
+            <h2 className="text-lg font-medium">QQ 和微信</h2>
+            <Channels />
+          </section>
+        </>
+      )}
+      {section === "accounts" && <VaultPanel />}
     </PageLayout>
   )
 }

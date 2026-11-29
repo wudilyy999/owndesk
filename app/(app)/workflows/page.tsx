@@ -42,11 +42,14 @@ export default async function WorkflowsPage({
     source.result?.verification &&
     (source.result.verification as { grade?: string }).grade === "program_checked"
   return (
-    <PageLayout title="电脑操作流程">
+    <PageLayout
+      title="电脑流程"
+      description="把做过一次的电脑操作存成流程，换个参数就能再跑一遍。"
+    >
       <CrossAppWorkflow agents={agentRows.map(({ id, name }) => ({ id, name }))} />
       <WorkflowImport />
       {source && (
-        <section className="space-y-5 rounded-2xl border border-border bg-surface p-5 shadow-2xs sm:p-6">
+        <section className="card space-y-5">
           <h2 className="text-lg font-medium">保存为流程</h2>
           <Link
             className="block text-sm break-all underline"
@@ -75,10 +78,7 @@ export default async function WorkflowsPage({
           </p>
         )}
         {versions.map((version) => (
-          <article
-            key={version.id}
-            className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-2xs sm:p-6"
-          >
+          <article key={version.id} className="card space-y-4">
             <header className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="font-medium">
                 {version.name} / v{version.revision}
@@ -109,50 +109,34 @@ export default async function WorkflowsPage({
               )}
               {version.compilationTaskId && (
                 <Link href={`/?task=${encodeURIComponent(version.compilationTaskId)}`}>
-                  {version.plan?.repairOrigin ? "修订与费用" : "编译与费用"}
+                  {version.plan?.repairOrigin ? "查看调整过程" : "查看生成过程"}
                 </Link>
               )}
             </div>
             {version.importedPackage && (
-              <p className="text-sm break-all text-muted-foreground">
-                外部流程包：{version.importedPackage.packageId}
-                。原环境声明与本机验证结果分别记录。
-              </p>
+              <p className="text-sm break-all text-muted-foreground">从分享文件导入。</p>
             )}
             {version.plan ? (
               <>
                 <p className="text-sm">{version.plan.description}</p>
                 <p className="text-sm break-words text-muted-foreground">
-                  参数：
-                  {version.plan.parameters
-                    .map((p) => `${p.label}（${p.name}）`)
-                    .join("、")}
+                  每次可以改：
+                  {version.plan.parameters.map((p) => p.label).join("、")}
                 </p>
                 <ol className="list-decimal space-y-2 pl-6 text-sm">
                   {version.plan.steps.map((step) => (
-                    <li key={step.id}>
-                      {step.label}
-                      <span className="ml-2 text-muted-foreground">{step.operation}</span>
-                    </li>
+                    <li key={step.id}>{step.label}</li>
                   ))}
                 </ol>
-                <details>
-                  <summary className="cursor-pointer text-sm">
-                    查看固定计划与检查合同
-                  </summary>
-                  <pre className="mt-3 max-h-96 overflow-auto rounded bg-muted p-3 text-xs break-all whitespace-pre-wrap">
-                    {JSON.stringify(version.plan, null, 2)}
-                  </pre>
-                </details>
               </>
             ) : (
               <p className="text-sm text-muted-foreground">
-                编译任务尚未保存有效候选。请查看任务状态或失败原因。
+                还没生成出可用的流程，可以打开生成过程看看原因。
               </p>
             )}
             {version.status === "verifying" && (
               <p className="text-sm text-muted-foreground">
-                候选尚未验证。请用新参数独立验证，当前禁止作为已就绪流程运行。
+                换一组参数试跑一次，通过后就能正式使用。
               </p>
             )}
             {version.plan &&

@@ -60,9 +60,9 @@ test("submission accepts only references; result evidence stays distinct from pa
       },
     })
   )
-  assert(html.includes("尚未独立核销"))
+  assert(html.includes("付款页面显示的结果"))
   assert(html.includes("fixture-order-1"))
-  assert(html.includes("不证明银行已扣款"))
+  assert(html.includes("最终以银行账单为准"))
 })
 test("partial payment review names filled fields in user language and keeps only continue/cancel decisions", () => {
   const html = renderToStaticMarkup(

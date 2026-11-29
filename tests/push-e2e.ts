@@ -129,9 +129,7 @@ try {
   await page.getByLabel("密码").fill(credentials.password)
   await page.getByRole("button", { name: "登录", exact: true }).click()
   await page.waitForURL((url) => !url.pathname.startsWith("/login"))
-  await page.goto(`${origin}/companion`)
-  await page.getByPlaceholder("发消息").waitFor()
-  await page.getByRole("button", { name: "设置", exact: true }).click()
+  await page.goto(`${origin}/settings?section=assistant`)
   await page.getByText("手机 / 浏览器通知").waitFor()
   await page.getByText("这台设备未开").waitFor()
   await snap(page, "01-settings-before")
@@ -196,8 +194,7 @@ try {
 
   // 4. preview off in the settings page: only the plain notice
   const page2 = await context.newPage()
-  await page2.goto(`${origin}/companion`)
-  await page2.getByRole("button", { name: "设置", exact: true }).click()
+  await page2.goto(`${origin}/settings?section=assistant`)
   await page2.getByLabel(/通知里显示她说的那句话/).uncheck()
   await page2.waitForFunction(
     async () => (await (await fetch("/api/companion")).json()).pushPreview === false
@@ -232,8 +229,7 @@ try {
 
   // 6. turning it off removes the device; a later message does not notify
   const page4 = await context.newPage()
-  await page4.goto(`${origin}/companion`)
-  await page4.getByRole("button", { name: "设置", exact: true }).click()
+  await page4.goto(`${origin}/settings?section=assistant`)
   await page4.getByRole("button", { name: "关闭这台设备的通知" }).click()
   await page4.getByText("这台设备未开").waitFor()
   const left = await page4.evaluate(

@@ -29,19 +29,13 @@ export function VaultPanel() {
     )
   }, [])
   return (
-    <section
-      aria-label="凭据保险箱"
-      className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-2xs sm:p-6"
-    >
+    <section aria-label="凭据保险箱" className="card space-y-4">
       <h2 className="flex items-center gap-2 text-lg font-medium">
         <LockIcon className="size-4" />
-        凭据保险箱
+        账号与付款
       </h2>
       <p className="text-sm leading-6 text-muted-foreground">
-        编辑时请重新输入资料。验证码按任务填写，卡片不保存 CVV。
-      </p>
-      <p className="text-xs leading-5 text-muted-foreground">
-        网站账号和验证码可逐次授权填写；身份、支付资料和特殊控件仍可接管操作。填写后的值及登录态可被目标网站和同一工作站代码接触，遮罩无法提供隔离。
+        保存常用网站账号、身份信息和银行卡，助手登录或付款时可以直接填写。卡片不保存安全码。
       </p>
       {error && (
         <p role="alert" className="text-sm text-destructive">

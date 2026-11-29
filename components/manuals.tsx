@@ -187,8 +187,7 @@ export function ManualDraftForm({ source }: { source: { id: string; agentId: str
         </Button>
       </fieldset>
       <p className="text-sm leading-6 text-muted-foreground">
-        先预览清洗后的操作依据，再请求模型生成草稿。原截图、页面全文、终端命令及未声明的输入值不发送。模型生成会产生
-        API 费用；保存手册还需要单独审阅。
+        先看一眼会用到哪些步骤，再生成手册草稿。截图和你输入的私人内容不会用来生成。草稿要你看过才会保存。
       </p>
       {preview && (
         <div className="space-y-3 border-l-2 border-primary/30 pl-4">
@@ -464,7 +463,7 @@ export function ManualActions({
               仅使用桌面截图和键鼠操作
             </label>
             <p className="text-sm text-muted-foreground">
-              会创建新任务并请求模型，重新观察电脑、执行操作和检查结果；不会重放旧点击或沿用旧授权。
+              助手会按手册重新做一遍，边做边看屏幕，最后检查结果。
             </p>
             <Button type="submit" disabled={busy || !agentId}>
               {busy ? "受理中…" : "开始新任务"}

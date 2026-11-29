@@ -16,7 +16,7 @@ import { pool } from "@/db"
 import { updateLibrary, projectAction } from "./actions"
 const box = "w-full rounded-md border bg-background p-2 text-sm",
   btn = "rounded-md border px-3 py-1.5 text-sm hover:bg-muted",
-  panel = "space-y-3 rounded-xl border p-4"
+  panel = "card space-y-3"
 const labels = {
   chat: "聊天原话",
   task: "任务",
@@ -111,7 +111,10 @@ export default async function LibraryPage({
     ),
   ])
   return (
-    <PageLayout title="资料与跟进">
+    <PageLayout
+      title="资料库"
+      description="搜索聊天、任务、文件和笔记，把邮件或文档挂到项目上，跟进还没回复的事。"
+    >
       {arg("error") && <p role="alert">{arg("error")}</p>}
       <form className={panel} action="/library">
         <label htmlFor="lookup">搜索项目记录、聊天、任务、文件名和正文</label>

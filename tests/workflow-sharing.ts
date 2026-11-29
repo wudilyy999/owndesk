@@ -526,9 +526,7 @@ try {
       await page.reload()
       await page.getByText("可复用", { exact: true }).waitFor()
       const exportForm = page.getByRole("region", { name: "导出流程包", exact: true })
-      await exportForm
-        .getByRole("button", { name: "准备脱敏流程包", exact: true })
-        .click()
+      await exportForm.getByRole("button", { name: "导出分享文件", exact: true }).click()
       const downloadButton = exportForm.getByRole("button", {
         name: "下载已审阅的流程包",
         exact: true,

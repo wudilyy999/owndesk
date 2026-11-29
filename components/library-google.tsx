@@ -1,6 +1,6 @@
 "use client"
 import { useActionState } from "react"
-import { previewGoogle, updateLibrary, projectAction } from "@/app/library/actions"
+import { previewGoogle, updateLibrary, projectAction } from "@/app/(app)/library/actions"
 export function GoogleImport({
   connections,
   people,
@@ -13,7 +13,7 @@ export function GoogleImport({
     message: "",
   })
   return (
-    <details className="space-y-3 rounded-xl border p-4">
+    <details className="card space-y-3">
       <summary>从 Gmail 或 Google 日历挑选资料</summary>
       {connections.length ? (
         <>

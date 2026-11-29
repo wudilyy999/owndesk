@@ -69,7 +69,10 @@ export function CandidateTrial({
     if (session) void send({ action: "input", session, versionId, event })
   }
   return (
-    <section className="w-full space-y-2" aria-label="候选试用">
+    <section
+      className={frame ? "w-full basis-full space-y-2" : "contents"}
+      aria-label="候选试用"
+    >
       {!frame ? (
         <Button
           size="sm"
@@ -82,8 +85,8 @@ export function CandidateTrial({
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <strong>候选试用</strong>
-            <span className="text-muted-foreground">合成数据 · 不调用付费模型</span>
+            <strong>试用新版本</strong>
+            <span className="text-muted-foreground">用示例数据试用，不影响你的资料</span>
             <Button
               size="sm"
               variant="outline"

@@ -69,11 +69,10 @@ export function Connections() {
     }
   }
   return (
-    <section id="connections" className="space-y-4 rounded-xl border border-border p-4">
-      <h2 className="font-medium">应用连接</h2>
+    <section id="connections" className="card space-y-4">
+      <h2 className="text-lg font-medium">应用连接</h2>
       <p className="text-xs text-muted-foreground">
-        连接可用于新任务。修改、禁用或断开后，正在运行的任务需要重新确认连接。MCP
-        调用（包括自称只读的工具）显示参数并等你确认。
+        连上 Gmail、日历或其他应用后，助手就能在任务里读写它们。
       </p>
       {error && (
         <p role="alert" className="text-sm text-destructive">

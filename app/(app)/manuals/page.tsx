@@ -47,11 +47,14 @@ export default async function ManualsPage({
     .filter((agent) => agent.model !== "fixture/durable-report")
     .map(({ id, name }) => ({ id, name }))
   return (
-    <PageLayout title="操作手册">
+    <PageLayout
+      title="操作手册"
+      description="从完成的任务或你的示范里整理出步骤，下次做同类事情时助手会照着做。"
+    >
       {demonstrations
         .filter((row) => row.status === "draft")
         .map((row) => (
-          <section key={row.id} className="space-y-4 rounded border p-5">
+          <section key={row.id} className="card space-y-4">
             <h2 className="font-medium">示范手册：{row.name}</h2>
             <ManualEditor id={row.id} draft={row.draft} demonstration />
           </section>
@@ -117,7 +120,7 @@ export default async function ManualsPage({
         <h2 className="text-lg font-medium">已保存手册</h2>
         {!manuals.length && (
           <p className="text-sm text-muted-foreground">
-            保存后的手册会出现在这里。新任务只先看到名称与用途，相关时再加载完整步骤。
+            还没有手册。任务完成后点“把这次做法存成手册”，或在上面录一段示范。
           </p>
         )}
         {manuals.map((manual) => (

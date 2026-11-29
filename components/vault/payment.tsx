@@ -51,7 +51,7 @@ export function PaymentRequest({
       <h4 className="font-medium">选择支付资料或人工处理</h4>
       <dl className="space-y-3 break-words">
         <div>
-          <dt className="text-xs text-muted-foreground">Agent 提议（待你确认）</dt>
+          <dt className="text-xs text-muted-foreground">助手建议（等你确认）</dt>
           <dd className="mt-1 text-base font-medium">
             {payment.amount} · {payment.merchant}
           </dd>
@@ -90,15 +90,16 @@ export function PaymentRequest({
         ))}
         {!payment.methods.length && (
           <p className="text-muted-foreground">
-            暂无同站点可用资料。可人工处理；也可先通过安全表单或保险箱添加资料，再发起新的请求。
+            还没有这个网站能用的付款资料。可以在“设置 →
+            账号与付款”里添加，或者自己接管完成。
           </p>
         )}
       </fieldset>
       <p className="text-xs leading-5 text-muted-foreground">
-        本次选择只允许下一次指定条目的资料填写，随后仍会展示具体字段的批准卡，不授权提交或付款。仅核对工作站网页原文一致性；工作站代码可修改页面及读取器，不证明商户身份、最终账单或收款结果。站点脚本仍可能在输入时发出请求。
+        选好后助手只会填写这张卡，真正付款前还会再问你一次。
       </p>
       <p className="text-xs leading-5 text-muted-foreground">
-        页面、观察、金额、条目或控制权变化需重新申请；有效至{" "}
+        金额或页面变了需要重新确认；有效至{" "}
         <time dateTime={payment.expiresAt}>
           {payment.expiresAt.replace("T", " ").slice(0, 19)} UTC
         </time>

@@ -77,7 +77,10 @@ export function Routines({ initial }: { initial: Overview }) {
       ? new Date(value).toLocaleString("zh-CN", { timeZone: zone, hour12: false })
       : "无后续计划"
   return (
-    <PageLayout title="定时例程">
+    <PageLayout
+      title="定时任务"
+      description="让助手按时间或在网页变化时自动做事，比如每天早上整理邮件、每周一出周报。"
+    >
       {webhook && (
         <div role="status" className="space-y-2 rounded border p-3 text-xs">
           <p>Webhook 地址：{webhook.url}</p>
@@ -100,7 +103,7 @@ export function Routines({ initial }: { initial: Overview }) {
       )}
       <form
         aria-label="例程计划"
-        className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-2xs sm:p-6"
+        className="card space-y-4"
         onSubmit={async (event) => {
           event.preventDefault()
           if (
@@ -112,7 +115,7 @@ export function Routines({ initial }: { initial: Overview }) {
           ) {
             setEditing(null)
             setDraft(empty)
-            setMessage("计划已保存。已受理的任务继续使用原计划快照。")
+            setMessage("已保存，下次运行时生效。")
           }
         }}
       >
@@ -128,16 +131,16 @@ export function Routines({ initial }: { initial: Overview }) {
             />
           </label>
           <label className="space-y-2 text-sm">
-            执行 Agent
+            由哪个助手做
             <select
-              aria-label="执行 Agent"
+              aria-label="执行助手"
               required
               className={selectClass}
               value={draft.agentId}
               onChange={(e) => set("agentId", e.target.value)}
             >
               <option value="" disabled>
-                选择 Agent
+                选择助手
               </option>
               {data.agents.map((agent) => (
                 <option key={agent.id} value={agent.id}>
@@ -148,17 +151,13 @@ export function Routines({ initial }: { initial: Overview }) {
           </label>
         </div>
         <fieldset className="space-y-2 rounded-lg border p-3 text-sm">
-          <legend className="px-1">本计划允许交接的 Agent（默认关闭）</legend>
-          <p className="text-xs leading-5 text-muted-foreground">
-            每次触发固定这份名单，交接说明、声明文件和相关问答会发送到接手者的模型服务。
-            修改名单只影响以后触发；已受理任务继续使用原名单。各段共享同一任务预算。
-          </p>
+          <legend className="px-1">可以请哪些助手帮忙（可选）</legend>
           <div className="flex flex-wrap gap-x-5 gap-y-2">
             {[
               ...data.agents,
               ...draft.delegateAgentIds
                 .filter((id) => !data.agents.some((agent) => agent.id === id))
-                .map((id) => ({ id, name: `不可用 Agent：${id}（取消勾选后保存）` })),
+                .map((id) => ({ id, name: "已删除的助手（取消勾选后保存）" })),
             ].map((agent) => (
               <label key={agent.id} className="flex items-center gap-2 break-all">
                 <input
@@ -276,13 +275,10 @@ export function Routines({ initial }: { initial: Overview }) {
             </select>
           </label>
         </div>
-        <p className="text-xs leading-5 text-muted-foreground">
-          夏令时缺失的时间顺延；重复时间取后一次。小时计划按固定时长执行。自然周按此计划时区，在触发时固定日期；恢复后沿用。
-        </p>
         <details className="space-y-3 text-sm">
-          <summary className="cursor-pointer">成果检查与单次预算</summary>
+          <summary className="cursor-pointer">结果检查和花费上限（可选）</summary>
           <label className="block space-y-2">
-            CSV 路径（留空关闭文件检查）
+            要交付的 CSV 文件（不填就不检查）
             <Input
               value={draft.completionContract.artifact?.path ?? ""}
               onChange={(e) =>
@@ -303,8 +299,7 @@ export function Routines({ initial }: { initial: Overview }) {
             />
           </label>
           <p className="text-xs text-muted-foreground">
-            当前编辑器检查 date、amount 字段及 date 日期范围；其他字段可通过例程 API
-            配置。
+            会检查文件里有 date 和 amount 两列，日期在本次范围内。
           </p>
           <label className="flex items-center gap-2">
             <input
@@ -468,8 +463,7 @@ export function Routines({ initial }: { initial: Overview }) {
                 </select>
               </label>
               <p className="text-xs text-muted-foreground sm:col-span-2">
-                本期使用上一完整自然周，基期再前移一周。两份 CSV
-                都必须交付；在宿主侧求和比较，含阈值，零差额不触发。基期为零导致百分比无法定义时仍提醒核对。缺文件、无效数值、问题或失败均不会作为“无变化”静默处理。
+                拿上周和再前一周的合计比较。文件缺失或数字有问题时也会提醒你。
               </p>
             </div>
           )}
@@ -528,16 +522,13 @@ export function Routines({ initial }: { initial: Overview }) {
           <p className="text-sm">
             先到
             <Link href="/settings" className="underline">
-              模型与 Agent 设置
+              设置
             </Link>
-            创建执行 Agent。
+            连接模型并创建助手。
           </p>
         )}
       </form>
-      <section
-        aria-label="已保存计划"
-        className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-2xs sm:p-6"
-      >
+      <section aria-label="已保存计划" className="card space-y-4">
         <h2 className="font-medium">已保存计划</h2>
         {!data.routines.length && (
           <p className="text-sm text-muted-foreground">
@@ -672,10 +663,7 @@ export function Routines({ initial }: { initial: Overview }) {
           </article>
         ))}
       </section>
-      <section
-        aria-label="运行历史"
-        className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-2xs sm:p-6"
-      >
+      <section aria-label="运行历史" className="card space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="font-medium">最近 50 次运行</h2>
           <Button
@@ -702,7 +690,7 @@ export function Routines({ initial }: { initial: Overview }) {
         </div>
         {data.runs.length === 0 && (
           <p className="text-sm text-muted-foreground">
-            尚未触发。计划运行期间需要 worker 和数据库持续可用，网页服务可独立重启。
+            还没有运行过。到时间后，每次运行都会出现在这里。
           </p>
         )}
         {data.runs.map((run) => (

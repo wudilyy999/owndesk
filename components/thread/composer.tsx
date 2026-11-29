@@ -106,9 +106,9 @@ export function Composer({
           maxLength={16000}
           rows={3}
           placeholder={
-            label === "继续对话"
+            label === "继续这个任务"
               ? "例如：把刚才的报表改成按地区汇总"
-              : "告诉 Agent 你要完成的事"
+              : "例如：打开这个网页，把表格整理成 CSV 给我"
           }
           disabled={disabled || sending}
           className="block max-h-64 min-h-28 w-full resize-y bg-transparent px-4 py-3.5 text-[15px] leading-relaxed outline-none placeholder:text-muted-foreground/75 disabled:opacity-50"
@@ -136,9 +136,9 @@ export function Composer({
                 ? "正在提交…"
                 : busy
                   ? "补充当前任务"
-                  : label === "继续对话"
-                    ? "发送追问"
-                    : "交给 Agent"}
+                  : label === "继续这个任务"
+                    ? "发送"
+                    : "开始任务"}
             </Button>
           )}
         </div>

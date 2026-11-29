@@ -113,11 +113,11 @@ try {
   await page.getByPlaceholder("发消息").waitFor()
 
   const setPace = async (pace: "natural" | "fast" | "off") => {
-    await page.getByRole("button", { name: "设置", exact: true }).click()
+    await page.goto(`${env.APP_URL}/settings?section=assistant`)
     await page.getByLabel("打字节奏").selectOption(pace)
     await page.getByRole("button", { name: "保存", exact: true }).click()
-    await page.getByText("已保存").waitFor()
-    await page.getByRole("button", { name: "聊天", exact: true }).click()
+    await page.getByText("已保存").first().waitFor()
+    await page.goto(`${env.APP_URL}/`)
     await page.getByPlaceholder("发消息").waitFor()
   }
   await setPace("natural")
@@ -332,7 +332,7 @@ try {
     info
   )
   await memory.deleteNote(agentId, gone.id, { ...info, reason: "对方说搬家了" })
-  await page.getByRole("button", { name: "记忆", exact: true }).click()
+  await page.goto(`${env.APP_URL}/memory`)
   await page.getByText("最近戒咖啡了（界面测试）", { exact: true }).first().waitFor()
   const log = page.getByTestId("change-log")
   await log.waitFor()
@@ -399,8 +399,7 @@ try {
   await pool.query("DELETE FROM memories WHERE agent_id = $1 AND kind = 'summary'", [
     agentId,
   ])
-  await page.reload()
-  await page.getByRole("button", { name: "记忆", exact: true }).click()
+  await page.goto(`${env.APP_URL}/memory`)
   await page.getByText(tagged[0], { exact: true }).first().waitFor()
   await page.getByTestId("organize").click()
   await page.getByText(/整理好了，动了 \d+ 处/).waitFor({ timeout: 360_000 })
@@ -440,20 +439,16 @@ try {
     "DELETE FROM memory_changes WHERE (before->>'content' LIKE '%整理测试%' OR after->>'content' LIKE '%整理测试%')"
   )
   await pool.end()
-  await page.getByRole("button", { name: "聊天", exact: true }).click()
+  await page.goto(`${env.APP_URL}/`)
   await page.getByPlaceholder("发消息").waitFor()
   await setPace("natural")
 
   // 6. Mobile layout of the chat
   await page.setViewportSize({ width: 390, height: 844 })
   await snap(page, "09-mobile")
-  // The header stays tidy: the back link is one line, nothing makes the page scroll sideways
+  // Nothing makes the page scroll sideways
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 })
-    const back = await page
-      .getByRole("link", { name: "任务记录", exact: true })
-      .boundingBox()
-    assert.ok(back && back.height < 22, `back link wraps at ${width}px`)
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth
     )

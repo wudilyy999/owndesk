@@ -75,7 +75,7 @@ export function TaskRequest({
       {purpose === "completion" && !!request.payload.comparison && (
         <>
           <p className="text-xs text-muted-foreground">
-            下面是宿主程序的核对结果；确认交付后才提交完成状态和通知决策。
+            下面是核对结果，确认后任务才算完成。
           </p>
           <ReportComparison result={request.payload.comparison as ComparisonResult} />
         </>
@@ -234,7 +234,7 @@ export function TaskRequest({
       )}
       {purpose === "model_retry" && (
         <p className="text-xs leading-5 text-muted-foreground">
-          上次模型请求可能已经计费。再次请求需你明确同意，未知费用会保留在用量记录里。
+          上一次请求可能已经花了钱，要再试一次吗？
         </p>
       )}
     </section>

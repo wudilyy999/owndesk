@@ -69,7 +69,7 @@ try {
     )
   } else {
     await page.goto(new URL("/?task=" + task.id, app).href)
-    const panel = page.getByRole("region", { name: "并行子任务" })
+    const panel = page.getByRole("region", { name: "子任务" })
     await panel.waitFor({ timeout: 12000 }).catch(async (e) => {
       console.error(
         (await page.locator("main").allTextContents()).join(" ").slice(0, 1800)

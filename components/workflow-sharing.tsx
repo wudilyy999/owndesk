@@ -35,13 +35,11 @@ export function WorkflowExport({ versionId }: { versionId: string }) {
           }
         }}
       >
-        {busy ? "准备中…" : "准备脱敏流程包"}
+        {busy ? "准备中…" : "导出分享文件"}
       </Button>
       {preview && (
         <>
-          <p>
-            已使用中性名称、参数和三组虚构样例；跨应用包保留步骤中的固定文本，请逐项审阅。本地任务、费用、轨迹证据、审批及控制引用均不导出。软件环境仅作兼容性声明，接收方必须重新验证。
-          </p>
+          <p>个人信息已换成示例内容。步骤里写死的文字会保留，分享前请看一遍。</p>
           <details open>
             <summary>审阅导出内容</summary>
             <pre className="mt-2 max-h-80 overflow-auto rounded bg-muted p-3 text-xs break-all whitespace-pre-wrap">
@@ -151,10 +149,9 @@ export function WorkflowImport() {
         }
       }}
     >
-      <h2 className="font-medium">导入本地流程包</h2>
-      <p>
-        支持 Thunar 目录流程和跨应用 CSV 流程。导入后保留为草稿，不继承 ready
-        状态、来源样例成绩或任何授权，也不会执行脚本、创建任务或启动工作站。
+      <h2 className="font-medium">导入别人分享的流程</h2>
+      <p className="text-sm text-muted-foreground">
+        导入后先存为草稿，在你的电脑上试跑通过后才能使用。
       </p>
       <label className="block space-y-2">
         选择 JSON 文件

@@ -11,13 +11,13 @@ export function Login() {
   const [busy, setBusy] = useState(false)
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-12">
-      <div className="space-y-6 rounded-2xl border border-border bg-surface p-7 shadow-xs sm:p-8">
-        <div>
-          <p className="mb-2 text-xs font-medium tracking-wide text-muted-foreground">
-            OwnDesk
-          </p>
-          <h1 className="text-2xl font-semibold tracking-tight">登录 OwnDesk</h1>
-        </div>
+      <div className="mb-6 flex flex-col items-center gap-3 text-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/icons/icon-192.png" alt="" className="size-12 rounded-xl shadow-xs" />
+        <p className="text-sm text-muted-foreground">你的私人助手，带着自己的电脑</p>
+      </div>
+      <div className="card space-y-6">
+        <h1 className="text-2xl font-semibold tracking-tight">登录 OwnDesk</h1>
         <form
           className="space-y-4"
           onSubmit={async (event) => {

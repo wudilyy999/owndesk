@@ -186,6 +186,48 @@
     accent-color: var(--primary);
     border-radius: 4px;
   }
+  /* Native selects match the text inputs instead of the browser default */
+  select {
+    appearance: none;
+    min-height: 2.25rem;
+    border: 1px solid var(--input);
+    background-color: var(--surface);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23857a6e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.6rem center;
+    padding: 0.4rem 2rem 0.4rem 0.75rem;
+    font-size: 0.875rem;
+    box-shadow: var(--shadow-2xs, 0 1px 1px rgb(0 0 0 / 0.03));
+  }
+  select:disabled {
+    opacity: 0.55;
+  }
+  textarea {
+    border-radius: var(--radius-lg);
+  }
+  /* Collapsible sections: a quiet chevron instead of the default triangle */
+  details > summary {
+    list-style: none;
+    cursor: pointer;
+  }
+  details > summary::-webkit-details-marker {
+    display: none;
+  }
+  details > summary::before {
+    content: "";
+    display: inline-block;
+    width: 0.45rem;
+    height: 0.45rem;
+    margin-right: 0.55rem;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: translateY(-0.12rem) rotate(-45deg);
+    transition: transform 150ms ease;
+    opacity: 0.55;
+  }
+  details[open] > summary::before {
+    transform: translateY(-0.2rem) rotate(45deg);
+  }
   :focus-visible {
     outline-offset: 2px;
   }
@@ -197,6 +239,10 @@
 }
 
 @layer components {
+  /* Every panel on a page: one surface, one border, one soft shadow */
+  .card {
+    @apply rounded-2xl border border-border bg-surface p-5 shadow-[0_1px_2px_oklch(0.3_0.03_58/0.04),0_8px_24px_-12px_oklch(0.3_0.03_58/0.08)] sm:p-6;
+  }
   /* Small uppercase mono labels: section headers, keys, captions */
   .label-mono {
     @apply font-mono text-[10.5px] font-medium tracking-[0.08em] text-muted-foreground uppercase;

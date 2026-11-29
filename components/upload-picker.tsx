@@ -66,12 +66,13 @@ export function UploadPicker({
       <div className="flex flex-wrap items-center gap-2 peer-focus-visible:[&>label]:ring-2 peer-focus-visible:[&>label]:ring-ring peer-disabled:[&>label]:pointer-events-none peer-disabled:[&>label]:opacity-50">
         <label
           htmlFor={id}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium shadow-2xs transition-colors hover:bg-elevated"
+          title="PDF、Word、Excel、CSV、图片，最多 8 个"
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-[0.8125rem] font-medium text-foreground/85 transition-colors hover:bg-elevated/80"
         >
           <Paperclip className="size-3.5" aria-hidden="true" />
           添加文件
         </label>
-        <span id={`${id}-formats`} className="text-muted-foreground">
+        <span id={`${id}-formats`} className="sr-only">
           PDF、Word、Excel、CSV、图片
         </span>
         {files.length > 0 && (

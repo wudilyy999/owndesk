@@ -73,6 +73,23 @@ export type Detail = Summary & {
   } | null
   artifacts: { id: string; name: string; size: number; verification: { grade: string } }[]
 }
+const eventLabels: Record<string, string> = {
+  accepted: "收到任务",
+  progress: "进展",
+  completed: "完成",
+  cancelled: "已取消",
+  owner_supplement: "你补充了要求",
+  handoff_prepared: "交给另一个助手",
+  child_started: "分出子任务",
+  child_result: "子任务完成",
+  lab_child_started: "分出子任务",
+  lab_child_result: "子任务完成",
+  lab_child_note: "你给子任务的指导",
+  upload_imported: "收到文件",
+  memory_changed: "更新了记忆",
+  desktop_environment: "准备电脑",
+}
+
 export const labels: Record<string, string> = {
   queued: "排队中",
   running: "执行中",
@@ -82,6 +99,12 @@ export const labels: Record<string, string> = {
   needs_review: "待复核",
   cancelled: "已取消",
   verifying: "核对中",
+}
+
+function formatSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
 
 export function TaskDetail({
@@ -120,36 +143,37 @@ export function TaskDetail({
       .map((e) => [e.payload.id, e.payload])
   )
   const active = !["completed", "cancelled", "failed"].includes(detail.status)
+  const progress = events.filter((e) => e.type in eventLabels)
   return (
     <section
       aria-label="任务详情"
+      data-task-id={detail.id}
       className="space-y-5 rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3.5">
         <h2 className="text-lg font-semibold">
           {labels[detail.status] ?? detail.status}
         </h2>
-        <span className="rounded-full border border-border/70 bg-muted/60 px-2.5 py-0.5 text-xs text-muted-foreground">
-          事件流：{streamState}
-        </span>
+        {streamState === "连接中断，自动续接" && (
+          <span className="rounded-full border border-border/70 bg-muted/60 px-2.5 py-0.5 text-xs text-muted-foreground">
+            正在重新连接…
+          </span>
+        )}
       </div>
-      <p className="font-mono text-xs break-all text-muted-foreground">
-        任务 ID：{detail.id}
-      </p>
+      <p className="text-sm break-words">{detail.goal}</p>
       {detail.segments.length > 1 && (
         <section
-          aria-label="Agent 交接记录"
+          aria-label="助手交接记录"
           className="mt-4 rounded border border-border p-3 text-sm"
         >
-          <h4 className="font-medium">顺序交接 · 同一个任务与总预算</h4>
+          <h4 className="font-medium">参与的助手</h4>
           <ol className="mt-2 space-y-3">
             {detail.segments.map((segment) => (
               <li key={segment.segmentNo} className="space-y-1 break-words">
                 <p>
-                  第 {segment.segmentNo} 段 · {segment.name} ·{" "}
-                  {segment.segmentNo === detail.activeSegment ? "当前执行段" : "已交接"}
+                  {segment.name} ·{" "}
+                  {segment.segmentNo === detail.activeSegment ? "正在做" : "已交出"}
                 </p>
-                <p className="text-xs text-muted-foreground">{segment.model}</p>
                 {segment.brief && <p className="text-xs">交接说明：{segment.brief}</p>}
               </li>
             ))}
@@ -183,7 +207,7 @@ export function TaskDetail({
                 })
               }
             >
-              交还给 Agent
+              交还给助手
             </Button>
           ) : (
             detail.control && (
@@ -198,13 +222,13 @@ export function TaskDetail({
                 onClick={() =>
                   controlAction(`/api/tasks/${detail.id}/takeover`, {
                     requestId: crypto.randomUUID(),
-                    reason: "拥有者请求接管桌面",
+                    reason: "主人接管桌面",
                   })
                 }
               >
                 {detail.control.desiredMode === "human" ||
                 detail.control.mode === "quiescing"
-                  ? "正在停止 Agent 输入…"
+                  ? "正在让助手停手…"
                   : "接管桌面"}
               </Button>
             )
@@ -214,30 +238,40 @@ export function TaskDetail({
             disabled={controlBusy || !!detail.cancelRequestedAt}
             onClick={() => controlAction(`/api/tasks/${detail.id}/cancel`)}
           >
-            {detail.cancelRequestedAt ? "正在停止实际操作…" : "取消任务"}
+            {detail.cancelRequestedAt ? "正在停止…" : "取消任务"}
           </Button>
         </div>
       )}
       {!active && detail.configSnapshot.runtime !== "fixture" && (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Button
-            variant={idleTakeover ? "default" : "secondary"}
-            onClick={toggleIdleTakeover}
-          >
-            {idleTakeover ? "结束接管" : "接管桌面"}
-          </Button>
-        </div>
+        <details className="mt-4 rounded-xl border border-border bg-background/60 p-3 open:space-y-3">
+          <summary className="cursor-pointer text-sm font-medium">查看电脑屏幕</summary>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant={idleTakeover ? "default" : "secondary"}
+              onClick={toggleIdleTakeover}
+            >
+              {idleTakeover ? "结束接管" : "接管桌面"}
+            </Button>
+          </div>
+          <Desktop
+            key={detail.agentId}
+            agentId={detail.agentId}
+            epoch={detail.control?.epoch ?? 0}
+            takeover={idleTakeover}
+            enabled={
+              !detail.control ||
+              (["human", "agent", "idle"].includes(detail.control.mode) &&
+                !detail.control.desiredMode)
+            }
+          />
+        </details>
       )}
-      {detail.configSnapshot.runtime !== "fixture" && (
+      {active && detail.configSnapshot.runtime !== "fixture" && (
         <Desktop
           key={detail.agentId}
           agentId={detail.agentId}
           epoch={detail.control?.epoch ?? 0}
-          takeover={
-            active
-              ? detail.control?.mode === "human" && !detail.control.desiredMode
-              : idleTakeover
-          }
+          takeover={detail.control?.mode === "human" && !detail.control.desiredMode}
           enabled={
             !detail.control ||
             (["human", "agent", "idle"].includes(detail.control.mode) &&
@@ -277,23 +311,23 @@ export function TaskDetail({
       {detail.workflowRun && (
         <section className="my-4 space-y-2 border-l-2 pl-4 text-sm">
           <h3 className="font-medium">
-            {detail.workflowRun.purpose === "verify" ? "流程样例验证" : "固定流程执行"} ·
-            步骤 {Math.min(detail.workflowRun.step + 1, detail.workflowRun.totalSteps)}/
+            {detail.workflowRun.purpose === "verify" ? "试跑流程" : "按流程执行"} · 步骤{" "}
+            {Math.min(detail.workflowRun.step + 1, detail.workflowRun.totalSteps)}/
             {detail.workflowRun.totalSteps}
           </h3>
           <p className="text-muted-foreground">
             {detail.workflowRun.repairStatus
-              ? `局部修订：${({ requesting: "请求中", accepted: "已采用", rejected: "已停止" } as Record<string, string>)[detail.workflowRun.repairStatus]}`
+              ? `流程调整：${({ requesting: "等你确认", accepted: "已采用", rejected: "已停止" } as Record<string, string>)[detail.workflowRun.repairStatus]}`
               : detail.workflowRun.allowRepair
-                ? "允许一次局部修订。"
-                : "按固定计划执行。"}
+                ? "遇到变化时可以调整一次。"
+                : "严格按流程执行。"}
           </p>
-          {detail.workflowRun.draftVersionId && <p>修订草稿待验证。</p>}
+          {detail.workflowRun.draftVersionId && <p>调整后的流程还要试跑一次。</p>}
           {detail.workflowRun.blockedReason && (
             <p className="break-words">停止原因：{detail.workflowRun.blockedReason}</p>
           )}
           <Link href="/workflows" className="underline underline-offset-4">
-            查看流程版本
+            查看电脑流程
           </Link>
         </section>
       )}
@@ -306,7 +340,7 @@ export function TaskDetail({
           }
           className="block text-sm underline underline-offset-4"
         >
-          {detail.result?.manualDraft ? "审阅操作手册草稿" : "生成操作手册"}
+          {detail.result?.manualDraft ? "查看手册草稿" : "把这次做法存成手册"}
         </Link>
       )}
       {detail.status === "completed" &&
@@ -319,7 +353,7 @@ export function TaskDetail({
             }
             className="block text-sm underline underline-offset-4"
           >
-            {detail.result?.workflow ? "查看流程候选" : "保存为流程"}
+            {detail.result?.workflow ? "查看保存的流程" : "存成可重复的电脑流程"}
           </Link>
         )}
       {!!detail.result?.comparison && (
@@ -330,19 +364,16 @@ export function TaskDetail({
       ))}
       {detail.usage.decisions > 0 && (
         <p className="mt-4 text-xs leading-5 text-muted-foreground">
-          {detail.usage.decisions} 个模型决定 · 已知估算费用 $
-          {(Number(detail.usage.known_cost_micros) / 1000000).toFixed(6)}
-          {detail.usage.unknown_cost_attempts > 0
-            ? ` · ${detail.usage.unknown_cost_attempts} 次费用未知`
-            : ""}
-          {detail.usage.uncertain_attempts > 0
-            ? ` · ${detail.usage.uncertain_attempts} 次请求未获完整回执`
+          {detail.usage.decisions} 步 · 约 $
+          {(Number(detail.usage.known_cost_micros) / 1000000).toFixed(4)}
+          {detail.usage.unknown_cost_attempts + detail.usage.uncertain_attempts > 0
+            ? "（部分费用未计入）"
             : ""}
         </p>
       )}
       {children.length > 0 && (
-        <section aria-label="并行子任务" className="space-y-2">
-          <h3 className="font-medium">并行子任务</h3>
+        <section aria-label="子任务" className="space-y-2">
+          <h3 className="font-medium">子任务</h3>
           {children.map((e) => {
             const r = reports.get(e.payload.id)
             const state = String(r?.status ?? "running")
@@ -358,26 +389,19 @@ export function TaskDetail({
                 <summary className="cursor-pointer">
                   {labels[state] ?? state} · {String(e.payload.brief)}
                 </summary>
-                <p className="whitespace-pre-wrap">
-                  {String(r?.detail ?? "等待子助手报告…")}
-                </p>
+                <p className="whitespace-pre-wrap">{String(r?.detail ?? "还在做…")}</p>
                 {Array.isArray(e.payload.receipts) && e.payload.receipts.length > 0 && (
-                  <p>依据：{e.payload.receipts.join("、")}</p>
+                  <p>参考：{e.payload.receipts.join("、")}</p>
                 )}
-                <p>
-                  模型：{String(e.payload.model ?? detail.configSnapshot.runtime)} ·{" "}
-                  {e.payload.previous ? `来自子任务 ${e.payload.previous}` : "独立任务"} ·
-                  本轮 #{e.seq}
-                </p>
                 {e.type === "lab_child_started" && (
                   <p>
-                    调用{" "}
+                    用了{" "}
                     {
                       events.filter(
                         (n) => n.type === "child_charge" && n.payload.id === e.payload.id
                       ).length
                     }{" "}
-                    次 · 已知费用 $
+                    步 · 约 $
                     {(
                       events
                         .filter(
@@ -393,7 +417,7 @@ export function TaskDetail({
                         n.payload.id === e.payload.id &&
                         n.payload.costMicros == null
                     )
-                      ? "（含待核对费用）"
+                      ? "（部分费用未计入）"
                       : ""}
                   </p>
                 )}
@@ -411,15 +435,13 @@ export function TaskDetail({
                     (n) => n.type === "lab_child_note" && n.payload.id === e.payload.id
                   )
                   .map((n) => (
-                    <p key={n.seq}>
-                      指导 #{n.seq}：{String(n.payload.text)}
-                    </p>
+                    <p key={n.seq}>你的指导：{String(n.payload.text)}</p>
                   ))}
                 {r && e.type !== "lab_child_started" && (
                   <p>
                     费用：
                     {r.costMicros == null
-                      ? "待核对"
+                      ? "未计入"
                       : `$${(Number(r.costMicros) / 1e6).toFixed(6)}`}
                   </p>
                 )}
@@ -430,15 +452,15 @@ export function TaskDetail({
       )}
       {events.some((e) => e.type === "project_access") && (
         <details>
-          <summary>项目说明、技能与工具使用记录</summary>
-          <ul>
+          <summary className="cursor-pointer text-sm text-muted-foreground">
+            用到的项目说明和技能
+          </summary>
+          <ul className="mt-2 space-y-1 text-sm">
             {events
               .filter((e) => e.type === "project_access")
               .map((e) => (
                 <li key={e.seq}>
-                  #{e.seq} {String(e.payload.model)} ·{" "}
-                  {String(e.payload.tool ?? "作用范围")} ·{" "}
-                  {String(e.payload.path ?? e.payload.revision)}{" "}
+                  {String(e.payload.path ?? e.payload.tool ?? "项目说明")}{" "}
                   {["permissions", "rules", "skills"]
                     .flatMap((k) =>
                       Array.isArray(e.payload[k]) ? (e.payload[k] as string[]) : []
@@ -451,14 +473,14 @@ export function TaskDetail({
       )}
       <details className="my-5">
         <summary className="cursor-pointer text-sm text-muted-foreground">
-          执行记录（{events.length}）
+          过程记录（{progress.length}）
         </summary>
         <ol className="my-6 space-y-4" aria-live="polite">
-          {events.map((event) => (
+          {progress.map((event, index) => (
             <li key={event.seq} className="flex gap-4 text-sm">
-              <span className="w-5 shrink-0 text-muted-foreground">{event.seq}</span>
+              <span className="w-5 shrink-0 text-muted-foreground">{index + 1}</span>
               <div>
-                <span className="font-medium">{event.type}</span>
+                <span className="font-medium">{eventLabels[event.type]}</span>
                 <p className="mt-1 break-words text-muted-foreground">
                   {String(
                     event.payload.message ??
@@ -492,12 +514,8 @@ export function TaskDetail({
               {file.name}
             </a>
             <p className="mt-1 text-xs text-muted-foreground">
-              {file.size} 字节 ·{" "}
-              {file.verification.grade === "program_checked"
-                ? "程序已核对"
-                : file.verification.grade === "file_copied"
-                  ? "文件已提取"
-                  : file.verification.grade}
+              {formatSize(file.size)}
+              {file.verification.grade === "program_checked" ? " · 格式已检查" : ""}
             </p>
           </div>
           <a className="text-sm underline" href={`/api/artifacts/${file.id}`}>
