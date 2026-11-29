@@ -1,6 +1,7 @@
 // Adapted from the pinned MIT upstream lib/config.ts at the pinned MIT baseline.
 import { eq, sql } from "drizzle-orm"
 import { z } from "zod"
+import { workstationAccessSchema } from "@/lib/agent/workstation-access"
 import { db } from "@/db"
 import { settings, modelSpecSchema, monthlyBudgetSchema } from "@/db/schema"
 import { providers, parseModelSpec, type ProviderId } from "@/lib/providers/catalog"
@@ -25,6 +26,7 @@ const integrationSettings = {
     fallback: "low",
     internal: true,
   },
+  "agent.workstationAccess": { env: null, fallback: "standard" },
   "agent.maxSteps": { env: "OWNDESK_MAX_STEPS", fallback: "40" },
   "usage.monthlyBudget": { env: "OWNDESK_MONTHLY_BUDGET" },
   "pricing.custom": { env: null, internal: true },
@@ -182,27 +184,29 @@ export const settingUpdatesSchema = z
       const value = update.value?.trim()
       if (!value) continue
       const valid =
-        update.key === "model.default"
-          ? modelSpecSchema.safeParse(value).success && !!parseModelSpec(value)
-          : update.key === "agent.maxSteps"
-            ? /^\d+$/.test(value) && +value >= 1 && +value <= 200
-            : update.key === "usage.monthlyBudget"
-              ? monthlyBudgetSchema.safeParse(value).success
-              : update.key.endsWith(".baseUrl")
-                ? z
-                    .url()
-                    .refine((value) => {
-                      const url = new URL(value)
-                      return (
-                        ["http:", "https:"].includes(url.protocol) &&
-                        !url.username &&
-                        !url.password &&
-                        !url.search &&
-                        !url.hash
-                      )
-                    })
-                    .safeParse(value).success
-                : true
+        update.key === "agent.workstationAccess"
+          ? workstationAccessSchema.safeParse(value).success
+          : update.key === "model.default"
+            ? modelSpecSchema.safeParse(value).success && !!parseModelSpec(value)
+            : update.key === "agent.maxSteps"
+              ? /^\d+$/.test(value) && +value >= 1 && +value <= 200
+              : update.key === "usage.monthlyBudget"
+                ? monthlyBudgetSchema.safeParse(value).success
+                : update.key.endsWith(".baseUrl")
+                  ? z
+                      .url()
+                      .refine((value) => {
+                        const url = new URL(value)
+                        return (
+                          ["http:", "https:"].includes(url.protocol) &&
+                          !url.username &&
+                          !url.password &&
+                          !url.search &&
+                          !url.hash
+                        )
+                      })
+                      .safeParse(value).success
+                  : true
       if (!valid)
         context.addIssue({
           code: "custom",

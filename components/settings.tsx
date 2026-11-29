@@ -170,6 +170,29 @@ export function Settings({
           {message}
         </p>
       )}
+      <section className="space-y-2 rounded-2xl border border-border bg-surface p-5">
+        <h2 className="text-lg font-medium">所有 Agent 的工作站权限</h2>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={view("agent.workstationAccess").value === "full"}
+            disabled={busy}
+            onChange={(e) =>
+              void save([
+                {
+                  key: "agent.workstationAccess",
+                  value: e.target.checked ? "full" : "standard",
+                },
+              ])
+            }
+          />
+          默认使用 Full Access
+        </label>
+        <p className="text-xs text-muted-foreground">
+          对现有和新建的 Agent
+          都生效，包括新开始的定时任务和自主活动。主助手、接手助手和前台子助手沿用同一任务授权。聊天确认卡可单独选择。
+        </p>
+      </section>
       <form
         className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-2xs sm:p-6"
         onSubmit={(event) => {

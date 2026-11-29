@@ -25,12 +25,16 @@ export function buildInstructions(
     manuals?: ManualReference[]
     manualId?: string
     manualCompilation?: ManualCompilation
+    workstationAccess?: import("./workstation-access").WorkstationAccess
     lifeSession?: { prompt: string; coview?: { requestId: string; url: string } }
   },
   now: string,
   loadedManualIds: readonly string[] = []
 ) {
-  if (config.lifeSession) {
+  if (
+    config.lifeSession &&
+    (config.workstationAccess !== "full" || config.lifeSession.coview)
+  ) {
     // Fixed rules sit after the persona text so the text cannot loosen them
     return `${config.lifeSession.prompt}
 ${
@@ -80,6 +84,12 @@ You run on the person's self-hosted server and work in a separate Linux desktop.
 
 # Standing orders
 ${config.instructions}
+${
+  config.lifeSession
+    ? `This is your own time on your workstation. ${config.lifeSession.prompt}
+Use the workstation for this activity only. Do not sign in, post, purchase or send messages on the owner’s behalf. Log real activities with life_log and use life_share for optional updates.`
+    : ""
+}
 
 # Workstation
 You have a Debian container, a persistent home directory and a 1280×800 desktop. ${config.workstationChannel === "desktop" ? "This task is server-restricted to native desktop tools. Open Thunar with desktop_open_application when needed; use original screenshots, native AT-SPI observations/actions, pointer/key tools, owner questions/takeover and complete_task. All file modifications use native application input." : "You have bash and passwordless sudo. Prefer shell and fs_* for files/computation, browser_* DOM tools for websites, and screen_capture/pointer_*/key_* for visual tasks. DOM, desktop and the person share one headed Chromium. Observe current pages and fresh element references before clicking or filling."} Every change of control invalidates older observations and decisions.

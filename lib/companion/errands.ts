@@ -5,6 +5,7 @@ import { db, pool } from "@/db"
 import { companionMessages, companions } from "@/db/schema"
 import { HttpError } from "@/lib/errors"
 import { requestCancellation } from "@/lib/task-control"
+import type { WorkstationAccess } from "@/lib/agent/workstation-access"
 import { submitTask } from "@/lib/tasks"
 
 async function ownedProposal(ownerId: string, messageId: string) {
@@ -43,14 +44,14 @@ async function claim(messageId: string, status: "confirmed" | "cancelled") {
 export async function confirmErrand(
   ownerId: string,
   messageId: string,
-  fullAccessChildren = false
+  access: { workstationAccess?: WorkstationAccess; fullAccessChildren?: true } = {}
 ) {
   const { message, timeZone } = await ownedProposal(ownerId, messageId)
   const goal = (message.metadata as { goal: string }).goal
   return submitTask(ownerId, "companion", {
     agentId: message.agentId,
     companionProposalId: message.id,
-    ...(fullAccessChildren ? { fullAccessChildren: true as const } : {}),
+    ...access,
     goal,
     clientRequestId: `errand:${messageId}`,
     timeZone,
