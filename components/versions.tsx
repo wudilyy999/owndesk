@@ -9,22 +9,22 @@ import type { VersionsOverview } from "@/lib/versions"
 const statusLabels: Record<string, string> = {
   active: "正在使用",
   retained: "保留中",
-  rejected: "没通过健康检测",
+  rejected: "上线后出了问题",
   pruned: "已清理",
-  candidate: "候选",
-  evaluating: "评测中",
-  ready: "可采用",
+  candidate: "改进中",
+  evaluating: "检查中",
+  ready: "可以上线",
 }
 const actionLabels: Record<string, string> = {
-  promote: "升级",
+  promote: "上线",
   rollback: "手动切换",
-  auto_rollback: "自动回退",
+  auto_rollback: "自动换回",
 }
 const deploymentLabels: Record<string, string> = {
   running: "进行中",
-  healthy: "健康",
-  rolled_back: "已退回旧版本",
-  failed: "失败，需要处理",
+  healthy: "运行正常",
+  rolled_back: "已换回旧版本",
+  failed: "没完成，需要处理",
 }
 
 export function Versions({ initial }: { initial: VersionsOverview }) {
@@ -103,7 +103,10 @@ export function Versions({ initial }: { initial: VersionsOverview }) {
   const active = data.versions.find((version) => version.status === "active")
   const kept = data.versions.filter((version) => version.status === "retained")
   return (
-    <PageLayout title="版本">
+    <PageLayout
+      title="版本"
+      description="当前正在使用的版本和保留的旧版本。任何时候都可以一键切回。"
+    >
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
@@ -111,23 +114,25 @@ export function Versions({ initial }: { initial: VersionsOverview }) {
       )}
       {!data.enabled && (
         <p className="text-sm text-muted-foreground">
-          这台不是 Docker 部署（scripts/install.sh），版本切换不可用。
+          当前安装方式不支持切换版本。用一键安装脚本部署后即可使用。
         </p>
       )}
       {running && (
         <p role="status" className="rounded-xl border border-border p-4 text-sm">
-          正在{actionLabels[running.action]}到 {label(running.toVersionId)}（
-          {running.phase}）…
+          正在{actionLabels[running.action]}到 {label(running.toVersionId)}…
         </p>
       )}
-      <section aria-label="当前版本" className="rounded-2xl border border-border p-5">
+      <section
+        aria-label="当前版本"
+        className="rounded-2xl border border-border bg-surface p-5 shadow-2xs"
+      >
         <h2 className="font-medium">当前版本</h2>
         {active ? (
           <p className="mt-2 text-sm" data-testid="active-version">
             {active.label}
             <span className="text-muted-foreground">
               {" "}
-              · 源码 {active.sourceRevision.slice(0, 12)} · 自 {date(active.promotedAt)}
+              · {date(active.promotedAt)} 起使用
             </span>
           </p>
         ) : (
@@ -135,12 +140,19 @@ export function Versions({ initial }: { initial: VersionsOverview }) {
         )}
       </section>
       {active?.kind === "local" && data.enabled && (
-        <section className="space-y-2 rounded-xl border p-4" aria-label="官方升级">
-          <h2>合并官方升级</h2>
-          {data.officialOffer?.fromId === active.id && (
-            <p>
-              官方 {data.officialOffer.revision.slice(0, 12)} ·{" "}
-              {data.officialOffer.requests.length} 项本地需求
+        <section
+          className="space-y-3 rounded-2xl border border-border bg-surface p-5 shadow-2xs"
+          aria-label="官方升级"
+        >
+          <h2 className="font-medium">官方更新</h2>
+          {data.officialOffer?.fromId === active.id ? (
+            <p className="text-sm text-muted-foreground">
+              有新的官方版本。你的 {data.officialOffer.requests.length}{" "}
+              项自定义改进可以一起带过去。
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              这台助手改过自己。升级时会把你的改进带到新版本上，检查通过后再上线。
             </p>
           )}
           {[
@@ -177,8 +189,8 @@ export function Versions({ initial }: { initial: VersionsOverview }) {
               {action === "discover"
                 ? "检查官方更新"
                 : action === "discard"
-                  ? "只用官方版（保留需求）"
-                  : "合并升级并评测"}
+                  ? "只用官方版"
+                  : "升级并保留我的改进"}
             </Button>
           ))}
         </section>
@@ -197,7 +209,7 @@ export function Versions({ initial }: { initial: VersionsOverview }) {
           <article
             key={version.id}
             aria-label={`版本 ${version.label}`}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border p-4"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4 shadow-2xs"
           >
             <div className="text-sm">
               {version.label}
@@ -217,8 +229,8 @@ export function Versions({ initial }: { initial: VersionsOverview }) {
           </article>
         ))}
       </section>
-      <section aria-label="版本谱系" className="space-y-3">
-        <h2 className="font-medium">版本谱系</h2>
+      <details aria-label="改进历史" className="space-y-3">
+        <summary className="font-medium">改进历史</summary>
         <ul className="space-y-2 text-sm">
           {data.versions.map((v) => (
             <li key={v.id} id={`version-${v.id}`}>
@@ -247,14 +259,14 @@ export function Versions({ initial }: { initial: VersionsOverview }) {
             <article
               key={id}
               id={`round-${id}`}
-              className="space-y-2 rounded-xl border p-3 text-sm"
+              className="space-y-2 rounded-xl border border-border bg-surface p-3 text-sm"
             >
               <strong>
                 {c.title} · 第 {c.roundNo} 轮
               </strong>
               <p>{c.request}</p>
-              <p>
-                源自{" "}
+              <p className="text-muted-foreground">
+                基于{" "}
                 {parent ? (
                   <a
                     className="underline"
@@ -267,9 +279,8 @@ export function Versions({ initial }: { initial: VersionsOverview }) {
                     {base.label}
                   </a>
                 ) : (
-                  c.parent.slice(0, 12)
-                )}{" "}
-                → {c.commit?.slice(0, 12) ?? "生成中"}
+                  "原始版本"
+                )}
               </p>
               <p>
                 {version
@@ -277,20 +288,15 @@ export function Versions({ initial }: { initial: VersionsOverview }) {
                   : c.abandoned
                     ? "已放弃"
                     : c.passed === false
-                      ? "评测未通过"
+                      ? "检查没通过"
                       : c.passed
-                        ? "评测通过"
+                        ? "检查通过"
                         : c.phase === "done"
                           ? "本轮已结束"
                           : "进行中"}{" "}
-                · 已知花费 ${(Number(c.costMicros) / 1e6).toFixed(6)}
-                {c.unknownCosts > 0 ? `（另有 ${c.unknownCosts} 笔待核算）` : ""}
+                · 花费约 ${(Number(c.costMicros) / 1e6).toFixed(2)}
+                {c.unknownCosts > 0 ? "（部分未计入）" : ""}
               </p>
-              {c.checks?.length ? (
-                <p>评测：{c.checks.map((x) => `${x.name} ${x.status}`).join(" · ")}</p>
-              ) : (
-                <p>尚无评测结果</p>
-              )}
               {c.phase === "done" && c.commit && (
                 <SourceReview id={c.objectiveId} roundNo={c.roundNo} />
               )}
@@ -321,7 +327,7 @@ export function Versions({ initial }: { initial: VersionsOverview }) {
                   className="space-y-2"
                 >
                   <label className="block">
-                    新目标
+                    想怎么改
                     <textarea
                       className="block w-full rounded border p-2"
                       required
@@ -331,7 +337,7 @@ export function Versions({ initial }: { initial: VersionsOverview }) {
                     />
                   </label>
                   <Button type="submit" disabled={busy || !fork.note.trim()}>
-                    创建改进目标
+                    开始改进
                   </Button>
                 </form>
               )}
@@ -340,13 +346,13 @@ export function Versions({ initial }: { initial: VersionsOverview }) {
         })}
         {created && (
           <p role="status">
-            已创建新目标。
+            已开始新的改进。
             <a className="underline" href="/improvements">
               查看改进
             </a>
           </p>
         )}
-      </section>
+      </details>
       <section aria-label="切换记录" className="space-y-2">
         <h2 className="font-medium">切换记录</h2>
         {data.deployments.length === 0 && (

@@ -69,22 +69,18 @@ export function VaultFillApproval({
                 : VAULT_FIELD_LABELS[binding.field]}
             </strong>
             ：填写到 {binding.descriptor.name || binding.ref}
-            <span className="ml-2 text-xs text-muted-foreground">
-              {binding.descriptor.tag}/{binding.descriptor.type}
-            </span>
           </li>
         ))}
       </ul>
       <p className="text-xs leading-5 text-muted-foreground">
-        仅此任务、页面和操作有效，最长五分钟。页面、控件、条目或控制权变化会使批准失效。截止{" "}
+        只对这一页这一次有效，五分钟内有效，截止{" "}
         <time dateTime={grant.expiresAt}>
           {grant.expiresAt.replace("T", " ").slice(0, 19)} UTC
         </time>
         。
       </p>
       <p className="text-xs leading-5 text-muted-foreground">
-        批准后秘密进入 Agent
-        工作站，站点和同一工作站代码可接触它们；输入框遮罩只减少意外显示。工具只输入，不点击提交或授权付款；站点脚本仍可能产生联动请求。
+        助手只会填写，不会替你点提交或付款。
       </p>
       <div className="flex flex-wrap gap-2">
         <Button

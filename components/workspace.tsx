@@ -5,7 +5,6 @@ import type { WorkstationAccess } from "@/lib/agent/workstation-access"
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { MenuIcon } from "lucide-react"
-import { AppNavLinks } from "@/components/navigation"
 import { DeliveryOptions, defaultDelivery } from "@/components/workspace/delivery-options"
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
@@ -227,19 +226,10 @@ export function Workspace({
 
   const navigation = (
     <>
-      <div className="shrink-0 border-b border-hairline px-5 py-5">
-        <div className="flex items-center gap-2.5">
-          <span
-            aria-hidden="true"
-            className="size-2.5 rounded-full bg-primary shadow-2xs"
-          />
-          <span className="text-lg font-semibold tracking-tight">OwnDesk</span>
-        </div>
-      </div>
       <div className="mx-3 mt-3 shrink-0 rounded-xl border border-border/80 bg-surface p-3 shadow-2xs">
-        <p className="text-xs font-medium text-muted-foreground">当前 Agent</p>
+        <p className="text-xs font-medium text-muted-foreground">交给哪个助手</p>
         <select
-          aria-label="选择 Agent"
+          aria-label="选择助手"
           value={agentId}
           onChange={(e) => {
             setAgentId(e.target.value)
@@ -264,7 +254,7 @@ export function Workspace({
           disabled={busy}
           onClick={() => selectTask("")}
         >
-          新对话
+          新任务
         </Button>
       </div>
       <div
@@ -272,9 +262,9 @@ export function Workspace({
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
       >
         <div className="mt-4 px-5 pb-1.5 text-[11px] font-medium tracking-wider text-muted-foreground">
-          最近对话
+          最近任务
         </div>
-        <nav aria-label="最近对话" className="px-3 pb-3">
+        <nav aria-label="最近任务对话" className="px-3 pb-3">
           {threads.map((thread) => {
             const isSelected =
               conversationId === thread.id || selected === thread.latestTaskId
@@ -320,16 +310,16 @@ export function Workspace({
           })}
           {threads.length === 0 && (
             <p className="px-2.5 py-1 text-xs leading-6 text-muted-foreground">
-              选择 Agent 并开始第一段对话。
+              还没有任务。在右边写下要做的事就能开始。
             </p>
           )}
         </nav>
         {(tasks.some((task) => !task.threadId) || tasks.length === 0) && (
           <div className="px-5 pb-1.5 text-[11px] font-medium tracking-wider text-muted-foreground">
-            独立任务
+            单次任务
           </div>
         )}
-        <nav aria-label="最近任务" className="px-3 pb-4">
+        <nav aria-label="单次任务" className="px-3 pb-4">
           {tasks
             .filter((task) => !task.threadId)
             .map((task) => {
@@ -360,75 +350,48 @@ export function Workspace({
                 </button>
               )
             })}
-          {tasks.length === 0 && (
-            <p className="px-2.5 py-1 text-xs leading-6 text-muted-foreground">
-              还没有任务。选择 Agent 后即可交办。
-            </p>
-          )}
         </nav>
-      </div>
-      <div className="max-h-[45%] shrink-0 overflow-y-auto border-t border-hairline px-3 py-2">
-        <AppNavLinks onNavigate={() => setNavigationOpen(false)} />
-        <div className="pt-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="w-full justify-start px-3 text-muted-foreground hover:text-foreground"
-            onClick={async () => {
-              try {
-                const response = await fetch("/api/auth/sign-out", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: "{}",
-                })
-                if (!response.ok) throw new Error(`退出登录失败 (${response.status})`)
-                window.location.assign("/login")
-              } catch (error) {
-                setError(String(error))
-              }
-            }}
-          >
-            退出登录
-          </Button>
-        </div>
       </div>
     </>
   )
 
   return (
-    <main className="flex h-dvh flex-col overflow-hidden md:flex-row">
+    <main className="flex h-full flex-col overflow-hidden lg:flex-row">
       <aside
-        aria-label="会话导航"
-        className="hidden h-full w-76 shrink-0 flex-col overflow-y-auto border-r border-border bg-muted/55 md:flex"
+        aria-label="任务列表"
+        className="hidden h-full w-72 shrink-0 flex-col overflow-y-auto border-r border-border bg-muted/30 pt-3 lg:flex"
       >
         {navigation}
       </aside>
-      <div className="flex shrink-0 items-center gap-3 border-b border-border bg-muted/55 px-4 py-3 md:hidden">
+      <div className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-2 lg:hidden">
         <Dialog open={navigationOpen} onOpenChange={setNavigationOpen}>
           <DialogTrigger render={<Button variant="ghost" size="sm" />}>
             <MenuIcon className="size-4" />
-            会话
+            任务列表
           </DialogTrigger>
-          <DialogContent className="top-0 left-0 flex h-dvh w-76 max-w-[calc(100%-2rem)] translate-x-0 translate-y-0 flex-col gap-0 overflow-y-auto rounded-none bg-background p-0 sm:max-w-76">
-            <DialogTitle className="sr-only">会话导航</DialogTitle>
+          <DialogContent className="top-0 left-0 flex h-dvh w-72 max-w-[calc(100%-2rem)] translate-x-0 translate-y-0 flex-col gap-0 overflow-y-auto rounded-none bg-background p-0 pt-3 sm:max-w-72">
+            <DialogTitle className="sr-only">任务列表</DialogTitle>
             {navigation}
           </DialogContent>
         </Dialog>
-        <span className="text-sm font-semibold">OwnDesk</span>
       </div>
       <section
-        aria-label="对话工作区"
+        aria-label="任务内容"
         className="mx-auto min-h-0 w-full max-w-3xl min-w-0 flex-1 space-y-7 overflow-y-auto overscroll-contain px-4 py-5 sm:px-8 md:py-7"
       >
         {!conversationId && (
           <header className="space-y-1 border-b border-hairline pb-4">
-            <h1 className="text-2xl font-semibold tracking-tight">任务记录</h1>
-            {!agentId && (
+            <h1 className="text-2xl font-semibold tracking-tight">新任务</h1>
+            {agentId ? (
+              <p className="text-sm text-muted-foreground">
+                写下要在电脑上完成的事。可以随时看屏幕、接管操作，完成后在这里下载文件。
+              </p>
+            ) : (
               <p className="text-sm text-muted-foreground">
                 <Link href="/settings" className="underline underline-offset-4">
-                  配置 Agent
+                  先连接模型并创建助手
                 </Link>
-                后即可开始。
+                ，然后就能交办任务。
               </p>
             )}
           </header>
@@ -450,10 +413,33 @@ export function Workspace({
             }
           />
         )}
+        {error && (
+          <p
+            role="alert"
+            aria-label="任务错误"
+            className="rounded border border-destructive/30 p-3 text-sm text-destructive"
+          >
+            {error}
+          </p>
+        )}
+        {detail?.id === selected && (
+          <TaskDetail
+            detail={detail}
+            events={events}
+            streamState={streamState}
+            inConversation={!!conversationId}
+            controlBusy={controlBusy}
+            idleTakeover={idleTakeover}
+            toggleIdleTakeover={() => setIdleTakeover((value) => !value)}
+            handbackNote={handbackNote}
+            setHandbackNote={setHandbackNote}
+            controlAction={controlAction}
+          />
+        )}
         <Composer
           key={draftKey}
           draftKey={draftKey}
-          label={conversationId ? "继续对话" : "交办任务"}
+          label={conversationId ? "继续这个任务" : "要做什么"}
           busy={!!conversationActive}
           allowSupplement={detail?.canSupplement === true}
           sending={busy || controlBusy || uploading}
@@ -625,17 +611,16 @@ export function Workspace({
           />
           <details className="rounded-xl border border-border/80 bg-surface/80 px-4 py-3 text-sm shadow-2xs open:space-y-3">
             <summary className="cursor-pointer font-medium">
-              本轮允许交接的 Agent（默认关闭）
+              可以请哪些助手帮忙（可选）
             </summary>
             <p className="text-xs text-muted-foreground">
-              只允许勾选的 Agent
-              接手本轮剩余任务；交接说明、选定文件及相关问答可能发送到接手者的模型服务。
+              勾选后，主助手可以把剩下的工作交给它们。
             </p>
             {agents.map((agent) => (
               <label key={agent.id} className="flex items-center gap-2">
                 <input
                   type="checkbox"
-                  aria-label={`允许交接给 ${agent.name}`}
+                  aria-label={`可以交给 ${agent.name}`}
                   checked={delegateAgentIds.includes(agent.id)}
                   onChange={(event) =>
                     setDelegateAgentIds((previous) =>
@@ -658,29 +643,6 @@ export function Workspace({
             setDelivery={setDelivery}
           />
         </Composer>
-        {error && (
-          <p
-            role="alert"
-            aria-label="任务错误"
-            className="rounded border border-destructive/30 p-3 text-sm text-destructive"
-          >
-            {error}
-          </p>
-        )}
-        {detail?.id === selected && (
-          <TaskDetail
-            detail={detail}
-            events={events}
-            streamState={streamState}
-            inConversation={!!conversationId}
-            controlBusy={controlBusy}
-            idleTakeover={idleTakeover}
-            toggleIdleTakeover={() => setIdleTakeover((value) => !value)}
-            handbackNote={handbackNote}
-            setHandbackNote={setHandbackNote}
-            controlAction={controlAction}
-          />
-        )}
       </section>
     </main>
   )

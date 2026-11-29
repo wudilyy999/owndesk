@@ -56,13 +56,10 @@ export function MemoryPanel({ agentId }: { agentId: string }) {
     }
   }
   return (
-    <section
-      className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-2xs sm:p-6"
-      aria-labelledby="memory-heading"
-    >
+    <section className="card space-y-4" aria-labelledby="memory-heading">
       <div className="flex items-center justify-between gap-3">
         <h2 id="memory-heading" className="text-lg font-medium">
-          长期记忆
+          这个助手的工作规则
         </h2>
         <Button
           type="button"
@@ -75,12 +72,11 @@ export function MemoryPanel({ agentId }: { agentId: string }) {
             setRefresh((previous) => previous + 1)
           }}
         >
-          刷新记忆
+          刷新
         </Button>
       </div>
       <p className="text-xs leading-5 text-muted-foreground">
-        此 Agent 的偏好和长期规则。新任务最多读取最近 30 条、共 12,000
-        字符，并随任务发送给所选模型服务。请勿保存密码、密钥和验证码。删除影响未来任务，已受理任务保留审计快照。
+        这个助手做任务时会遵守的习惯，例如报告格式或常用来源。密码请存到“账号与付款”。
       </p>
       {error && (
         <p role="alert" className="text-sm text-destructive">
@@ -95,7 +91,7 @@ export function MemoryPanel({ agentId }: { agentId: string }) {
         }}
       >
         <input
-          aria-label="新增记忆"
+          aria-label="新增规则"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           placeholder="例如：周报默认使用三条中文要点"
@@ -106,7 +102,7 @@ export function MemoryPanel({ agentId }: { agentId: string }) {
           type="submit"
           variant="outline"
           disabled={!draft.trim() || saving || notes === null}
-          aria-label="保存记忆"
+          aria-label="保存规则"
         >
           <PlusIcon />
           保存
@@ -116,7 +112,7 @@ export function MemoryPanel({ agentId }: { agentId: string }) {
         <p className="text-xs text-muted-foreground">正在读取记忆…</p>
       ) : !notes.length ? (
         <p className="text-xs text-muted-foreground">
-          还没有记忆。可以在此添加，也可以让 Agent 记住你的偏好。
+          还没有规则。可以在这里添加，也可以在对话里让助手记住。
         </p>
       ) : (
         <ul className="divide-y">
@@ -124,8 +120,7 @@ export function MemoryPanel({ agentId }: { agentId: string }) {
             <li key={note.id} className="flex gap-3 py-3">
               <div className="min-w-0 flex-1">
                 <p className="text-sm break-words whitespace-pre-wrap">{note.content}</p>
-                <p className="mt-1 text-[10px] break-all text-muted-foreground">
-                  {note.id} ·{" "}
+                <p className="mt-1 text-[10px] text-muted-foreground">
                   {formatDistanceToNowStrict(new Date(note.createdAt), {
                     addSuffix: true,
                   })}

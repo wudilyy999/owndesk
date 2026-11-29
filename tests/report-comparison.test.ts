@@ -97,8 +97,7 @@ test("Program comparison UI distinguishes suppression and shows immutable artifa
   const html = renderToStaticMarkup(
     createElement(ReportComparison, { result: comparison })
   )
-  assert.match(html, /程序比较结果/)
-  assert.match(html, /保持安静/)
+  assert.match(html, /和上周比较/)
+  assert.match(html, /没有打扰你/)
   assert.match(html, /\/api\/artifacts\/baseline/)
-  assert.match(html, /未证明下载源数据真实/)
 })

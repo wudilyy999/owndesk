@@ -502,7 +502,7 @@ try {
         fullPage: true,
       })
       await page.goto(`${process.env.APP_URL}/workflows?source=${source.id}`)
-      await page.getByRole("button", { name: "生成流程候选" }).waitFor()
+      await page.getByRole("button", { name: "生成流程" }).waitFor()
       await page.getByRole("textbox", { name: "父目录名参数名" }).fill("projectFolder")
       await page.getByLabel("流程名称", { exact: true }).fill("自定义流程名称")
       await page.screenshot({
@@ -532,7 +532,7 @@ try {
           body: JSON.stringify({ taskId, reused: true }),
         })
       })
-      await page.getByRole("button", { name: "生成流程候选" }).click()
+      await page.getByRole("button", { name: "生成流程" }).click()
       await page.getByRole("alert").waitFor()
       await page.reload()
       await page.getByRole("textbox", { name: "父目录名参数名" }).waitFor()
@@ -544,7 +544,7 @@ try {
         await page.getByLabel("流程名称", { exact: true }).inputValue(),
         "自定义流程名称"
       )
-      await page.getByRole("button", { name: "生成流程候选" }).click()
+      await page.getByRole("button", { name: "生成流程" }).click()
       await page.waitForURL(`**/?task=${taskId}`)
       assert.equal(formRequests.length, 2)
       assert.equal(formRequests[0].clientRequestId, formRequests[1].clientRequestId)

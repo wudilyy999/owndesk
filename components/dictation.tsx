@@ -102,11 +102,12 @@ export function Dictation({
     <div>
       <Button
         type="button"
-        variant="secondary"
+        variant="ghost"
+        size="sm"
         disabled={disabled}
         onClick={toggle}
         aria-pressed={state === "recording"}
-        title="使用浏览器的语音服务转为草稿，确认后再发送"
+        title="说话转成文字，确认后再发送"
       >
         {state === "recording" ? "结束听写" : "听写"}
       </Button>

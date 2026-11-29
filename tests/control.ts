@@ -767,7 +767,7 @@ print(json.dumps({'keys':list(keys),'mask':mask.value}))`,
         await page.getByLabel("邮箱").fill(process.env.OWNER_EMAIL!)
         await page.getByLabel("密码").fill(process.env.OWNER_PASSWORD!)
         await page.getByRole("button", { name: "登录", exact: true }).click()
-        await page.getByText(`任务 ID：${current.taskId}`, { exact: true }).waitFor()
+        await page.locator(`[data-task-id="${current.taskId}"]`).waitFor()
         const snapshot = await context.request.get(
           `${process.env.APP_URL}/api/tasks/${current.taskId}`
         )

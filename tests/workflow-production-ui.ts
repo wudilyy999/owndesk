@@ -285,7 +285,7 @@ try {
   assert.equal(done.result.directoryTree.grade, "program_checked")
   await page.goto(`${origin}/workflows`)
   const form = page.getByRole("region", { name: "导出流程包", exact: true })
-  await form.getByRole("button", { name: "准备脱敏流程包", exact: true }).click()
+  await form.getByRole("button", { name: "导出分享文件", exact: true }).click()
   const download = form.getByRole("button", { name: "下载已审阅的流程包", exact: true })
   await download.waitFor()
   assert(await download.isDisabled())

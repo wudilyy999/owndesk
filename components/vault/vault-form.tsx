@@ -263,7 +263,7 @@ export function VaultForm({
         )}
         <span className="ml-auto flex items-center gap-1 font-mono text-[10px] text-faint">
           <LockIcon className="size-3" />
-          标签和提示可供 Agent 查看
+          助手能看到名称和提示，看不到密码
         </span>
       </div>
     </form>

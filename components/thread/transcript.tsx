@@ -231,14 +231,13 @@ export function Transcript({
                     onClick={() => onSelectTask(turn.id)}
                     aria-current={selectedTaskId === turn.id ? "step" : undefined}
                   >
-                    第 {turn.threadTurn} 轮 · {statuses[turn.status] ?? turn.status} ·
-                    查看执行
+                    {statuses[turn.status] ?? turn.status} · 查看过程
                   </button>
                 </div>
                 {turn.tools.length > 0 && (
                   <details className="rounded-xl border border-border/70 bg-muted/45 px-3.5 py-2 text-xs text-muted-foreground">
                     <summary className="cursor-pointer font-medium">
-                      工作站动作（{turn.tools.length}）
+                      电脑上的操作（{turn.tools.length}）
                     </summary>
                     <ol className="mt-2 space-y-1.5 border-l border-border pl-3">
                       {turn.tools.map((tool, index) => (
@@ -264,13 +263,17 @@ export function Transcript({
                 ))}
                 {turn.reply ? (
                   <Markdown>{turn.reply}</Markdown>
+                ) : typeof turn.result?.summary === "string" ? (
+                  <Markdown>{turn.result.summary}</Markdown>
                 ) : (
                   <p className="text-sm text-muted-foreground">
                     {turn.status === "cancelled"
-                      ? "本轮已停止，已产生的外部效果和文件仍需核对。"
+                      ? "这一轮已停止。"
                       : turn.status === "failed"
-                        ? `本轮失败：${turn.error}`
-                        : "Agent 正在处理这轮任务，进度和需要你的操作见执行详情。"}
+                        ? `没做成：${turn.error}`
+                        : turn.status === "completed"
+                          ? "做完了，结果见下方。"
+                          : "正在做，进度和需要你处理的事见下方。"}
                   </p>
                 )}
                 {turn.artifacts.length > 0 && (
@@ -289,8 +292,8 @@ export function Transcript({
                         </a>
                         <span className="ml-2 text-muted-foreground">
                           {file.verification.grade === "program_checked"
-                            ? "结构/日期检查通过，来源仍需核实"
-                            : "文件已提取，内容未独立核实"}
+                            ? "格式已检查"
+                            : ""}
                         </span>
                       </li>
                     ))}
@@ -319,9 +322,6 @@ export function Transcript({
           查看最新一轮执行
         </button>
       )}
-      <p className="border-t border-hairline pt-3 text-xs leading-5 text-muted-foreground">
-        每轮保留独立任务和成果。追问会读取近期对话快照；过长的历史会明确标注省略，旧审批与桌面引用不会复用。
-      </p>
     </section>
   )
 }

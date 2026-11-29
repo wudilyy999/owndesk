@@ -67,14 +67,11 @@ export function TelegramPanel({
     }
   }
   return (
-    <section
-      aria-label="Telegram 远程入口"
-      className="space-y-5 rounded-2xl border border-border bg-surface p-5 shadow-2xs sm:p-6"
-    >
+    <section aria-label="Telegram 远程入口" className="card space-y-5">
       <div>
-        <h2 className="text-lg font-medium">Telegram 远程入口</h2>
+        <h2 className="text-lg font-medium">Telegram</h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          在手机交办任务、接收结果和回答问题。桌面接管、文件下载与追加预算打开同一个网页完成。
+          在手机上和助手聊天、交办任务、收到结果。
         </p>
       </div>
       {error && (
@@ -119,9 +116,6 @@ export function TelegramPanel({
             </Button>
           )}
         </div>
-        <p className="text-xs leading-5 text-muted-foreground">
-          如果环境变量也设置了 Token，移除本地 Token 后仍会使用该配置。
-        </p>
       </form>
       {panel && (
         <fieldset disabled={busy} className="space-y-4">
@@ -129,7 +123,7 @@ export function TelegramPanel({
             {panel.bot
               ? `机器人：@${panel.bot.username ?? panel.bot.id}`
               : panel.configured
-                ? "等待 worker 验证机器人"
+                ? "正在连接机器人…"
                 : "尚未配置机器人"}{" "}
             · {panel.paired ? `已配对 ${panel.paired.name}` : "尚未配对"}
           </p>
@@ -144,7 +138,7 @@ export function TelegramPanel({
           )}
           {panel.lastPollAt && (
             <p className="text-xs text-muted-foreground">
-              上次轮询：{new Date(panel.lastPollAt).toLocaleString()}
+              上次收到消息检查：{new Date(panel.lastPollAt).toLocaleString()}
             </p>
           )}
           {panel.configured && !panel.paired && (
@@ -181,9 +175,9 @@ export function TelegramPanel({
             </Button>
           )}
           <label className="block space-y-2 text-sm">
-            手机默认 Agent
+            在手机上对话的助手
             <select
-              aria-label="Telegram 默认 Agent"
+              aria-label="Telegram 对话助手"
               value={panel.agentId ?? ""}
               onChange={(event) =>
                 void change({ action: "agent", agentId: event.target.value })
@@ -191,7 +185,7 @@ export function TelegramPanel({
               className="block w-full rounded border border-input bg-background px-3 py-2"
             >
               <option value="" disabled>
-                选择 Agent
+                选择助手
               </option>
               {agents.map((agent) => (
                 <option key={agent.id} value={agent.id}>
@@ -214,12 +208,9 @@ export function TelegramPanel({
                 })
             }}
           >
-            <h3 className="text-sm font-medium">手机任务允许交接的 Agent（默认关闭）</h3>
+            <h3 className="text-sm font-medium">手机上的任务可以交给哪些助手</h3>
             <p className="text-xs leading-5 text-muted-foreground">
-              每条已接收任务固定当时的名单，交接说明、文件及相关问答会发送到接手者的模型服务。
-              修改只影响以后的消息；切换默认 Agent（含 /use）、重配对或更换 Token
-              会清空名单。 /new 保留同一 Agent 的设置。停止已受理任务请使用 /stop
-              或打开原任务取消。
+              在 Telegram 里发 /stop 可以停止正在做的任务。
             </p>
             <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
               {[
@@ -232,7 +223,7 @@ export function TelegramPanel({
                           agent.id === id && agent.model !== "fixture/durable-report"
                       )
                   )
-                  .map((id) => ({ id, name: `不可用 Agent：${id}（取消勾选后保存）` })),
+                  .map((id) => ({ id, name: "已删除的助手（取消勾选后保存）" })),
               ].map((agent) => (
                 <label key={agent.id} className="flex items-center gap-2 break-all">
                   <input

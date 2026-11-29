@@ -170,11 +170,11 @@ export function Channels() {
   return (
     <section className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-6">
       <p className="text-xs text-faint">
-        在这些软件里，她是同一个人：同样的记忆、同样的聊天记录。凭据只存在这台机器上（加密），页面不会再显示。
+        在这些软件里聊天的是同一个助手，记忆和聊天记录都相通。
       </p>
       <Card title="Telegram" base={telegram}>
         {!telegram.paired ? (
-          <p className="text-xs">先在“模型与 Agent 设置”里配置并配对 Telegram 机器人。</p>
+          <p className="text-xs">先在上面配置并配对 Telegram 机器人。</p>
         ) : telegram.linked ? (
           <Button
             size="sm"

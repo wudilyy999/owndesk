@@ -78,7 +78,7 @@ export function AgentZeroPlugins() {
       setInstalled(body)
       setNotice(
         method === "POST"
-          ? "插件源码已安装。查看可用工具后启用；安装过程未执行第三方代码。"
+          ? "插件已下载。查看可用工具后再启用。"
           : "配置已保存。新任务使用新配置，已受理任务保留原版本与配置。"
       )
     } catch (cause) {
@@ -99,7 +99,7 @@ export function AgentZeroPlugins() {
     <section
       id="community-plugins"
       aria-labelledby="community-plugins-heading"
-      className="space-y-5 rounded-2xl border border-border bg-surface p-5 shadow-2xs sm:p-6"
+      className="card space-y-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="community-plugins-heading" className="text-lg font-medium">
@@ -120,8 +120,7 @@ export function AgentZeroPlugins() {
         </Button>
       </div>
       <p className="text-sm leading-6 text-muted-foreground">
-        安装社区原版 Python 工具，在你的独立 Linux
-        桌面里执行。每个插件分别列出可用工具和当前未接入的扩展。
+        从社区安装插件，给助手增加新工具。装好后先看看它能做什么，再决定是否启用。
       </p>
       {error && (
         <p role="alert" className="text-sm break-words text-destructive">
@@ -259,7 +258,7 @@ export function AgentZeroPlugins() {
         {installed.map((item) => (
           <article
             key={`${item.id}:${item.commit}`}
-            className="space-y-3 rounded-xl border border-border p-4"
+            className="space-y-3 rounded-xl border border-border bg-background/60 p-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
@@ -329,8 +328,7 @@ export function AgentZeroPlugins() {
                   }
                 />
                 <p className="text-xs leading-5 text-muted-foreground">
-                  填写普通 JSON
-                  参数。此配置会进入任务快照，密钥与密码请继续使用保险箱；当前插件桥未接入保险箱取密。
+                  填写普通 JSON 参数。密码不要填在这里。
                 </p>
                 <Button type="submit" size="sm" variant="outline" disabled={!!busy}>
                   保存工具配置

@@ -1422,17 +1422,10 @@ async function until<T>(
 async function navLink(page: import("playwright").Page, name: string) {
   // Phone widths keep the workspace navigation inside the "会话" drawer
   const link = page.getByRole("link", { name, exact: true })
-  const drawer = page.getByRole("button", { name: "会话", exact: true })
+  const drawer = page.getByRole("button", { name: "菜单", exact: true })
   const deadline = Date.now() + 30000
   while (Date.now() < deadline) {
     if (await link.isVisible()) return link
-    const menu = page.getByRole("button", { name: "页面导航" })
-    if (await menu.isVisible()) {
-      const item = page.getByRole("menuitem", { name, exact: true })
-      if (!(await item.isVisible())) await menu.click()
-      await item.waitFor()
-      return item
-    }
     if (await drawer.isVisible()) {
       await drawer.click()
       await link.waitFor()
@@ -1776,10 +1769,10 @@ try {
         await page.getByLabel("邮箱").fill(process.env.OWNER_EMAIL!)
         await page.getByLabel("密码").fill(process.env.OWNER_PASSWORD!)
         await page.getByRole("button", { name: "登录", exact: true }).click()
-        await (await navLink(page, "定时例程")).click()
-        await page.getByRole("heading", { name: "定时例程", exact: true }).waitFor()
+        await (await navLink(page, "定时任务")).click()
+        await page.getByRole("heading", { name: "定时任务", exact: true }).waitFor()
         const roster = page.getByRole("group", {
-          name: "本计划允许交接的 Agent（默认关闭）",
+          name: "可以请哪些助手帮忙（可选）",
           exact: true,
         })
         assert.equal(await roster.locator("input:checked").count(), 0)
@@ -1805,7 +1798,7 @@ try {
           400
         )
         await page.getByLabel("名称", { exact: true }).fill(plan.name)
-        await page.getByLabel("执行 Agent", { exact: true }).selectOption(source.id)
+        await page.getByLabel("执行助手", { exact: true }).selectOption(source.id)
         await page.getByLabel("每次要做的工作", { exact: true }).fill(plan.prompt)
         await page.getByLabel("IANA 时区", { exact: true }).fill(plan.timeZone)
         await page.getByLabel("启用计划", { exact: true }).uncheck()
@@ -2416,14 +2409,14 @@ try {
         await page.getByLabel("邮箱").fill(process.env.OWNER_EMAIL!)
         await page.getByLabel("密码").fill(process.env.OWNER_PASSWORD!)
         await page.getByRole("button", { name: "登录", exact: true }).click()
-        await (await navLink(page, "模型与 Agent 设置")).waitFor()
+        await (await navLink(page, "设置")).waitFor()
         await page.goto(`${process.env.APP_URL}/?task=${normal.taskId}`)
         await page
           .getByLabel("Agent 交接记录")
           .getByText("交接说明：", { exact: false })
           .waitFor()
         assert.equal(
-          await page.locator('select[aria-label="选择 Agent"]').first().inputValue(),
+          await page.locator('select[aria-label="选择助手"]').first().inputValue(),
           normal.agentId
         )
         assert.equal(
@@ -2434,19 +2427,17 @@ try {
           .getByLabel("对话记录")
           .getByRole("heading", { name: /CASE=handoff_normal/ })
           .waitFor()
-        await page.getByText("本轮允许交接的 Agent（默认关闭）", { exact: true }).click()
+        await page.getByText("可以请哪些助手帮忙（可选）", { exact: true }).click()
         assert.equal(
           await page
-            .getByLabel("允许交接给 Edited after acceptance", { exact: true })
+            .getByLabel("可以交给 Edited after acceptance", { exact: true })
             .isChecked(),
           false
         )
-        await page
-          .getByLabel("允许交接给 Edited after acceptance", { exact: true })
-          .check()
+        await page.getByLabel("可以交给 Edited after acceptance", { exact: true }).check()
         assert.equal(
           await page
-            .getByLabel("允许交接给 Edited after acceptance", { exact: true })
+            .getByLabel("可以交给 Edited after acceptance", { exact: true })
             .isChecked(),
           true
         )
@@ -2463,18 +2454,18 @@ try {
         const followKey = randomUUID(),
           scenario: Scenario = { kind: "handoff_followup", calls: [] }
         scenarios.set(followKey, scenario)
-        await page.getByRole("button", { name: "发送追问", exact: true }).waitFor()
+        await page.getByRole("button", { name: "发送", exact: true }).waitFor()
         const accepted = page.waitForResponse(
           (r) =>
             r.url() === `${process.env.APP_URL}/api/tasks` &&
             r.request().method() === "POST"
         )
         await page
-          .getByLabel("继续对话", { exact: true })
+          .getByLabel("继续这个任务", { exact: true })
           .fill(
             `CASE=handoff_followup RUN=${followKey}; summarize the previous delegated result`
           )
-        await page.getByRole("button", { name: "发送追问", exact: true }).click()
+        await page.getByRole("button", { name: "发送", exact: true }).click()
         const received = await accepted
         assert.equal(received.status(), 202)
         const submitted = received.request().postDataJSON()
@@ -2484,7 +2475,7 @@ try {
         await until(
           async () =>
             !(await page
-              .getByLabel("允许交接给 Edited after acceptance", { exact: true })
+              .getByLabel("可以交给 Edited after acceptance", { exact: true })
               .isChecked()),
           "roster selection cleared after explicit task submission"
         )
@@ -2503,7 +2494,7 @@ try {
         await page.goto(`${process.env.APP_URL}/?task=${normal.taskId}`)
         await page.getByLabel("Agent 交接记录").waitFor()
         assert.equal(
-          await page.locator('select[aria-label="选择 Agent"]').first().inputValue(),
+          await page.locator('select[aria-label="选择助手"]').first().inputValue(),
           normal.agentId
         )
         assert.deepEqual(errors, [])
@@ -3047,7 +3038,7 @@ try {
         await page.getByLabel("邮箱").fill(process.env.OWNER_EMAIL!)
         await page.getByLabel("密码").fill(process.env.OWNER_PASSWORD!)
         await page.getByRole("button", { name: "登录", exact: true }).click()
-        await (await navLink(page, "模型与 Agent 设置")).waitFor()
+        await (await navLink(page, "设置")).waitFor()
         const headers = { Origin: process.env.APP_URL! }
         const { env } = await import("@/lib/env")
         const { ensureWorkstation } = await import("@/lib/workstation")
@@ -3675,8 +3666,8 @@ try {
                 client.release()
               }
               await page
-                .getByLabel("付款页面证据")
-                .getByText("网页回执/订单号：fixture-order-1", { exact: true })
+                .getByLabel("付款结果")
+                .getByText("订单号：fixture-order-1", { exact: true })
                 .waitFor()
               await page.screenshot({
                 path: path.join(directory, "payment-result-desktop.png"),
@@ -5679,7 +5670,7 @@ try {
         await page.getByLabel("邮箱").fill(process.env.OWNER_EMAIL!)
         await page.getByLabel("密码").fill(process.env.OWNER_PASSWORD!)
         await page.getByRole("button", { name: "登录", exact: true }).click()
-        await (await navLink(page, "模型与 Agent 设置")).waitFor()
+        await (await navLink(page, "设置")).waitFor()
         await page.goto(`${process.env.APP_URL}/settings`)
         const panel = page.getByRole("region", { name: "凭据保险箱", exact: true })
         await panel.getByRole("button", { name: "添加网站账号", exact: true }).click()
@@ -6487,12 +6478,10 @@ try {
         await page.getByLabel("邮箱").fill(process.env.OWNER_EMAIL!)
         await page.getByLabel("密码").fill(process.env.OWNER_PASSWORD!)
         await page.getByRole("button", { name: "登录", exact: true }).click()
-        await (await navLink(page, "定时例程")).waitFor()
+        await (await navLink(page, "定时任务")).waitFor()
         await page.goto(`${process.env.APP_URL}/?task=${quiet.taskId}`)
-        const card = page.getByRole("region", { name: "程序比较结果", exact: true })
-        await card
-          .getByText("通知决策：保持安静；本次成果和核对记录已保存。", { exact: true })
-          .waitFor()
+        const card = page.getByRole("region", { name: "和上周比较", exact: true })
+        await card.getByText("变化不大，这次没有打扰你。", { exact: true }).waitFor()
         // Threaded tasks show their summary in the conversation, not the standalone card
         await page
           .getByLabel("对话记录")
@@ -6508,10 +6497,10 @@ try {
           path: path.join(directory, "report-result-mobile.png"),
           fullPage: true,
         })
-        await (await navLink(page, "定时例程")).click()
+        await (await navLink(page, "定时任务")).click()
         await page.locator("summary").filter({ hasText: "成果检查与单次预算" }).click()
         await page.getByLabel("名称", { exact: true }).fill("网页条件通知 fixture")
-        await page.getByLabel("执行 Agent", { exact: true }).selectOption(agent.id)
+        await page.getByLabel("执行助手", { exact: true }).selectOption(agent.id)
         await page
           .getByLabel("每次要做的工作", { exact: true })
           .fill("下载两期 CSV 并比较。")
@@ -6997,8 +6986,8 @@ try {
         await page.getByLabel("邮箱").fill(process.env.OWNER_EMAIL!)
         await page.getByLabel("密码").fill(process.env.OWNER_PASSWORD!)
         await page.getByRole("button", { name: "登录", exact: true }).click()
-        await (await navLink(page, "定时例程")).click()
-        await page.getByRole("heading", { name: "定时例程", exact: true }).waitFor()
+        await (await navLink(page, "定时任务")).click()
+        await page.getByRole("heading", { name: "定时任务", exact: true }).waitFor()
         assert.equal(
           (
             await context.request.post(`${process.env.APP_URL}/api/routines`, {
@@ -7021,7 +7010,7 @@ try {
           400
         )
         await page.getByLabel("名称", { exact: true }).fill("网页例程 fixture")
-        await page.getByLabel("执行 Agent", { exact: true }).selectOption(agent.id)
+        await page.getByLabel("执行助手", { exact: true }).selectOption(agent.id)
         await page
           .getByLabel("每次要做的工作", { exact: true })
           .fill(`CASE=routine RUN=${marker} UI routine.`)
@@ -7573,7 +7562,8 @@ try {
           403
         )
         const ui = scenarioFor("objective_quick")
-        await page.getByLabel("执行的 Agent").selectOption(objectiveAgent.id)
+        await page.getByRole("button", { name: "新建目标", exact: true }).click()
+        await page.getByLabel("执行助手").selectOption(objectiveAgent.id)
         await page.getByLabel("目标名字").fill("页面目标")
         await page.getByLabel("目标内容").fill(`${ui.text}Created from the page.`)
         await page.getByLabel("新目标轮数上限").fill("4")
@@ -8936,6 +8926,7 @@ try {
         await page.getByRole("button", { name: "登录", exact: true }).click()
         await page.waitForURL((url) => url.pathname !== "/login")
         await page.goto(`${process.env.APP_URL}/?task=${task.taskId}`)
+        await page.getByText("查看电脑屏幕", { exact: true }).click()
         await page.getByRole("button", { name: "接管桌面", exact: true }).click()
         const canvas = page.locator("canvas").filter({ visible: true })
         await canvas.waitFor({ state: "visible" })
@@ -9701,8 +9692,8 @@ try {
         await page.getByLabel("邮箱").fill(process.env.OWNER_EMAIL!)
         await page.getByLabel("密码").fill(process.env.OWNER_PASSWORD!)
         await page.getByRole("button", { name: "登录", exact: true }).click()
-        await page.getByRole("link", { name: "模型与 Agent 设置", exact: true }).click()
-        await page.getByRole("heading", { name: "模型与 Agent", exact: true }).waitFor()
+        await page.getByRole("link", { name: "设置", exact: true }).click()
+        await page.getByRole("heading", { name: "设置", exact: true }).waitFor()
         await page.getByLabel("模型服务商").selectOption("custom")
         await page.getByLabel(/API Key/).fill(testKey)
         await page
@@ -9728,7 +9719,8 @@ try {
         await page
           .getByRole("button", { name: "保存默认配置", exact: true })
           .waitFor({ state: "visible" })
-        await page.getByLabel("Agent 名称", { exact: true }).fill("UI Agent")
+        await page.getByRole("button", { name: "助手", exact: true }).click()
+        await page.getByLabel("助手名称", { exact: true }).fill("UI Agent")
         await page.getByLabel("Agent 职责", { exact: true }).fill("Report preparation")
         await page
           .getByLabel("Agent 长期指令", { exact: true })
@@ -9745,16 +9737,16 @@ try {
         agents.push(agent.id)
         await page.getByRole("status").filter({ hasText: "Agent 已保存" }).waitFor()
         await page
-          .getByLabel("新增记忆", { exact: true })
+          .getByLabel("新增规则", { exact: true })
           .fill("UI memory fixture: weekly reports use three Chinese bullet points.")
-        await page.getByRole("button", { name: "保存记忆", exact: true }).click()
+        await page.getByRole("button", { name: "保存规则", exact: true }).click()
         await page
           .getByText(
             "UI memory fixture: weekly reports use three Chinese bullet points.",
             { exact: true }
           )
           .waitFor()
-        await page.getByRole("button", { name: "刷新记忆", exact: true }).click()
+        await page.getByRole("button", { name: "刷新", exact: true }).click()
         await page
           .getByText(
             "UI memory fixture: weekly reports use three Chinese bullet points.",
@@ -9771,16 +9763,15 @@ try {
           path: path.join(directory, "settings.png"),
           fullPage: true,
         })
-        await page.getByRole("link", { name: "返回对话", exact: true }).click()
-        await page.getByRole("link", { name: "任务记录", exact: true }).click()
-        await page.getByLabel("选择 Agent").selectOption(agent.id)
+        await page.getByRole("link", { name: "任务", exact: true }).click()
+        await page.getByLabel("选择助手").selectOption(agent.id)
         const run = randomUUID(),
           scenario: Scenario = { kind: "report", calls: [] }
         scenarios.set(run, scenario)
         await page
-          .getByLabel("交办任务", { exact: true })
+          .getByLabel("要做什么", { exact: true })
           .fill(`CASE=report RUN=${run}; Prepare the weekly CSV report.`)
-        await page.getByText("交付检查与执行额度（可选）", { exact: true }).click()
+        await page.getByText("结果检查和步数（可选）", { exact: true }).click()
         await page.getByLabel("CSV 文件路径", { exact: true }).fill("report.csv")
         await page.getByLabel("CSV 必需字段", { exact: true }).fill("date,amount")
         await page.getByLabel("CSV 最少数据行", { exact: true }).fill("2")
@@ -9793,11 +9784,11 @@ try {
             new URL(response.url()).pathname === "/api/tasks" &&
             response.request().method() === "POST"
         )
-        await page.getByRole("button", { name: "交给 Agent", exact: true }).click()
+        await page.getByRole("button", { name: "开始任务", exact: true }).click()
         const accepted = await acceptedResponse
         assert.equal(accepted.status(), 202, await accepted.text())
         const { taskId } = await accepted.json()
-        await page.getByText(`任务 ID：${taskId}`, { exact: true }).waitFor()
+        await page.locator(`[data-task-id="${taskId}"]`).waitFor()
         await page
           .getByRole("heading", { name: "请检查交付结果", exact: true })
           .waitFor({ timeout: 60000 })
@@ -9836,13 +9827,13 @@ try {
           chatScenario: Scenario = { kind: "chat_edit", calls: [] }
         scenarios.set(chatRun, chatScenario)
         const followupText = `CASE=chat_edit RUN=${chatRun}; 把刚才报表的金额翻倍。`
-        await page.getByLabel("继续对话", { exact: true }).fill(followupText)
-        await page.getByLabel("继续对话", { exact: true }).press("Shift+Enter")
+        await page.getByLabel("继续这个任务", { exact: true }).fill(followupText)
+        await page.getByLabel("继续这个任务", { exact: true }).press("Shift+Enter")
         assert.equal(
-          await page.getByLabel("继续对话", { exact: true }).inputValue(),
+          await page.getByLabel("继续这个任务", { exact: true }).inputValue(),
           followupText + "\n"
         )
-        await page.getByLabel("继续对话", { exact: true }).fill(followupText)
+        await page.getByLabel("继续这个任务", { exact: true }).fill(followupText)
         let acceptedButLost: { taskId: string; threadId: string } | undefined
         let interceptError: string | undefined,
           interceptFinished = false
@@ -9863,24 +9854,24 @@ try {
             interceptFinished = true
           }
         })
-        await page.getByRole("button", { name: "发送追问", exact: true }).click()
+        await page.getByRole("button", { name: "发送", exact: true }).click()
         await until(async () => {
           if (interceptError) throw new Error(interceptError)
           return interceptFinished
         }, "accepted HTTP response intentionally lost")
         await page.getByRole("alert", { name: "任务错误", exact: true }).waitFor()
         assert.equal(
-          await page.getByLabel("继续对话", { exact: true }).inputValue(),
+          await page.getByLabel("继续这个任务", { exact: true }).inputValue(),
           followupText
         )
         assert(acceptedButLost)
         await completed(acceptedButLost.taskId)
         await page.unroute("**/api/tasks")
         await page.reload()
-        await page.getByLabel("继续对话", { exact: true }).waitFor()
+        await page.getByLabel("继续这个任务", { exact: true }).waitFor()
         await until(
           async () =>
-            (await page.getByLabel("继续对话", { exact: true }).inputValue()) ===
+            (await page.getByLabel("继续这个任务", { exact: true }).inputValue()) ===
             followupText,
           "draft survives reload after a lost acceptance response"
         )
@@ -9889,13 +9880,11 @@ try {
             new URL(response.url()).pathname === "/api/tasks" &&
             response.request().method() === "POST"
         )
-        await page.getByRole("button", { name: "发送追问", exact: true }).click()
+        await page.getByRole("button", { name: "发送", exact: true }).click()
         const repeated = await repeatedResponse
         assert.equal(repeated.status(), 200)
         assert.equal((await repeated.json()).taskId, acceptedButLost.taskId)
-        await page
-          .getByText(`任务 ID：${acceptedButLost.taskId}`, { exact: true })
-          .waitFor()
+        await page.locator(`[data-task-id="${acceptedButLost.taskId}"]`).waitFor()
         await page
           .getByRole("link", { name: "report-doubled.csv", exact: true })
           .waitFor()
@@ -9958,9 +9947,7 @@ try {
           403
         )
         await page.reload()
-        await page
-          .getByText(`任务 ID：${acceptedButLost.taskId}`, { exact: true })
-          .waitFor()
+        await page.locator(`[data-task-id="${acceptedButLost.taskId}"]`).waitFor()
         await page.getByRole("heading", { name: "周报追问与修正", exact: true }).waitFor()
         await page
           .getByLabel("消息列表", { exact: true })
@@ -9988,8 +9975,8 @@ try {
         })
         await page.setViewportSize({ width: 1440, height: 1000 })
         await page.screenshot({ path: path.join(directory, "chat.png"), fullPage: true })
-        await page.getByRole("link", { name: "模型与 Agent 设置", exact: true }).click()
-        await page.getByLabel("编辑 Agent", { exact: true }).selectOption(agent.id)
+        await page.goto(`${process.env.APP_URL}/settings?section=assistant`)
+        await page.getByLabel("编辑助手", { exact: true }).selectOption(agent.id)
         await page
           .getByRole("button", {
             name: "忘记：UI memory fixture: weekly reports use three Chinese bullet points.",

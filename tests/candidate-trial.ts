@@ -214,7 +214,7 @@ try {
   const refusal = page.waitForResponse(
     (r) => r.url().endsWith(act) && r.request().postDataJSON().action === "adopt"
   )
-  await page.getByRole("button", { name: "采用", exact: true }).click()
+  await page.getByRole("button", { name: "上线这个版本", exact: true }).click()
   assert.equal((await refusal).status(), 409)
   await until(gone, "adopt preflight did not close trial")
   assert.equal((await pool.query("SELECT count(*)::int n FROM deployments")).rows[0].n, 0)
@@ -246,10 +246,11 @@ try {
     )
     await route.abort("connectionreset")
   })
-  await page.getByRole("button", { name: "采用", exact: true }).click()
-  await page.getByTestId("improvement-status").filter({ hasText: "已采用" }).waitFor()
+  await page.getByRole("button", { name: "上线这个版本", exact: true }).click()
+  await page.getByTestId("improvement-status").filter({ hasText: "已上线" }).waitFor()
   await until(
-    async () => (await page.getByText("正在核对采用结果，请稍候。").count()) === 0,
+    async () =>
+      (await page.getByText("正在确认新版本是否上线成功，请稍候。").count()) === 0,
     "pending confirmation"
   )
   assert.equal(posts, 1)

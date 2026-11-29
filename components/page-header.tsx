@@ -1,35 +1,54 @@
 import type { ReactNode } from "react"
-import Link from "next/link"
-import { ArrowLeft } from "lucide-react"
-import { AppNavMenu } from "@/components/navigation"
-import { cn } from "@/lib/utils"
 
-export function WorkspaceBackLink({ className }: { className?: string }) {
+export function PageLayout({
+  title,
+  description,
+  actions,
+  children,
+}: {
+  title: string
+  description?: ReactNode
+  actions?: ReactNode
+  children: ReactNode
+}) {
   return (
-    <Link
-      href="/"
-      className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground hover:underline hover:underline-offset-4",
-        className
-      )}
-    >
-      <ArrowLeft className="size-3.5" aria-hidden="true" />
-      返回对话
-    </Link>
-  )
-}
-
-export function PageLayout({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-5 sm:space-y-8 sm:px-8 sm:py-8">
-      <header className="space-y-3 border-b border-hairline pb-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <WorkspaceBackLink />
-          <AppNavMenu />
+    <main className="mx-auto w-full max-w-4xl space-y-6 px-4 py-7 sm:space-y-7 sm:px-10 sm:py-10">
+      <header className="flex flex-wrap items-end justify-between gap-3 pb-1">
+        <div className="min-w-0 space-y-2">
+          <h1 className="text-[28px] leading-tight font-semibold tracking-tight sm:text-[32px]">
+            {title}
+          </h1>
+          {description && (
+            <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
+              {description}
+            </p>
+          )}
         </div>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
+        {actions}
       </header>
       {children}
     </main>
+  )
+}
+
+export function EmptyState({
+  title,
+  children,
+  action,
+}: {
+  title: string
+  children?: ReactNode
+  action?: ReactNode
+}) {
+  return (
+    <div className="space-y-2 rounded-2xl border border-dashed border-border bg-surface/50 px-5 py-10 text-center">
+      <p className="font-medium">{title}</p>
+      {children && (
+        <p className="mx-auto max-w-md text-sm leading-6 text-muted-foreground">
+          {children}
+        </p>
+      )}
+      {action && <div className="pt-2">{action}</div>}
+    </div>
   )
 }

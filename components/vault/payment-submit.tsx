@@ -67,17 +67,17 @@ export function PaymentSubmitApproval({
           </div>
         )}
         <div>
-          <dt className="text-xs text-muted-foreground">独立读取的网页原文</dt>
+          <dt className="text-xs text-muted-foreground">页面上显示的</dt>
           <dd>
             {grant.evidence.merchant.text} / {grant.evidence.amount.text}
           </dd>
         </div>
       </dl>
       <p className="leading-6">
-        这次确认会点击一次提交按钮，可能产生实际扣款。此前的资料选择和填写确认没有授权这一步。页面或按钮变化会停止派发；结果未知时请先核对账单，系统不会自动再点。
+        确认后助手会点一次付款按钮，可能真的扣款。如果没看到结果，请先查账单，助手不会再点第二次。
       </p>
       <p className="text-xs leading-5 text-muted-foreground">
-        页面和读取器同属可修改的工作站，文本一致不保证商户身份或最终收款结果。点击回执只证明派发，付款状态需要后续证据。有效至{" "}
+        有效至{" "}
         <time dateTime={grant.expiresAt}>
           {grant.expiresAt.replace("T", " ").slice(0, 19)} UTC
         </time>
@@ -120,18 +120,18 @@ export function PaymentSubmitApproval({
 export function PaymentResultEvidence({ result }: { result: PaymentResultReceipt }) {
   return (
     <section
-      aria-label="付款页面证据"
+      aria-label="付款结果"
       className="my-5 space-y-2 rounded border p-4 text-sm break-words"
     >
-      <h4 className="font-medium">付款页面证据 · 尚未独立核销</h4>
+      <h4 className="font-medium">付款页面显示的结果</h4>
       <p>
         {result.evidence.merchant.text} / {result.evidence.amount.text}
       </p>
       <p>网页状态：{result.evidence.status.text}</p>
-      <p>网页回执/订单号：{result.evidence.receipt.text}</p>
+      <p>订单号：{result.evidence.receipt.text}</p>
       <p className="text-xs break-all text-muted-foreground">来源站点：{result.origin}</p>
       <p className="text-xs leading-5 text-muted-foreground">
-        程序保存了工作站页面的原文，与模型总结分开展示。页面及读取器可被工作站代码修改；这些文字不证明银行已扣款或商户已核销。
+        以上是付款页面上的文字，最终以银行账单为准。
       </p>
     </section>
   )

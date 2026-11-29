@@ -187,7 +187,7 @@ export function PushSettings({
       </p>
       {status && !status.configured && (
         <p className="text-xs text-destructive">
-          这台服务器还没生成通知密钥。管理员运行 npm run push:keys 后重启即可。
+          通知还没开通，请先按部署说明完成通知设置。
         </p>
       )}
       {hint === "ios" && (

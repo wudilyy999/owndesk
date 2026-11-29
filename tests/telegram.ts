@@ -876,8 +876,9 @@ try {
         await page.getByLabel("密码").fill(process.env.OWNER_PASSWORD!)
         await page.getByRole("button", { name: "登录", exact: true }).click()
         // At 390px the navigation lives in a drawer
-        await page.getByRole("button", { name: "会话", exact: true }).click()
-        await page.getByRole("link", { name: "模型与 Agent 设置", exact: true }).click()
+        await page.getByRole("button", { name: "菜单", exact: true }).click()
+        await page.getByRole("link", { name: "设置", exact: true }).click()
+        await page.getByRole("button", { name: "聊天软件", exact: true }).click()
         await page.getByLabel("Telegram 远程入口", { exact: true }).waitFor()
         await page.getByText("已配对 Fixture Owner", { exact: false }).waitFor()
         const response = await context.request.post(
@@ -918,9 +919,7 @@ try {
           .innerText()
         await processed(message(codeText).update_id)
         await page.getByText("已配对 Fixture Owner", { exact: false }).waitFor()
-        await page
-          .getByLabel("Telegram 默认 Agent", { exact: true })
-          .selectOption(agent.id)
+        await page.getByLabel("Telegram 对话助手", { exact: true }).selectOption(agent.id)
         await until(
           async () => (await state()).agent_id === agent.id,
           "UI changes Telegram target"
@@ -1179,12 +1178,13 @@ try {
         await page.getByLabel("邮箱").fill(process.env.OWNER_EMAIL!)
         await page.getByLabel("密码").fill(process.env.OWNER_PASSWORD!)
         await page.getByRole("button", { name: "登录", exact: true }).click()
-        // The mobile workspace keeps settings inside the conversation drawer.
-        await page.getByRole("button", { name: "会话", exact: true }).click()
+        // At phone width the navigation lives in the menu drawer.
+        await page.getByRole("button", { name: "菜单", exact: true }).click()
         await page
           .getByRole("dialog")
-          .getByRole("link", { name: "模型与 Agent 设置", exact: true })
+          .getByRole("link", { name: "设置", exact: true })
           .click()
+        await page.getByRole("button", { name: "聊天软件", exact: true }).click()
         const form = page.getByRole("form", { name: "Telegram 交接权限", exact: true })
         await form.waitFor()
         assert.equal(await form.locator("input:checked").count(), 0)
@@ -1227,7 +1227,7 @@ try {
           "Owner roster form saved"
         )
         await page
-          .getByLabel("Telegram 默认 Agent", { exact: true })
+          .getByLabel("Telegram 对话助手", { exact: true })
           .selectOption(future.id)
         await until(
           async () => (await state()).agent_id === future.id,
@@ -1240,7 +1240,7 @@ try {
           "Old source binding cannot grant a new source"
         )
         await page
-          .getByLabel("Telegram 默认 Agent", { exact: true })
+          .getByLabel("Telegram 对话助手", { exact: true })
           .selectOption(source.id)
         await until(
           async () => (await state()).agent_id === source.id,

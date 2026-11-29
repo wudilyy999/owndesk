@@ -61,11 +61,11 @@ export function ImprovementProposalCard({
   const budget = meta.proposal.budget
   return (
     <div className="space-y-2" data-testid="improvement-proposal">
-      <p className="text-xs text-faint">改进提议：要在实验室里改我自己吗？</p>
+      <p className="text-xs font-medium text-primary">要我改进自己吗？</p>
       <p className="font-medium">{meta.proposal.title}</p>
       <p>{meta.proposal.request}</p>
       <div className="space-y-1">
-        <p className="text-xs">验收清单（会在候选版本上实际检查）：</p>
+        <p className="text-xs">改好后我会逐条亲手检查：</p>
         {items.map((item, index) =>
           pending ? (
             <div key={index} className="flex gap-1">
@@ -112,13 +112,10 @@ export function ImprovementProposalCard({
           .filter(Boolean)
           .join(" · ") || "没有上限（每月预算照常生效）"}
       </p>
-      <p className="text-xs text-faint">
-        可选择让这次改进在验收通过、实例空闲时自动上线；也可以先看报告再决定。
-      </p>
       {pending ? (
         <div className="flex flex-wrap gap-2">
           <Button size="sm" disabled={busy} onClick={() => act("confirm", true)}>
-            开始改进，通过后自动上线
+            开始，通过后自动上线
           </Button>
           <Button
             size="sm"
@@ -126,7 +123,7 @@ export function ImprovementProposalCard({
             disabled={busy}
             onClick={() => act("confirm")}
           >
-            只改进，我来上线
+            开始，上线前问我
           </Button>
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => act("cancel")}>
             不用了
@@ -154,12 +151,12 @@ export type ReportStage = {
   counts?: { passed: number; total: number }
 }
 export const stageNames: Record<string, string> = {
-  policy: "范围与密钥检查",
-  build: "构建",
-  checks: "自动测试",
-  stack: "候选环境",
-  e2e: "真实实测",
-  acceptance: "验收清单",
+  policy: "改动范围",
+  build: "能正常启动",
+  checks: "原有功能",
+  stack: "试运行",
+  e2e: "实际操作",
+  acceptance: "你的要求",
 }
 
 export function ImprovementReportCard({ message }: { message: CompanionMessage }) {
@@ -172,7 +169,7 @@ export function ImprovementReportCard({ message }: { message: CompanionMessage }
   return (
     <div className="space-y-2" data-testid="improvement-report">
       <p className="text-xs text-faint">
-        改进报告：{meta.passed ? "全部测试通过" : "测试未通过，继续改进"}
+        {meta.passed ? "改好了，检查全部通过" : "还没通过，我继续改"}
       </p>
       <p className="font-medium">{message.content}</p>
       {meta.summary && <p>{meta.summary}</p>}
@@ -191,7 +188,7 @@ export function ImprovementReportCard({ message }: { message: CompanionMessage }
         ))}
       </ul>
       <a href="/improvements" className="text-xs underline underline-offset-4">
-        查看改进报告与上线状态
+        去自我改进页查看并上线
       </a>
     </div>
   )

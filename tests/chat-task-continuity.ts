@@ -379,7 +379,7 @@ try {
           ),
           "Mobile page overflows"
         )
-        await card.getByRole("link", { name: "打开工作现场", exact: true }).click()
+        await card.getByRole("link", { name: "查看任务", exact: true }).click()
         await page.waitForURL(`${process.env.APP_URL}/?task=${taskId}`)
         const composer = page.locator("form").filter({
           has: page.getByRole("button", { name: "补充当前任务", exact: true }),

@@ -185,15 +185,14 @@ export function WorkflowCompilationForm({
         ))}
       </fieldset>
       <section className="space-y-2 border-l-2 pl-4">
-        <h3 className="font-medium">固定结果检查</h3>
+        <h3 className="font-medium">完成后检查</h3>
         <p className="text-sm break-all">检查目录：{tree.root}</p>
         <p className="text-sm">
           应存在：{tree.directories.join("、")}；应消失：{tree.absent.join("、") || "无"}
         </p>
       </section>
       <p className="text-sm text-muted-foreground">
-        模型会收到清洗后的操作轨迹与所选目录名，生成候选会产生 API
-        费用。原始截图、私有输入和旧控制引用不会加入编译请求。候选经过独立执行验证后才能启用。
+        助手会根据这次的操作步骤生成流程，截图和你输入的私人内容不会用到。生成后要先试跑一次才能使用。
       </p>
       {error && (
         <p role="alert" className="text-sm break-words text-destructive">
@@ -201,7 +200,7 @@ export function WorkflowCompilationForm({
         </p>
       )}
       <Button type="submit" disabled={busy || !parameters.some((p) => p.enabled)}>
-        {busy ? "受理中…" : "生成流程候选"}
+        {busy ? "正在生成…" : "生成流程"}
       </Button>
     </form>
   )

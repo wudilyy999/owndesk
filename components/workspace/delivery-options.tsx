@@ -25,9 +25,9 @@ export function DeliveryOptions({
 }) {
   return (
     <details className="rounded-xl border border-border/80 bg-surface/80 px-4 py-3 text-sm shadow-2xs open:space-y-3">
-      <summary className="cursor-pointer font-medium">交付检查与执行额度（可选）</summary>
+      <summary className="cursor-pointer font-medium">结果检查和步数（可选）</summary>
       <label className="mt-3 block space-y-1">
-        模型步骤上限
+        最多操作几步
         <Input
           aria-label="本次模型步骤上限"
           type="number"
@@ -38,7 +38,7 @@ export function DeliveryOptions({
         />
       </label>
       <label className="block space-y-1">
-        CSV 文件路径
+        要交付的 CSV 文件
         <Input
           aria-label="CSV 文件路径"
           value={delivery.path}
@@ -47,7 +47,7 @@ export function DeliveryOptions({
         />
       </label>
       <label className="block space-y-1">
-        必需字段（英文逗号分隔）
+        必须有的列（英文逗号分隔）
         <Input
           aria-label="CSV 必需字段"
           value={delivery.columns}
@@ -56,7 +56,7 @@ export function DeliveryOptions({
         />
       </label>
       <label className="block space-y-1">
-        最少数据行
+        至少几行数据
         <Input
           aria-label="CSV 最少数据行"
           type="number"
@@ -66,7 +66,7 @@ export function DeliveryOptions({
         />
       </label>
       <label className="block space-y-1">
-        日期字段
+        日期列
         <Input
           aria-label="CSV 日期字段"
           value={delivery.dateColumn}
@@ -103,11 +103,8 @@ export function DeliveryOptions({
           checked={delivery.review}
           onChange={(event) => setDelivery({ ...delivery, review: event.target.checked })}
         />
-        交付前由我确认
+        完成前先给我看一眼
       </label>
-      <p className="text-xs leading-5 text-muted-foreground">
-        路径相对于工作站的主目录。CSV 检查覆盖字段、行数和日期范围。
-      </p>
     </details>
   )
 }
