@@ -274,7 +274,7 @@ export function SettingsForm({
             checked={form.lifeEnabled}
             onChange={(event) => set("lifeEnabled", event.target.checked)}
           />
-          允许她每天自己上网、读东西、写日记（会用到模型额度）
+          没有任务时，让她按作息自己上网、读东西、写日记（会产生模型费用）
         </label>
         <label className={field}>
           每天几点开始（最多 4 个，逗号分隔，如 10:30, 20:30）
@@ -287,9 +287,17 @@ export function SettingsForm({
             min={0}
             max={5}
             step={0.05}
-            value={form.lifeDailyBudgetMicros / 1e6}
+            placeholder="留空不限"
+            value={
+              form.lifeDailyBudgetMicros === null ? "" : form.lifeDailyBudgetMicros / 1e6
+            }
             onChange={(event) =>
-              set("lifeDailyBudgetMicros", Math.round(Number(event.target.value) * 1e6))
+              set(
+                "lifeDailyBudgetMicros",
+                event.target.value === ""
+                  ? null
+                  : Math.round(Number(event.target.value) * 1e6)
+              )
             }
           />
         </label>
@@ -299,12 +307,18 @@ export function SettingsForm({
             type="number"
             min={5}
             max={60}
-            value={form.lifeSessionMaxSteps}
-            onChange={(event) => set("lifeSessionMaxSteps", Number(event.target.value))}
+            placeholder="留空不限"
+            value={form.lifeSessionMaxSteps ?? ""}
+            onChange={(event) =>
+              set(
+                "lifeSessionMaxSteps",
+                event.target.value === "" ? null : Number(event.target.value)
+              )
+            }
           />
         </label>
         <p className="text-xs text-faint">
-          模型要先在“用量与预算”里设好价格，否则不会开始。
+          上限留空就不限制。设了每天费用上限时，模型要先在“用量与预算”里有价格才会开始。
         </p>
       </fieldset>
       <fieldset className="space-y-2 rounded-xl border border-border p-3">

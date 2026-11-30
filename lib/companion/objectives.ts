@@ -18,7 +18,7 @@ export type ObjectiveProposal = {
   doneCriteria: string
   completionContract: { requireHumanReview: boolean }
   budget: {
-    roundMaxSteps: number
+    roundMaxSteps?: number
     maxCostMicros?: number
     maxRounds?: number
     deadlineAt?: string

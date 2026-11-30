@@ -15,7 +15,7 @@ type Life = {
   shares: LifeShare[]
   spentTodayMicros: number
   unknownCostRequests: number
-  dailyBudgetMicros: number
+  dailyBudgetMicros: number | null
   rhythm: { state: "online" | "asleep" | "nap" | "away"; label: string | null }
   peek: { live: boolean; caption: string }
 }
@@ -164,8 +164,9 @@ export function Room({ agentId, zone }: { agentId: string; zone: string }) {
           </Button>
         ))}
         <span className="ml-auto text-xs text-faint">
-          今天已用 ${(life.spentTodayMicros / 1e6).toFixed(4)} / $
-          {(life.dailyBudgetMicros / 1e6).toFixed(2)}
+          今天已用 ${(life.spentTodayMicros / 1e6).toFixed(4)}
+          {life.dailyBudgetMicros !== null &&
+            ` / $${(life.dailyBudgetMicros / 1e6).toFixed(2)}`}
         </span>
       </nav>
       {life.unknownCostRequests > 0 && (

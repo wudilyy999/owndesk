@@ -79,7 +79,7 @@ export async function manageChatRoutine(
           agentId,
           timeZone: input.plan.timeZone ?? companion.timeZone,
           completionContract: { requireHumanReview: false },
-          budget: { maxSteps: 40 },
+          budget: {},
         },
         undefined,
         undefined,

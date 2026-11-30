@@ -972,7 +972,7 @@ export async function coreChecks(stack: CandidateStack, log: Log) {
       goal: "Frozen candidate task regression",
       clientRequestId: randomUUID(),
       completionContract: { requireHumanReview: false },
-      budget: { maxSteps: 40 },
+      budget: {},
     }
     const forbidden = await fetch(`${stack.webUrl}/api/tasks`, {
       method: "POST",

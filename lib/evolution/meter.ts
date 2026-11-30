@@ -74,7 +74,8 @@ export async function beginAttempt(
         task.objective.status === "stopped"
       )
         throw new LabBudgetError("改进已停止")
-      if (task.roundSteps >= (task.roundMaxSteps ?? task.objective.budget.roundMaxSteps))
+      const roundLimit = task.roundMaxSteps ?? task.objective.budget.roundMaxSteps
+      if (roundLimit !== undefined && task.roundSteps >= roundLimit)
         throw new LabBudgetError("这一轮已达到步数上限", "steps")
       const price = findPrice(spec, { custom: await getCustomPrices(client) })
       const month = await monthlyUsage(task.objective.ownerId, client)
@@ -118,9 +119,7 @@ export async function beginAttempt(
           id: row.id,
           price,
           remainingSteps:
-            (task.roundMaxSteps ?? task.objective.budget.roundMaxSteps) -
-            task.roundSteps -
-            1,
+            roundLimit === undefined ? null : roundLimit - task.roundSteps - 1,
         }
       }
     } catch (error) {

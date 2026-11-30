@@ -305,7 +305,7 @@ export function Settings({
               const form = new FormData(event.currentTarget)
               void save([
                 { key: "model.default", value: String(form.get("model")) || null },
-                { key: "agent.maxSteps", value: String(form.get("maxSteps")) },
+                { key: "agent.maxSteps", value: String(form.get("maxSteps")) || null },
               ])
             }}
           >
@@ -328,13 +328,13 @@ export function Settings({
                 type="number"
                 min={1}
                 max={200}
-                defaultValue={view("agent.maxSteps").value ?? "40"}
-                required
+                defaultValue={view("agent.maxSteps").value ?? ""}
+                placeholder="留空不限"
               />
             </label>
             <p className="text-xs leading-5 text-muted-foreground">
               格式是“服务商/模型名”，例如
-              deepseek/deepseek-chat。任务用完步数会停下来问你要不要继续。
+              deepseek/deepseek-chat。设了步数上限时，任务用完会停下来问你要不要继续。
             </p>
             <Button type="submit" disabled={busy}>
               保存默认模型

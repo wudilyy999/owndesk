@@ -327,7 +327,8 @@ export async function runReformer(input: {
       ? `\nRecent tool outcomes; continue from these files:\n${progress.slice(-12).join("\n").slice(-1800)}`
       : ""
   let typecheckFailures = journal.last?.state.failures ?? 0
-  const maxTurns = input.maxTurns ?? input.objective.budget.roundMaxSteps
+  // No round limit set: the loop ends when the reformer finishes or the owner's limits stop it
+  const maxTurns = input.maxTurns ?? input.objective.budget.roundMaxSteps ?? Infinity
   const scopes = new Map<string, Awaited<ReturnType<typeof projectScope>>>()
   const scoped = async (paths: string[]) => {
     const key = JSON.stringify(paths)
@@ -353,7 +354,7 @@ export async function runReformer(input: {
     output: 16000,
     timeout: 300000,
     system: (remainingSteps) =>
-      `${reformerSystem(input.rules)}\nScoped project guidance: ${JSON.stringify([...activeScope.rules, ...activeScope.skills]).slice(0, 10000)}\nAfter this request, ${remainingSteps} model requests remain in this round, shared with the candidate's chat and independent acceptance review. Use the relevant files you have already found, implement the smallest complete change, run the checks and finish promptly so the reviewer can use the remaining allowance.`,
+      `${reformerSystem(input.rules)}\nScoped project guidance: ${JSON.stringify([...activeScope.rules, ...activeScope.skills]).slice(0, 10000)}\n${remainingSteps === null ? "" : `After this request, ${remainingSteps} model requests remain in this round, shared with the candidate's chat and independent acceptance review. `}Use the relevant files you have already found, implement the smallest complete change, run the checks and finish promptly so the reviewer can use the remaining allowance.`,
   })
   const dirtyScopes = new Set<string>()
   const jobs = journal.last?.state.children ?? []
@@ -707,7 +708,7 @@ export async function runReformer(input: {
   }
   return {
     summary: "改造者用完了这一轮的步数，没有说完成" + notes(),
-    turns: maxTurns,
+    turns: Number.isFinite(maxTurns) ? maxTurns : journal.turn,
     checks,
     finished: false,
   }

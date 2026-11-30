@@ -29,7 +29,7 @@ export function labContext<T extends ToolSet>(input: {
   onAttempt?: (id: string) => Promise<void>
   timeout: number
   resume?: { checkpoint?: ContextCheckpoint }
-  system?: (remaining: number) => string
+  system?: (remaining: number | null) => string
 }) {
   const schemas = toolSchemas(input.tools)
   const window = modelContextWindow(input.spec)
@@ -48,7 +48,7 @@ export function labContext<T extends ToolSet>(input: {
         inputTokenDetails: { cacheReadTokens?: number }
       }
     },
-  >(call: (remaining: number) => Promise<R>) {
+  >(call: (remaining: number | null) => Promise<R>) {
     const receipt = await beginAttempt(
       input.taskId,
       input.segment,

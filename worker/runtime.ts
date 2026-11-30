@@ -161,6 +161,7 @@ async function resolveRequest(taskId: string, requestId: string, reply: UserRepl
       const changes = budgetChangesSchema.parse(request.response.budget)
       const budget = { ...task.budget, ...changes }
       if (budget.maxCostMicros === null) delete budget.maxCostMicros
+      if (budget.maxSteps === null) delete budget.maxSteps
       await client.query("UPDATE tasks SET budget=$2 WHERE id=$1", [
         taskId,
         JSON.stringify(budget),
@@ -1132,14 +1133,14 @@ async function runSegment(taskId: string, segmentNo: number) {
           ).rows,
         { name: "read-task-usage" }
       )
+      const overSteps =
+        control.budget.maxSteps !== undefined &&
+        usageRows[0].decisions >= control.budget.maxSteps
       const overCost =
         control.budget.maxCostMicros !== undefined &&
         (Number(usageRows[0].spent) >= control.budget.maxCostMicros ||
           usageRows[0].unknown > 0)
-      if (
-        task.configSnapshot.lifeSession &&
-        (usageRows[0].decisions >= control.budget.maxSteps || overCost)
-      ) {
+      if (task.configSnapshot.lifeSession && (overSteps || overCost)) {
         // The daily life budget ends the session; it never waits for the person
         const done = await DBOS.runStep(
           () =>
@@ -1151,10 +1152,7 @@ async function runSegment(taskId: string, segmentNo: number) {
         )
         return done.output
       }
-      if (
-        task.configSnapshot.objectiveRound &&
-        (usageRows[0].decisions >= control.budget.maxSteps || overCost)
-      ) {
+      if (task.configSnapshot.objectiveRound && (overSteps || overCost)) {
         // A round's allowance ends the round; the objective decides whether to continue
         const done = await DBOS.runStep(
           () =>
@@ -1167,10 +1165,7 @@ async function runSegment(taskId: string, segmentNo: number) {
         )
         return done.output
       }
-      if (
-        !task.configSnapshot.workflowExecution &&
-        (usageRows[0].decisions >= control.budget.maxSteps || overCost)
-      ) {
+      if (!task.configSnapshot.workflowExecution && (overSteps || overCost)) {
         const id = `${taskId}-s${segmentNo}-limits-${decisionNo}-${iteration}`
         await DBOS.runStep(
           () =>

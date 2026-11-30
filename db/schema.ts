@@ -417,7 +417,7 @@ export const routines = pgTable(
       .notNull()
       .$type<CompletionContract>()
       .default({ requireHumanReview: false }),
-    budget: jsonb().notNull().$type<TaskInput["budget"]>().default({ maxSteps: 40 }),
+    budget: jsonb().notNull().$type<TaskInput["budget"]>().default({}),
     delegateAgentIds: jsonb().notNull().$type<string[]>().default([]),
     deletedAt: pgTimestamp({ withTimezone: true, mode: "date" }),
     enabled: boolean().notNull().default(true),
@@ -803,10 +803,11 @@ export const taskInputSchema = z.object({
   completionContract: completionContractSchema.default({ requireHumanReview: false }),
   budget: z
     .object({
-      maxSteps: z.number().int().min(1).max(200).default(40),
+      // Absent means no step limit; only a limit the owner set applies
+      maxSteps: z.number().int().min(1).max(200).optional(),
       maxCostMicros: z.number().int().min(0).max(100_000_000).optional(),
     })
-    .default({ maxSteps: 40 }),
+    .default({}),
 })
 export type TaskInput = z.infer<typeof taskInputSchema>
 
@@ -921,9 +922,9 @@ export const objectiveStatuses = [
   "stopped",
 ] as const
 export type ObjectiveStatus = (typeof objectiveStatuses)[number]
-// Every limit is optional and absent by default; only roundMaxSteps sizes one round.
+// Every limit is optional and absent by default; only limits the owner set apply.
 export const objectiveBudgetSchema = z.object({
-  roundMaxSteps: z.number().int().min(1).max(200).default(40),
+  roundMaxSteps: z.number().int().min(1).max(200).optional(),
   maxCostMicros: z.number().int().min(1).max(100_000_000_000).optional(),
   maxSteps: z.number().int().min(1).max(1_000_000).optional(),
   maxRounds: z.number().int().min(1).max(100_000).optional(),
@@ -952,7 +953,7 @@ export const objectiveInputSchema = z.object({
   objective: z.string().trim().min(1, "写下要达成的目标").max(4000),
   doneCriteria: z.string().trim().max(2000).default(""),
   completionContract: objectiveContractSchema.default({ requireHumanReview: false }),
-  budget: objectiveBudgetSchema.default({ roundMaxSteps: 40 }),
+  budget: objectiveBudgetSchema.default({}),
   schedulePlan: objectiveScheduleSchema.optional(),
 })
 export type ObjectiveInput = z.infer<typeof objectiveInputSchema>
@@ -1315,7 +1316,8 @@ export const taskModelAttempts = pgTable(
 
 export const budgetChangesSchema = z
   .object({
-    maxSteps: z.number().int().min(1).max(200).optional(),
+    // null removes the limit
+    maxSteps: z.number().int().min(1).max(200).nullable().optional(),
     maxCostMicros: z.number().int().min(0).max(100000000).nullable().optional(),
   })
   .refine(
@@ -1443,8 +1445,9 @@ export const companions = pgTable("companions", {
   quietEnd: text().notNull().default("08:00"),
   lifeEnabled: boolean().notNull().default(false),
   lifeTimes: jsonb().notNull().$type<string[]>().default(["10:30", "20:30"]),
-  lifeDailyBudgetMicros: integer().notNull().default(100_000),
-  lifeSessionMaxSteps: integer().notNull().default(25),
+  // Null means no limit; only a value the owner set applies
+  lifeDailyBudgetMicros: integer(),
+  lifeSessionMaxSteps: integer(),
   rhythm: jsonb().notNull().$type<CompanionRhythm>().default(defaultRhythm),
   // How long she "types" before each bubble (lib/companion/pacing.ts)
   typingPace: text({ enum: ["natural", "fast", "off"] })

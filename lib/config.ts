@@ -27,7 +27,7 @@ const integrationSettings = {
     internal: true,
   },
   "agent.workstationAccess": { env: null, fallback: "standard" },
-  "agent.maxSteps": { env: "OWNDESK_MAX_STEPS", fallback: "40" },
+  "agent.maxSteps": { env: "OWNDESK_MAX_STEPS" },
   "usage.monthlyBudget": { env: "OWNDESK_MONTHLY_BUDGET" },
   "pricing.custom": { env: null, internal: true },
   "telegram.botToken": { env: "TELEGRAM_BOT_TOKEN", secret: true, internal: true },
@@ -160,13 +160,10 @@ export async function describeSetting(key: SettingKey) {
   }
 }
 export type SettingView = Awaited<ReturnType<typeof describeSetting>>
+// The owner's step limit for every task; null when none is set
 export async function getMaxSteps() {
-  return z.coerce
-    .number()
-    .int()
-    .min(1)
-    .max(200)
-    .parse(await getSetting("agent.maxSteps"))
+  const value = await getSetting("agent.maxSteps")
+  return value ? z.coerce.number().int().min(1).max(200).parse(value) : null
 }
 export const settingUpdatesSchema = z
   .array(

@@ -57,8 +57,8 @@ export const companionSettingsSchema = z.object({
     .min(1)
     .max(4)
     .optional(),
-  lifeDailyBudgetMicros: z.number().int().min(0).max(5_000_000).optional(),
-  lifeSessionMaxSteps: z.number().int().min(5).max(60).optional(),
+  lifeDailyBudgetMicros: z.number().int().min(0).max(5_000_000).nullable().optional(),
+  lifeSessionMaxSteps: z.number().int().min(5).max(60).nullable().optional(),
   rhythm: rhythmSchema.optional(),
   // How fast her bubbles appear: natural, fast, or all at once (off)
   typingPace: z.enum(["natural", "fast", "off"]).optional(),

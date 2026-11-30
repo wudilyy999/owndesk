@@ -34,7 +34,7 @@ export function Workspace({
   initialTasks: Summary[]
   initialThreads: ThreadSummary[]
   initialSelected?: string
-  maxSteps: number
+  maxSteps: number | null
 }) {
   const sortThreads = (list: ThreadSummary[]) =>
     [...list].sort(
@@ -64,7 +64,7 @@ export function Workspace({
     preferred?.id ??
     ""
   const [agentId, setAgentId] = useState(initialAgentId)
-  const [stepLimit, setStepLimit] = useState(maxSteps)
+  const [stepLimit, setStepLimit] = useState("")
   const [access, setAccess] = useState<WorkstationAccess | "">("")
   const [delegateAgentIds, setDelegateAgentIds] = useState<string[]>([])
   const [handbackNote, setHandbackNote] = useState("")
@@ -525,7 +525,7 @@ export function Workspace({
               ...(delegateAgentIds.length ? { delegateAgentIds } : {}),
               goal,
               ...(conversationId ? { threadId: conversationId } : {}),
-              budget: { maxSteps: stepLimit },
+              budget: stepLimit.trim() ? { maxSteps: Number(stepLimit) } : {},
               completionContract,
             }
             const serialized = JSON.stringify(payload)

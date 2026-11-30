@@ -285,13 +285,16 @@ export async function submitTask(ownerId: string, source: string, raw: TaskInput
       400,
       "The fixture uses a fixed known-answer contract; custom contracts need the model runtime"
     )
-  const budget =
-    runtime === "agent"
-      ? {
-          ...input.budget,
-          maxSteps: Math.min(input.budget.maxSteps, await getMaxSteps()),
-        }
-      : input.budget
+  let budget = input.budget
+  if (runtime === "agent") {
+    // The task's own limit and the owner's setting both apply; neither means no limit
+    const limits = [input.budget.maxSteps, await getMaxSteps()].filter(
+      (value): value is number => typeof value === "number"
+    )
+    const { maxSteps: _requested, ...rest } = input.budget
+    void _requested
+    budget = limits.length ? { ...rest, maxSteps: Math.min(...limits) } : rest
+  }
   const durable = await durableClient()
   const client = await pool.connect()
   try {

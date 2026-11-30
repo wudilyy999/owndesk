@@ -40,7 +40,7 @@ type Limits = {
   deadline: string
 }
 const emptyLimits: Limits = {
-  roundMaxSteps: "40",
+  roundMaxSteps: "",
   maxCostUsd: "",
   maxSteps: "",
   maxRounds: "",
@@ -50,7 +50,7 @@ const emptyLimits: Limits = {
 function budgetFrom(limits: Limits) {
   const int = (value: string) => (value.trim() ? Number(value) : undefined)
   return {
-    roundMaxSteps: int(limits.roundMaxSteps) ?? 40,
+    roundMaxSteps: int(limits.roundMaxSteps),
     maxCostMicros: limits.maxCostUsd.trim()
       ? Math.round(Number(limits.maxCostUsd) * 1_000_000)
       : undefined,
@@ -63,7 +63,7 @@ function budgetFrom(limits: Limits) {
 function limitsFrom(item: Item): Limits {
   const budget = item.budget
   return {
-    roundMaxSteps: String(budget.roundMaxSteps ?? 40),
+    roundMaxSteps: budget.roundMaxSteps === undefined ? "" : String(budget.roundMaxSteps),
     maxCostUsd:
       budget.maxCostMicros === undefined ? "" : String(budget.maxCostMicros / 1_000_000),
     maxSteps: budget.maxSteps === undefined ? "" : String(budget.maxSteps),
@@ -96,6 +96,7 @@ function LimitFields({
         min={type === "number" ? 0 : undefined}
         step={key === "maxCostUsd" ? "0.01" : undefined}
         value={value[key]}
+        placeholder={type === "number" ? "不限" : undefined}
         onChange={(event) => onChange({ ...value, [key]: event.target.value })}
       />
     </label>

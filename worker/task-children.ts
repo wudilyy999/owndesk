@@ -210,7 +210,7 @@ export async function taskChildTool(
         ? "Wait for the pending paid request"
         : null) ||
       (u.active >= 3 ? "Collect outstanding children first" : null) ||
-      (u.steps + 1 >= parent.budget.maxSteps
+      (parent.budget.maxSteps != null && u.steps + 1 >= parent.budget.maxSteps
         ? "Insufficient remaining task steps"
         : null) ||
       (parent.budget.maxCostMicros != null &&

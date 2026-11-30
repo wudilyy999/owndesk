@@ -17,9 +17,9 @@ export function DeliveryOptions({
   delivery,
   setDelivery,
 }: {
-  maxSteps: number
-  stepLimit: number
-  setStepLimit: (value: number) => void
+  maxSteps: number | null
+  stepLimit: string
+  setStepLimit: (value: string) => void
   delivery: typeof defaultDelivery
   setDelivery: (delivery: typeof defaultDelivery) => void
 }) {
@@ -32,9 +32,10 @@ export function DeliveryOptions({
           aria-label="本次模型步骤上限"
           type="number"
           min={1}
-          max={maxSteps}
+          max={maxSteps ?? 200}
           value={stepLimit}
-          onChange={(event) => setStepLimit(+event.target.value)}
+          placeholder={maxSteps ? `留空按设置，最多 ${maxSteps} 步` : "留空不限"}
+          onChange={(event) => setStepLimit(event.target.value)}
         />
       </label>
       <label className="block space-y-1">
