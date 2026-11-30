@@ -4,8 +4,11 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { useT } from "@/lib/i18n/client"
 
 export function Login() {
+  const t = useT()
+
   const router = useRouter()
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
@@ -14,10 +17,12 @@ export function Login() {
       <div className="mb-6 flex flex-col items-center gap-3 text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/icons/icon-192.png" alt="" className="size-12 rounded-xl shadow-xs" />
-        <p className="text-sm text-muted-foreground">你的私人助手，带着自己的电脑</p>
+        <p className="text-sm text-muted-foreground">
+          {t("你的私人助手，带着自己的电脑")}
+        </p>
       </div>
       <div className="card space-y-6">
-        <h1 className="text-2xl font-semibold tracking-tight">登录 OwnDesk</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("登录 OwnDesk")}</h1>
         <form
           className="space-y-4"
           onSubmit={async (event) => {
@@ -36,7 +41,7 @@ export function Login() {
               })
               if (!response.ok) {
                 const result = await response.json()
-                throw new Error(result.message ?? "登录失败")
+                throw new Error(result.message ?? t("登录失败"))
               }
               router.push("/")
               router.refresh()
@@ -48,11 +53,11 @@ export function Login() {
           }}
         >
           <label className="block space-y-2 text-sm font-medium">
-            邮箱
+            {t("邮箱")}
             <Input name="email" type="email" autoComplete="username" required />
           </label>
           <label className="block space-y-2 text-sm font-medium">
-            密码
+            {t("密码")}
             <Input
               name="password"
               type="password"
@@ -66,7 +71,7 @@ export function Login() {
             </p>
           )}
           <Button type="submit" className="w-full" disabled={busy}>
-            {busy ? "正在登录…" : "登录"}
+            {busy ? t("正在登录…") : t("登录")}
           </Button>
         </form>
       </div>

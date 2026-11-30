@@ -5,7 +5,8 @@ Updated / 更新：2026-11-30
 ## Demo video / 演示视频
 
 - **Files / 文件**: `docs/media/owndesk-demo.mp4` (full quality, about 22 seconds) and `docs/media/owndesk-demo.webp` (animated preview shown at the top of the README).
-- **How it was made / 制作方式**: the running OwnDesk web app was opened in Chromium at 1280×800 and walked through chat → task → room → memory → routines → long-term goals → self-improvement → versions. Frames were captured from the real interface and joined with ffmpeg; the video is sped up and has captions added below the frame. 用真实运行的 OwnDesk 网页逐页截取画面，用 ffmpeg 合成加速视频并在画面下方加字幕。
+- **How it was made / 制作方式**: the running OwnDesk web app was opened in Chromium at 1280×800 and walked through chat → task → activity → memory → routines → long-term goals → self-improvement → versions. Frames were captured from the real interface and joined with ffmpeg; the video is sped up and has captions added below the frame. 用真实运行的 OwnDesk 网页逐页截取画面，用 ffmpeg 合成加速视频并在画面下方加字幕。
+- **Languages / 语言**: the Chinese README uses screenshots of the Chinese interface; the English README uses `companion-en.webp` and `improvement-report-en.webp`, taken with the interface switched to English. Sample content stays in Chinese. 中文 README 用中文界面截图，英文 README 的两张主图用英文界面截取，示例内容保持中文。
 - **Desktop image / 桌面图**: `docs/images/desktop.webp` is a screenshot from a real desktop session recorded during an earlier test run. 桌面截图来自此前一次真实测试中的桌面画面。
 
 ## Demo data / 示例数据

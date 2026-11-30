@@ -11,6 +11,7 @@ import {
   type ManualCompilation,
   type ManualDraft,
 } from "@/lib/manual-schema"
+import { translateMessage, useT } from "@/lib/i18n/client"
 
 const field = "block w-full rounded-lg border border-input bg-background p-2.5 text-sm"
 async function api(path: string, body: unknown, method = "POST") {
@@ -20,7 +21,7 @@ async function api(path: string, body: unknown, method = "POST") {
     body: JSON.stringify(body),
   })
   const result = await response.json()
-  if (!response.ok) throw new Error(result.error)
+  if (!response.ok) throw new Error(translateMessage(result.error))
   return result
 }
 
@@ -31,7 +32,11 @@ async function submitNewTask(storageKey: string, payload: Record<string, unknown
     ? JSON.parse(saved)
     : { payload: serialized, clientRequestId: crypto.randomUUID() }
   if (pending.payload !== serialized)
-    throw new Error("上次提交尚未确认。请保持原输入重试受理，或先到任务列表处理原任务。")
+    throw new Error(
+      translateMessage(
+        "上次提交尚未确认。请保持原输入重试受理，或先到任务列表处理原任务。"
+      )
+    )
   sessionStorage.setItem(storageKey, JSON.stringify(pending))
   const result = await api("/api/tasks", {
     ...payload,
@@ -42,6 +47,8 @@ async function submitNewTask(storageKey: string, payload: Record<string, unknown
 }
 
 export function ManualDraftForm({ source }: { source: { id: string; agentId: string } }) {
+  const t = useT()
+
   const router = useRouter()
   const [name, setName] = useState("")
   const [purpose, setPurpose] = useState("")
@@ -60,21 +67,22 @@ export function ManualDraftForm({ source }: { source: { id: string; agentId: str
       const input = manualCompilationInputSchema.parse(
         JSON.parse(JSON.parse(saved).payload).manualCompilation
       )
-      if (input.sourceTaskId !== source.id) throw new Error("本地受理记录与来源任务不符")
+      if (input.sourceTaskId !== source.id)
+        throw new Error(t("本地受理记录与来源任务不符"))
       setName(input.name)
       setPurpose(input.purpose)
       setParameters(input.parameters)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
     }
-  }, [source.id, storageKey])
+  }, [source.id, storageKey, t])
   const change = () => {
     setPreview(null)
     setReviewed(false)
   }
   return (
     <form
-      aria-label="生成操作手册"
+      aria-label={t("生成操作手册")}
       className="space-y-4"
       onSubmit={async (event) => {
         event.preventDefault()
@@ -92,10 +100,10 @@ export function ManualDraftForm({ source }: { source: { id: string; agentId: str
             setPreview(await api("/api/manuals/preview", input))
             return
           }
-          if (!reviewed) throw new Error("请先审阅将发送给模型的依据")
+          if (!reviewed) throw new Error(t("请先审阅将发送给模型的依据"))
           const payload = {
             agentId: source.agentId,
-            goal: `生成操作手册：${name}`,
+            goal: t("生成操作手册：{0}", name),
             manualCompilation: input,
             budget: { maxSteps: 4 },
           }
@@ -109,7 +117,7 @@ export function ManualDraftForm({ source }: { source: { id: string; agentId: str
       }}
     >
       <label className="block space-y-1.5">
-        手册名称
+        {t("手册名称")}
         <input
           className={field}
           required
@@ -122,13 +130,15 @@ export function ManualDraftForm({ source }: { source: { id: string; agentId: str
         />
       </label>
       <label className="block space-y-1.5">
-        要保留的做法
+        {t("要保留的做法")}
         <textarea
           className={field}
           required
           maxLength={2000}
           rows={3}
-          placeholder="描述适用场景和目标，例如：进入报表页面，按月份筛选并下载 CSV。不要填写密码或验证码。"
+          placeholder={t(
+            "描述适用场景和目标，例如：进入报表页面，按月份筛选并下载 CSV。不要填写密码或验证码。"
+          )}
           value={purpose}
           onChange={(e) => {
             setPurpose(e.target.value)
@@ -137,7 +147,7 @@ export function ManualDraftForm({ source }: { source: { id: string; agentId: str
         />
       </label>
       <fieldset className="space-y-3">
-        <legend className="mb-2 text-sm font-medium">可替换输入（可选）</legend>
+        <legend className="mb-2 text-sm font-medium">{t("可替换输入（可选）")}</legend>
         {parameters.map((parameter, index) => (
           <div className="grid gap-2 sm:grid-cols-[1fr_1fr_2fr_auto]" key={index}>
             {(["name", "label", "sourceValue"] as const).map((key) => (
@@ -148,9 +158,9 @@ export function ManualDraftForm({ source }: { source: { id: string; agentId: str
                 aria-label={`${index + 1} ${key}`}
                 placeholder={
                   {
-                    name: "参数名，如 month",
-                    label: "名称，如月份",
-                    sourceValue: "本次实际值，用于匹配；不会发送原值",
+                    name: t("参数名，如 month"),
+                    label: t("名称，如月份"),
+                    sourceValue: t("本次实际值，用于匹配；不会发送原值"),
                   }[key]
                 }
                 value={parameter[key]}
@@ -170,7 +180,7 @@ export function ManualDraftForm({ source }: { source: { id: string; agentId: str
                 change()
               }}
             >
-              移除
+              {t("移除")}
             </Button>
           </div>
         ))}
@@ -183,16 +193,20 @@ export function ManualDraftForm({ source }: { source: { id: string; agentId: str
             change()
           }}
         >
-          添加输入
+          {t("添加输入")}
         </Button>
       </fieldset>
       <p className="text-sm leading-6 text-muted-foreground">
-        先看一眼会用到哪些步骤，再生成手册草稿。截图和你输入的私人内容不会用来生成。草稿要你看过才会保存。
+        {t(
+          "先看一眼会用到哪些步骤，再生成手册草稿。截图和你输入的私人内容不会用来生成。草稿要你看过才会保存。"
+        )}
       </p>
       {preview && (
         <div className="space-y-3 border-l-2 border-primary/30 pl-4">
           <details open>
-            <summary className="cursor-pointer text-sm">将发送给模型的依据</summary>
+            <summary className="cursor-pointer text-sm">
+              {t("将发送给模型的依据")}
+            </summary>
             <pre className="mt-2 max-h-64 overflow-auto rounded bg-muted p-3 text-xs break-all whitespace-pre-wrap">
               {JSON.stringify(preview, null, 2)}
             </pre>
@@ -203,7 +217,7 @@ export function ManualDraftForm({ source }: { source: { id: string; agentId: str
               checked={reviewed}
               onChange={(e) => setReviewed(e.target.checked)}
             />
-            我已审阅上述内容，允许请求模型生成草稿。
+            {t("我已审阅上述内容，允许请求模型生成草稿。")}
           </label>
         </div>
       )}
@@ -213,7 +227,7 @@ export function ManualDraftForm({ source }: { source: { id: string; agentId: str
         </p>
       )}
       <Button type="submit" disabled={busy || (!!preview && !reviewed)}>
-        {busy ? "处理中…" : preview ? "生成手册草稿" : "预览生成依据"}
+        {busy ? t("处理中…") : preview ? t("生成手册草稿") : t("预览生成依据")}
       </Button>
     </form>
   )
@@ -228,6 +242,8 @@ export function ManualEditor({
   draft: ManualDraft
   demonstration?: boolean
 }) {
+  const t = useT()
+
   const router = useRouter()
   const [value, setValue] = useState(draft)
   const [reviewed, setReviewed] = useState(false)
@@ -254,7 +270,7 @@ export function ManualEditor({
   }
   return (
     <form
-      aria-label="审阅操作手册"
+      aria-label={t("审阅操作手册")}
       className="space-y-4"
       onSubmit={async (event) => {
         event.preventDefault()
@@ -277,7 +293,7 @@ export function ManualEditor({
       }}
     >
       <label className="block space-y-1.5">
-        手册名称
+        {t("手册名称")}
         <input
           className={field}
           required
@@ -287,7 +303,7 @@ export function ManualEditor({
         />
       </label>
       <label className="block space-y-1.5">
-        何时使用
+        {t("何时使用")}
         <textarea
           className={field}
           required
@@ -298,9 +314,9 @@ export function ManualEditor({
         />
       </label>
       <label className="block space-y-1.5">
-        操作步骤与结果检查
+        {t("操作步骤与结果检查")}
         <textarea
-          aria-label="操作步骤与结果检查"
+          aria-label={t("操作步骤与结果检查")}
           className={`${field} leading-7`}
           required
           maxLength={12000}
@@ -316,8 +332,9 @@ export function ManualEditor({
           checked={reviewed}
           onChange={(e) => setReviewed(e.target.checked)}
         />
-        我已审阅并移除秘密和过期坐标，允许 Agent
-        在相关新任务中按需参考。原任务成功不代表手册已验证。
+        {t(
+          "我已审阅并移除秘密和过期坐标，允许 Agent 在相关新任务中按需参考。原任务成功不代表手册已验证。"
+        )}
       </label>
       {error && (
         <p role="alert" className="text-sm break-words text-destructive">
@@ -325,7 +342,7 @@ export function ManualEditor({
         </p>
       )}
       <Button type="submit" disabled={!reviewed || busy}>
-        {busy ? "保存中…" : "保存并启用手册"}
+        {busy ? t("保存中…") : t("保存并启用手册")}
       </Button>
     </form>
   )
@@ -338,6 +355,8 @@ export function ManualActions({
   manual: Manual
   agents: { id: string; name: string }[]
 }) {
+  const t = useT()
+
   const router = useRouter()
   const [agentId, setAgentId] = useState(agents[0]?.id ?? "")
   const [goal, setGoal] = useState("")
@@ -380,7 +399,7 @@ export function ManualActions({
             }
           }}
         >
-          {manual.enabled ? "停用手册" : "启用手册"}
+          {manual.enabled ? t("停用手册") : t("启用手册")}
         </Button>
         <Button
           variant="ghost"
@@ -395,13 +414,13 @@ export function ManualActions({
             URL.revokeObjectURL(url)
           }}
         >
-          下载 SKILL.md
+          {t("下载 SKILL.md")}
         </Button>
       </div>
       {manual.enabled && (
         <details>
           <summary className="cursor-pointer text-sm underline underline-offset-4">
-            用这份手册开始新任务
+            {t("用这份手册开始新任务")}
           </summary>
           <form
             className="mt-4 space-y-3"
@@ -425,7 +444,7 @@ export function ManualActions({
             }}
           >
             <label className="block space-y-1.5">
-              执行 Agent
+              {t("执行 Agent")}
               <select
                 className={field}
                 required
@@ -440,7 +459,7 @@ export function ManualActions({
               </select>
             </label>
             <label className="block space-y-1.5">
-              本次目标和输入
+              {t("本次目标和输入")}
               <textarea
                 className={field}
                 rows={3}
@@ -448,7 +467,7 @@ export function ManualActions({
                 maxLength={16000}
                 placeholder={
                   manual.parameters.map((p) => `${p.label}（${p.name}）`).join("、") ||
-                  "填写这次要完成的事"
+                  t("填写这次要完成的事")
                 }
                 value={goal}
                 onChange={(e) => setGoal(e.target.value)}
@@ -460,13 +479,13 @@ export function ManualActions({
                 checked={desktop}
                 onChange={(e) => setDesktop(e.target.checked)}
               />
-              仅使用桌面截图和键鼠操作
+              {t("仅使用桌面截图和键鼠操作")}
             </label>
             <p className="text-sm text-muted-foreground">
-              助手会按手册重新做一遍，边做边看屏幕，最后检查结果。
+              {t("助手会按手册重新做一遍，边做边看屏幕，最后检查结果。")}
             </p>
             <Button type="submit" disabled={busy || !agentId}>
-              {busy ? "受理中…" : "开始新任务"}
+              {busy ? t("受理中…") : t("开始新任务")}
             </Button>
           </form>
         </details>

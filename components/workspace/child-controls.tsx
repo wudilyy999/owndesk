@@ -1,6 +1,7 @@
 "use client"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
+import { useT } from "@/lib/i18n/client"
 export function ChildControls({
   lab,
   id,
@@ -18,6 +19,8 @@ export function ChildControls({
   complete: boolean
   send: (url: string, body: Record<string, unknown>) => Promise<void>
 }) {
+  const t = useT()
+
   const [text, setText] = useState(""),
     [request, setRequest] = useState<{ key: string; id: string } | null>(null),
     [busy, setBusy] = useState(false)
@@ -41,7 +44,7 @@ export function ChildControls({
   return (
     <div className="space-y-1">
       <textarea
-        aria-label="给这个子助手的要求"
+        aria-label={t("给这个子助手的要求")}
         value={text}
         maxLength={1800}
         onChange={(e) => setText(e.target.value)}
@@ -52,7 +55,7 @@ export function ChildControls({
           disabled={busy || !text.trim()}
           onClick={() => void act("guide")}
         >
-          继续指导
+          {t("继续指导")}
         </Button>
         {!lab && (
           <Button
@@ -60,17 +63,17 @@ export function ChildControls({
             disabled={busy || !text.trim()}
             onClick={() => void act("fork")}
           >
-            从这轮分叉
+            {t("从这轮分叉")}
           </Button>
         )}
         {running && (
           <Button size="sm" disabled={busy} onClick={() => void act("cancel")}>
-            停止此子助手
+            {t("停止此子助手")}
           </Button>
         )}
         {complete && (
           <Button size="sm" disabled={busy} onClick={() => void act("select")}>
-            让主助手采用此报告
+            {t("让主助手采用此报告")}
           </Button>
         )}
       </div>

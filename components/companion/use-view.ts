@@ -1,6 +1,6 @@
 "use client"
 import { useEffect, useState } from "react"
-import { api, type View } from "@/components/companion/shared"
+import { api, errorCode, NO_AGENT, type View } from "@/components/companion/shared"
 
 // Loads the assistant's profile once for pages that need its id and time zone.
 export function useCompanionView() {
@@ -9,7 +9,15 @@ export function useCompanionView() {
   useEffect(() => {
     api<View>("/api/companion")
       .then(setView)
-      .catch((cause) => setError(cause instanceof Error ? cause.message : String(cause)))
+      .catch((cause) =>
+        setError(
+          errorCode(cause) === NO_AGENT
+            ? NO_AGENT
+            : cause instanceof Error
+              ? cause.message
+              : String(cause)
+        )
+      )
   }, [])
   return { view, setView, error }
 }

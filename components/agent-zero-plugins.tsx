@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import type { AgentZeroPluginInstallation } from "@/lib/agent-zero"
+import { translateMessage, useT } from "@/lib/i18n/client"
 
 type CatalogEntry = {
   id: string
@@ -15,9 +16,12 @@ type CatalogEntry = {
   tags: string[]
 }
 const endpoint = "/api/plugins/agent-zero"
-const displayText = (value: string) => value.replace(/Agent\s*Zero/gi, "原平台")
+const displayText = (value: string) =>
+  value.replace(/Agent\s*Zero/gi, translateMessage("原平台"))
 
 export function AgentZeroPlugins() {
+  const t = useT()
+
   const [installed, setInstalled] = useState<AgentZeroPluginInstallation[]>([])
   const [catalog, setCatalog] = useState<CatalogEntry[] | null>(null)
   const [search, setSearch] = useState("")
@@ -35,7 +39,7 @@ export function AgentZeroPlugins() {
       try {
         const response = await fetch(endpoint, { cache: "no-store" })
         const body = await response.json()
-        if (!response.ok) throw new Error(body.error)
+        if (!response.ok) throw new Error(translateMessage(body.error))
         if (live) setInstalled(body)
       } catch (cause) {
         if (live) setError(cause instanceof Error ? cause.message : String(cause))
@@ -54,7 +58,7 @@ export function AgentZeroPlugins() {
     try {
       const response = await fetch(`${endpoint}?catalog=1`, { cache: "no-store" })
       const body = await response.json()
-      if (!response.ok) throw new Error(body.error)
+      if (!response.ok) throw new Error(translateMessage(body.error))
       setCatalog(body)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
@@ -74,12 +78,12 @@ export function AgentZeroPlugins() {
         body: JSON.stringify(input),
       })
       const body = await response.json()
-      if (!response.ok) throw new Error(body.error)
+      if (!response.ok) throw new Error(translateMessage(body.error))
       setInstalled(body)
       setNotice(
         method === "POST"
-          ? "插件已下载。查看可用工具后再启用。"
-          : "配置已保存。新任务使用新配置，已受理任务保留原版本与配置。"
+          ? t("插件已下载。查看可用工具后再启用。")
+          : t("配置已保存。新任务使用新配置，已受理任务保留原版本与配置。")
       )
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
@@ -103,7 +107,7 @@ export function AgentZeroPlugins() {
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="community-plugins-heading" className="text-lg font-medium">
-          社区插件
+          {t("社区插件")}
         </h2>
         <Button
           type="button"
@@ -113,14 +117,14 @@ export function AgentZeroPlugins() {
           onClick={() => void browse()}
         >
           {busy === "catalog"
-            ? "正在获取目录…"
+            ? t("正在获取目录…")
             : catalog
-              ? "刷新插件目录"
-              : "浏览插件目录"}
+              ? t("刷新插件目录")
+              : t("浏览插件目录")}
         </Button>
       </div>
       <p className="text-sm leading-6 text-muted-foreground">
-        从社区安装插件，给助手增加新工具。装好后先看看它能做什么，再决定是否启用。
+        {t("从社区安装插件，给助手增加新工具。装好后先看看它能做什么，再决定是否启用。")}
       </p>
       {error && (
         <p role="alert" className="text-sm break-words text-destructive">
@@ -144,9 +148,9 @@ export function AgentZeroPlugins() {
         }}
       >
         <label className="block space-y-2 text-sm">
-          <span>插件 GitHub 仓库</span>
+          <span>{t("插件 GitHub 仓库")}</span>
           <Input
-            aria-label="插件 GitHub 仓库"
+            aria-label={t("插件 GitHub 仓库")}
             type="url"
             required
             value={repository}
@@ -156,33 +160,36 @@ export function AgentZeroPlugins() {
         </label>
         <div className="flex flex-wrap items-end gap-3">
           <label className="min-w-0 flex-1 space-y-2 text-sm">
-            <span>版本、分支或提交</span>
+            <span>{t("版本、分支或提交")}</span>
             <Input
-              aria-label="插件版本"
+              aria-label={t("插件版本")}
               required
               value={ref}
               onChange={(event) => setRef(event.target.value)}
             />
           </label>
           <Button type="submit" disabled={!!busy || !repository.trim() || !ref.trim()}>
-            {busy === "install" ? "正在安装…" : "安装插件"}
+            {busy === "install" ? t("正在安装…") : t("安装插件")}
           </Button>
         </div>
       </form>
       {catalog && (
         <div className="space-y-3 border-t border-border pt-4">
           <Input
-            aria-label="搜索社区插件"
-            placeholder="搜索名称、用途或标签"
+            aria-label={t("搜索社区插件")}
+            placeholder={t("搜索名称、用途或标签")}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
           <p className="text-xs text-muted-foreground">
-            社区插件目录 {catalog.length} 项，匹配 {matches.length}{" "}
-            项。安装后检查具体兼容范围。
+            {t(
+              "社区插件目录 {0} 项，匹配 {1} 项。安装后检查具体兼容范围。",
+              catalog.length,
+              matches.length
+            )}
           </p>
           <ul
-            aria-label="社区插件目录"
+            aria-label={t("社区插件目录")}
             className="max-h-80 divide-y divide-border overflow-y-auto"
           >
             {matches.slice(0, 30).map((item) => (
@@ -198,7 +205,7 @@ export function AgentZeroPlugins() {
                     rel="noreferrer"
                     className="mt-1 inline-block text-xs underline underline-offset-4"
                   >
-                    查看源码
+                    {t("查看源码")}
                   </a>
                 </div>
                 <Button
@@ -225,33 +232,33 @@ export function AgentZeroPlugins() {
                   }
                 >
                   {!item.commit
-                    ? "索引缺少版本"
+                    ? t("索引缺少版本")
                     : busy === item.id
-                      ? "安装中…"
+                      ? t("安装中…")
                       : installed.some(
                             (row) => row.id === item.id && row.commit === item.commit
                           )
-                        ? "已安装"
-                        : "安装"}
+                        ? t("已安装")
+                        : t("安装")}
                 </Button>
               </li>
             ))}
           </ul>
           {matches.length > 30 && (
             <p className="text-xs text-muted-foreground">
-              当前显示前 30 项，输入更具体的关键词缩小范围。
+              {t("当前显示前 30 项，输入更具体的关键词缩小范围。")}
             </p>
           )}
         </div>
       )}
       <div className="space-y-4 border-t border-border pt-4">
-        <h3 className="text-sm font-medium">已安装插件</h3>
+        <h3 className="text-sm font-medium">{t("已安装插件")}</h3>
         {loading ? (
-          <p className="text-sm text-muted-foreground">正在读取…</p>
+          <p className="text-sm text-muted-foreground">{t("正在读取…")}</p>
         ) : (
           !installed.length && (
             <p className="text-sm text-muted-foreground">
-              尚未安装。可以先试 Ripgrep Search，或从社区目录选择插件。
+              {t("尚未安装。可以先试 Ripgrep Search，或从社区目录选择插件。")}
             </p>
           )
         )}
@@ -280,23 +287,29 @@ export function AgentZeroPlugins() {
                   )
                 }
               >
-                {item.enabled ? "停用" : item.tools.length ? "启用工具" : "需适配"}
+                {item.enabled
+                  ? t("停用")
+                  : item.tools.length
+                    ? t("启用工具")
+                    : t("需适配")}
               </Button>
             </div>
             <p className="text-sm leading-6 break-words text-muted-foreground">
               {displayText(item.description)}
             </p>
             <p className="text-xs leading-5 break-words">
-              可调用工具：{item.tools.join("、") || "无 Python 工具入口"}
-              。启用后仍需验证其运行依赖。
+              {t(
+                "可调用工具：{0}。启用后仍需验证其运行依赖。",
+                item.tools.join("、") || t("无 Python 工具入口")
+              )}
             </p>
             {item.unsupported.length > 0 && (
               <p className="text-xs leading-5 text-muted-foreground">
-                当前未接入：{item.unsupported.map(displayText).join("；")}。
+                {t("当前未接入：{0}", item.unsupported.map(displayText).join("；"))}。
               </p>
             )}
             <details className="text-sm">
-              <summary className="cursor-pointer">工具配置</summary>
+              <summary className="cursor-pointer">{t("工具配置")}</summary>
               <form
                 className="mt-3 space-y-3"
                 onSubmit={(event) => {
@@ -316,7 +329,7 @@ export function AgentZeroPlugins() {
                 }}
               >
                 <Textarea
-                  aria-label={`${displayText(item.title)} 工具配置`}
+                  aria-label={t("{0} 工具配置", displayText(item.title))}
                   className="min-h-32 font-mono text-xs"
                   value={drafts[item.id] ?? JSON.stringify(item.config, null, 2)}
                   maxLength={8000}
@@ -328,10 +341,10 @@ export function AgentZeroPlugins() {
                   }
                 />
                 <p className="text-xs leading-5 text-muted-foreground">
-                  填写普通 JSON 参数。密码不要填在这里。
+                  {t("填写普通 JSON 参数。密码不要填在这里。")}
                 </p>
                 <Button type="submit" size="sm" variant="outline" disabled={!!busy}>
-                  保存工具配置
+                  {t("保存工具配置")}
                 </Button>
               </form>
             </details>

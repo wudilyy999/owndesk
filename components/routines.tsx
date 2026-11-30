@@ -10,6 +10,7 @@ import { describeSchedule } from "@/lib/schedule"
 import type { RoutinePlan, routineOverview } from "@/lib/routines"
 import { ScheduleFields } from "@/components/schedule-fields"
 import { ReportComparison } from "@/components/report-comparison"
+import { translateMessage, useLocale, useT } from "@/lib/i18n/client"
 
 type Overview = Awaited<ReturnType<typeof routineOverview>>
 const selectClass = "h-9 w-full rounded-md border bg-transparent px-2 text-sm"
@@ -28,6 +29,9 @@ const statusLabels: Record<string, string> = {
 }
 
 export function Routines({ initial }: { initial: Overview }) {
+  const t = useT()
+  const locale = useLocale()
+
   const [data, setData] = useState(initial)
   const [webhook, setWebhook] = useState<{ url: string; token: string } | null>(null)
   const empty: RoutinePlan = {
@@ -61,7 +65,7 @@ export function Routines({ initial }: { initial: Overview }) {
         body: JSON.stringify(body),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error)
+      if (!response.ok) throw new Error(translateMessage(result.error))
       if (body.action === "webhook") setWebhook(result)
       else setData(result)
       return true
@@ -74,20 +78,22 @@ export function Routines({ initial }: { initial: Overview }) {
   }
   const date = (value: string | null, zone: string) =>
     value
-      ? new Date(value).toLocaleString("zh-CN", { timeZone: zone, hour12: false })
-      : "无后续计划"
+      ? new Date(value).toLocaleString(locale, { timeZone: zone, hour12: false })
+      : t("无后续计划")
   return (
     <PageLayout
-      title="定时任务"
-      description="让助手按时间或在网页变化时自动做事，比如每天早上整理邮件、每周一出周报。"
+      title={t("定时任务")}
+      description={t(
+        "让助手按时间或在网页变化时自动做事，比如每天早上整理邮件、每周一出周报。"
+      )}
     >
       {webhook && (
         <div role="status" className="space-y-2 rounded border p-3 text-xs">
-          <p>Webhook 地址：{webhook.url}</p>
+          <p>{t("Webhook 地址：{0}", webhook.url)}</p>
           <p className="break-all">Bearer token：{webhook.token}</p>
-          <p>事件内容：{"{ id: 唯一事件编号, data: 事件内容 }"}</p>
+          <p>{t("事件内容：{ id: 唯一事件编号, data: 事件内容 }")}</p>
           <Button size="sm" onClick={() => setWebhook(null)}>
-            收起令牌
+            {t("收起令牌")}
           </Button>
         </div>
       )}
@@ -102,7 +108,7 @@ export function Routines({ initial }: { initial: Overview }) {
         </p>
       )}
       <form
-        aria-label="例程计划"
+        aria-label={t("例程计划")}
         className="card space-y-4"
         onSubmit={async (event) => {
           event.preventDefault()
@@ -115,14 +121,14 @@ export function Routines({ initial }: { initial: Overview }) {
           ) {
             setEditing(null)
             setDraft(empty)
-            setMessage("已保存，下次运行时生效。")
+            setMessage(t("已保存，下次运行时生效。"))
           }
         }}
       >
-        <h2 className="font-medium">{editing ? "编辑计划" : "新建计划"}</h2>
+        <h2 className="font-medium">{editing ? t("编辑计划") : t("新建计划")}</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="space-y-2 text-sm">
-            名称
+            {t("名称")}
             <Input
               required
               maxLength={60}
@@ -131,16 +137,16 @@ export function Routines({ initial }: { initial: Overview }) {
             />
           </label>
           <label className="space-y-2 text-sm">
-            由哪个助手做
+            {t("由哪个助手做")}
             <select
-              aria-label="执行助手"
+              aria-label={t("执行助手")}
               required
               className={selectClass}
               value={draft.agentId}
               onChange={(e) => set("agentId", e.target.value)}
             >
               <option value="" disabled>
-                选择助手
+                {t("选择助手")}
               </option>
               {data.agents.map((agent) => (
                 <option key={agent.id} value={agent.id}>
@@ -151,13 +157,13 @@ export function Routines({ initial }: { initial: Overview }) {
           </label>
         </div>
         <fieldset className="space-y-2 rounded-lg border p-3 text-sm">
-          <legend className="px-1">可以请哪些助手帮忙（可选）</legend>
+          <legend className="px-1">{t("可以请哪些助手帮忙（可选）")}</legend>
           <div className="flex flex-wrap gap-x-5 gap-y-2">
             {[
               ...data.agents,
               ...draft.delegateAgentIds
                 .filter((id) => !data.agents.some((agent) => agent.id === id))
-                .map((id) => ({ id, name: "已删除的助手（取消勾选后保存）" })),
+                .map((id) => ({ id, name: t("已删除的助手（取消勾选后保存）") })),
             ].map((agent) => (
               <label key={agent.id} className="flex items-center gap-2 break-all">
                 <input
@@ -178,14 +184,14 @@ export function Routines({ initial }: { initial: Overview }) {
           </div>
         </fieldset>
         <label className="block space-y-2 text-sm">
-          每次要做的工作
+          {t("每次要做的工作")}
           <textarea
             required
             maxLength={4000}
             className="min-h-24 w-full rounded-md border bg-transparent p-3"
             value={draft.prompt}
             onChange={(e) => set("prompt", e.target.value)}
-            placeholder="下载上一完整自然周报表，检查日期和字段，汇总变化。"
+            placeholder={t("下载上一完整自然周报表，检查日期和字段，汇总变化。")}
           />
         </label>
         <div className="grid gap-4 sm:grid-cols-3">
@@ -194,9 +200,9 @@ export function Routines({ initial }: { initial: Overview }) {
             set={(key, value) => setDraft((old) => ({ ...old, [key]: value }))}
           />
           <label className="block space-y-2">
-            触发方式
+            {t("触发方式")}
             <select
-              aria-label="触发方式"
+              aria-label={t("触发方式")}
               className={selectClass}
               value={draft.eventTrigger?.kind ?? "time"}
               onChange={(event) =>
@@ -214,15 +220,15 @@ export function Routines({ initial }: { initial: Overview }) {
                 )
               }
             >
-              <option value="time">按时间</option>
-              <option value="url_change">网页内容变化</option>
-              <option value="webhook">外部事件</option>
+              <option value="time">{t("按时间")}</option>
+              <option value="url_change">{t("网页内容变化")}</option>
+              <option value="webhook">{t("外部事件")}</option>
             </select>
           </label>
           {draft.eventTrigger?.kind === "url_change" && (
             <>
               <label className="block space-y-2">
-                监听地址
+                {t("监听地址")}
                 <Input
                   type="url"
                   required
@@ -240,7 +246,7 @@ export function Routines({ initial }: { initial: Overview }) {
                 />
               </label>
               <label className="block space-y-2">
-                检查间隔（分钟）
+                {t("检查间隔（分钟）")}
                 <Input
                   type="number"
                   min={1}
@@ -261,24 +267,24 @@ export function Routines({ initial }: { initial: Overview }) {
             </>
           )}
           <label className="space-y-2 text-sm">
-            日期范围
+            {t("日期范围")}
             <select
-              aria-label="日期范围"
+              aria-label={t("日期范围")}
               className={selectClass}
               value={draft.dateRange}
               onChange={(e) =>
                 set("dateRange", e.target.value as RoutinePlan["dateRange"])
               }
             >
-              <option value="none">按任务说明</option>
-              <option value="previous_week">上一完整自然周（周一至周日）</option>
+              <option value="none">{t("按任务说明")}</option>
+              <option value="previous_week">{t("上一完整自然周（周一至周日）")}</option>
             </select>
           </label>
         </div>
         <details className="space-y-3 text-sm">
-          <summary className="cursor-pointer">结果检查和花费上限（可选）</summary>
+          <summary className="cursor-pointer">{t("结果检查和花费上限（可选）")}</summary>
           <label className="block space-y-2">
-            要交付的 CSV 文件（不填就不检查）
+            {t("要交付的 CSV 文件（不填就不检查）")}
             <Input
               value={draft.completionContract.artifact?.path ?? ""}
               onChange={(e) =>
@@ -299,7 +305,7 @@ export function Routines({ initial }: { initial: Overview }) {
             />
           </label>
           <p className="text-xs text-muted-foreground">
-            会检查文件里有 date 和 amount 两列，日期在本次范围内。
+            {t("会检查文件里有 date 和 amount 两列，日期在本次范围内。")}
           </p>
           <label className="flex items-center gap-2">
             <input
@@ -342,15 +348,15 @@ export function Routines({ initial }: { initial: Overview }) {
                   })
               }}
             />
-            比较前后两周报表
+            {t("比较前后两周报表")}
           </label>
           {draft.completionContract.comparison && (
             <div
-              aria-label="报表比较规则"
+              aria-label={t("报表比较规则")}
               className="grid gap-3 border-l pl-4 sm:grid-cols-2"
             >
               <label className="space-y-2">
-                基期 CSV 路径
+                {t("基期 CSV 路径")}
                 <Input
                   required
                   value={draft.completionContract.comparison.baseline.path}
@@ -369,7 +375,7 @@ export function Routines({ initial }: { initial: Overview }) {
                 />
               </label>
               <label className="space-y-2">
-                求和数值列
+                {t("求和数值列")}
                 <Input
                   required
                   value={draft.completionContract.comparison.valueColumn}
@@ -385,9 +391,9 @@ export function Routines({ initial }: { initial: Overview }) {
                 />
               </label>
               <label className="space-y-2">
-                比较方式
+                {t("比较方式")}
                 <select
-                  aria-label="比较方式"
+                  aria-label={t("比较方式")}
                   className={selectClass}
                   value={draft.completionContract.comparison.kind}
                   onChange={(e) =>
@@ -400,12 +406,12 @@ export function Routines({ initial }: { initial: Overview }) {
                     })
                   }
                 >
-                  <option value="percent">百分比变化幅度</option>
-                  <option value="absolute">差额绝对值</option>
+                  <option value="percent">{t("百分比变化幅度")}</option>
+                  <option value="absolute">{t("差额绝对值")}</option>
                 </select>
               </label>
               <label className="space-y-2">
-                变化阈值
+                {t("变化阈值")}
                 <Input
                   required
                   inputMode="decimal"
@@ -422,9 +428,9 @@ export function Routines({ initial }: { initial: Overview }) {
                 />
               </label>
               <label className="space-y-2">
-                变化方向
+                {t("变化方向")}
                 <select
-                  aria-label="变化方向"
+                  aria-label={t("变化方向")}
                   className={selectClass}
                   value={draft.completionContract.comparison.direction}
                   onChange={(e) =>
@@ -437,15 +443,15 @@ export function Routines({ initial }: { initial: Overview }) {
                     })
                   }
                 >
-                  <option value="any">任意方向</option>
-                  <option value="increase">增加</option>
-                  <option value="decrease">减少</option>
+                  <option value="any">{t("任意方向")}</option>
+                  <option value="increase">{t("增加")}</option>
+                  <option value="decrease">{t("减少")}</option>
                 </select>
               </label>
               <label className="space-y-2">
-                完成通知
+                {t("完成通知")}
                 <select
-                  aria-label="完成通知"
+                  aria-label={t("完成通知")}
                   className={selectClass}
                   value={draft.completionContract.comparison.notify}
                   onChange={(e) =>
@@ -458,12 +464,12 @@ export function Routines({ initial }: { initial: Overview }) {
                     })
                   }
                 >
-                  <option value="on_change">仅达到变化条件时</option>
-                  <option value="always">每次完成</option>
+                  <option value="on_change">{t("仅达到变化条件时")}</option>
+                  <option value="always">{t("每次完成")}</option>
                 </select>
               </label>
               <p className="text-xs text-muted-foreground sm:col-span-2">
-                拿上周和再前一周的合计比较。文件缺失或数字有问题时也会提醒你。
+                {t("拿上周和再前一周的合计比较。文件缺失或数字有问题时也会提醒你。")}
               </p>
             </div>
           )}
@@ -478,15 +484,15 @@ export function Routines({ initial }: { initial: Overview }) {
                 })
               }
             />
-            成果需要我确认
+            {t("成果需要我确认")}
           </label>
           <label className="block space-y-2">
-            最多操作几步
+            {t("最多操作几步")}
             <Input
               type="number"
               min={1}
               max={200}
-              placeholder="留空不限"
+              placeholder={t("留空不限")}
               value={draft.budget.maxSteps ?? ""}
               onChange={(e) => {
                 const { maxSteps: _old, ...rest } = draft.budget
@@ -505,11 +511,11 @@ export function Routines({ initial }: { initial: Overview }) {
             checked={draft.enabled}
             onChange={(e) => set("enabled", e.target.checked)}
           />
-          启用计划
+          {t("启用计划")}
         </label>
         <div className="flex flex-wrap gap-3">
           <Button type="submit" disabled={busy || !data.agents.length}>
-            {editing ? "保存计划" : "创建计划"}
+            {editing ? t("保存计划") : t("创建计划")}
           </Button>
           {editing && (
             <Button
@@ -520,25 +526,25 @@ export function Routines({ initial }: { initial: Overview }) {
                 setDraft(empty)
               }}
             >
-              取消编辑
+              {t("取消编辑")}
             </Button>
           )}
         </div>
         {!data.agents.length && (
           <p className="text-sm">
-            先到
+            {t("先到")}
             <Link href="/settings" className="underline">
-              设置
+              {t("设置")}
             </Link>
-            连接模型并创建助手。
+            {t("连接模型并创建助手。")}
           </p>
         )}
       </form>
-      <section aria-label="已保存计划" className="card space-y-4">
-        <h2 className="font-medium">已保存计划</h2>
+      <section aria-label={t("已保存计划")} className="card space-y-4">
+        <h2 className="font-medium">{t("已保存计划")}</h2>
         {!data.routines.length && (
           <p className="text-sm text-muted-foreground">
-            还没有例程，创建一条计划开始重复工作。
+            {t("还没有例程，创建一条计划开始重复工作。")}
           </p>
         )}
         {data.routines.map((routine) => (
@@ -546,28 +552,32 @@ export function Routines({ initial }: { initial: Overview }) {
             <h3 className="font-medium">
               {routine.name}
               <span className="ml-3 text-xs text-muted-foreground">
-                v{routine.planVersion} · {routine.enabled ? "已启用" : "已暂停"}
+                v{routine.planVersion} · {routine.enabled ? t("已启用") : t("已暂停")}
               </span>
             </h3>
             <p className="text-sm">
-              {routine.agentName} · {describeSchedule(routine.schedule)} ·{" "}
+              {routine.agentName} · {describeSchedule(routine.schedule, t)} ·{" "}
               {routine.timeZone}
             </p>
             <p className="text-sm text-muted-foreground">
-              交接：
-              {routine.delegateAgentIds.length
-                ? routine.delegateAgentIds
-                    .map((id) => data.agents.find((agent) => agent.id === id)?.name ?? id)
-                    .join("、")
-                : "关闭"}
+              {t(
+                "交接：{0}",
+                routine.delegateAgentIds.length
+                  ? routine.delegateAgentIds
+                      .map(
+                        (id) => data.agents.find((agent) => agent.id === id)?.name ?? id
+                      )
+                      .join("、")
+                  : t("关闭")
+              )}
             </p>
             <p className="text-sm text-muted-foreground">
-              下次：{date(routine.nextRunAt, routine.timeZone)}
+              {t("下次：{0}", date(routine.nextRunAt, routine.timeZone))}
               {routine.eventTrigger && (
                 <p className="text-xs">
                   {routine.eventTrigger.kind === "url_change"
-                    ? `监听 ${routine.eventTrigger.url}`
-                    : "外部事件触发"}
+                    ? t("监听 {0}", routine.eventTrigger.url)
+                    : t("外部事件触发")}
                 </p>
               )}
               {routine.eventTrigger?.kind === "webhook" && (
@@ -576,11 +586,11 @@ export function Routines({ initial }: { initial: Overview }) {
                   disabled={busy}
                   onClick={() => void mutate({ action: "webhook", id: routine.id })}
                 >
-                  生成事件令牌
+                  {t("生成事件令牌")}
                 </Button>
               )}
               {routine.schedule.kind === "once" && !routine.enabled
-                ? "；已受理任务见下方历史。"
+                ? t("；已受理任务见下方历史。")
                 : ""}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -594,7 +604,7 @@ export function Routines({ initial }: { initial: Overview }) {
                   setMessage("")
                 }}
               >
-                编辑 {routine.name}
+                {t("编辑 {0}", routine.name)}
               </Button>
               <Button
                 size="sm"
@@ -609,10 +619,10 @@ export function Routines({ initial }: { initial: Overview }) {
                       enabled: !routine.enabled,
                     })
                   )
-                    setMessage("已更新启用状态。已受理任务保持不变。")
+                    setMessage(t("已更新启用状态。已受理任务保持不变。"))
                 }}
               >
-                {routine.enabled ? "暂停" : "启用"} {routine.name}
+                {routine.enabled ? t("暂停") : t("启用")} {routine.name}
               </Button>
               <Button
                 size="sm"
@@ -634,17 +644,20 @@ export function Routines({ initial }: { initial: Overview }) {
                         requestId,
                       })
                     ) {
-                      setMessage("已受理。工作站忙时等待排队，可在历史中打开任务。")
+                      setMessage(t("已受理。工作站忙时等待排队，可在历史中打开任务。"))
                       sessionStorage.removeItem(key)
                     }
                   } catch (error) {
                     setError(
-                      `请求键存储失败，请先核对运行历史：${error instanceof Error ? error.message : String(error)}`
+                      t(
+                        "请求键存储失败，请先核对运行历史：{0}",
+                        error instanceof Error ? error.message : String(error)
+                      )
                     )
                   }
                 }}
               >
-                立即运行 {routine.name}
+                {t("立即运行 {0}", routine.name)}
               </Button>
               <Button
                 size="sm"
@@ -653,7 +666,7 @@ export function Routines({ initial }: { initial: Overview }) {
                 onClick={async () => {
                   if (
                     window.confirm(
-                      `删除计划“${routine.name}”？已经受理的任务和历史会保留。`
+                      t("删除计划“{0}”？已经受理的任务和历史会保留。", routine.name)
                     )
                   )
                     await mutate({
@@ -663,15 +676,15 @@ export function Routines({ initial }: { initial: Overview }) {
                     })
                 }}
               >
-                删除 {routine.name}
+                {t("删除 {0}", routine.name)}
               </Button>
             </div>
           </article>
         ))}
       </section>
-      <section aria-label="运行历史" className="card space-y-4">
+      <section aria-label={t("运行历史")} className="card space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-medium">最近 50 次运行</h2>
+          <h2 className="font-medium">{t("最近 50 次运行")}</h2>
           <Button
             variant="outline"
             size="sm"
@@ -682,7 +695,7 @@ export function Routines({ initial }: { initial: Overview }) {
               try {
                 const response = await fetch("/api/routines")
                 const result = await response.json()
-                if (!response.ok) throw new Error(result.error)
+                if (!response.ok) throw new Error(translateMessage(result.error))
                 setData(result)
               } catch (error) {
                 setError(error instanceof Error ? error.message : String(error))
@@ -691,25 +704,27 @@ export function Routines({ initial }: { initial: Overview }) {
               }
             }}
           >
-            刷新状态
+            {t("刷新状态")}
           </Button>
         </div>
         {data.runs.length === 0 && (
           <p className="text-sm text-muted-foreground">
-            还没有运行过。到时间后，每次运行都会出现在这里。
+            {t("还没有运行过。到时间后，每次运行都会出现在这里。")}
           </p>
         )}
         {data.runs.map((run) => (
           <article key={run.id} className="space-y-2 border-b pb-4 text-sm">
             <div className="flex flex-wrap justify-between gap-2">
               <p>
-                {run.name} · v{run.plan_version ?? "旧版"} ·{" "}
-                {run.trigger === "manual" ? "手动" : "定时"}
+                {run.name} · v{run.plan_version ?? t("旧版")} ·{" "}
+                {run.trigger === "manual" ? t("手动") : t("定时")}
               </p>
               <p>
-                {statusLabels[run.task_status ?? run.status] ??
-                  run.task_status ??
-                  run.status}
+                {t(
+                  statusLabels[run.task_status ?? run.status] ??
+                    run.task_status ??
+                    run.status
+                )}
               </p>
             </div>
             <p className="text-muted-foreground">
@@ -717,9 +732,7 @@ export function Routines({ initial }: { initial: Overview }) {
               {run.time_zone ?? data.ownerTimeZone}
             </p>
             {run.range && (
-              <p>
-                固定日期：{run.range.from} 至 {run.range.to}
-              </p>
+              <p>{t("固定日期：{0} 至 {1}", run.range.from, run.range.to)}</p>
             )}
             {run.detail && (
               <p className="break-words text-muted-foreground">{run.detail}</p>
@@ -730,7 +743,7 @@ export function Routines({ initial }: { initial: Overview }) {
                 href={`/?task=${encodeURIComponent(run.task_id)}`}
                 className="underline underline-offset-4"
               >
-                打开任务
+                {t("打开任务")}
               </Link>
             )}
           </article>

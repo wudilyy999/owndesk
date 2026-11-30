@@ -2,6 +2,7 @@
 import { Input } from "@/components/ui/input"
 import { WEEKDAYS } from "@/lib/schedule"
 import type { ObjectiveSchedule, RoutineSchedule } from "@/db/schema"
+import { useT } from "@/lib/i18n/client"
 const selectClass = "h-9 w-full rounded-md border bg-transparent px-2 text-sm"
 export function ScheduleFields({
   draft,
@@ -10,12 +11,14 @@ export function ScheduleFields({
   draft: ObjectiveSchedule
   set: <K extends keyof ObjectiveSchedule>(key: K, value: ObjectiveSchedule[K]) => void
 }) {
+  const t = useT()
+
   return (
     <>
       <label className="space-y-2 text-sm">
-        计划类型
+        {t("计划类型")}
         <select
-          aria-label="计划类型"
+          aria-label={t("计划类型")}
           className={selectClass}
           value={draft.schedule.kind}
           onChange={(e) => {
@@ -32,15 +35,15 @@ export function ScheduleFields({
             )
           }}
         >
-          <option value="daily">每天</option>
-          <option value="weekdays">工作日</option>
-          <option value="weekly">每周</option>
-          <option value="hourly">每隔几小时</option>
-          <option value="once">一次性</option>
+          <option value="daily">{t("每天")}</option>
+          <option value="weekdays">{t("工作日")}</option>
+          <option value="weekly">{t("每周")}</option>
+          <option value="hourly">{t("每隔几小时")}</option>
+          <option value="once">{t("一次性")}</option>
         </select>
       </label>
       <label className="space-y-2 text-sm">
-        IANA 时区
+        {t("IANA 时区")}
         <Input
           required
           value={draft.timeZone}
@@ -50,7 +53,7 @@ export function ScheduleFields({
       </label>
       {draft.schedule.kind === "once" ? (
         <label className="space-y-2 text-sm">
-          当地日期与时间
+          {t("当地日期与时间")}
           <input
             required
             type="datetime-local"
@@ -63,7 +66,7 @@ export function ScheduleFields({
         </label>
       ) : draft.schedule.kind === "hourly" ? (
         <label className="space-y-2 text-sm">
-          间隔小时
+          {t("间隔小时")}
           <Input
             required
             type="number"
@@ -77,7 +80,7 @@ export function ScheduleFields({
         </label>
       ) : (
         <label className="space-y-2 text-sm">
-          当地时间
+          {t("当地时间")}
           <input
             required
             type="time"
@@ -94,9 +97,9 @@ export function ScheduleFields({
       )}
       {draft.schedule.kind === "weekly" && (
         <label className="space-y-2 text-sm">
-          星期
+          {t("星期")}
           <select
-            aria-label="星期"
+            aria-label={t("星期")}
             className={selectClass}
             value={draft.schedule.day}
             onChange={(e) =>
@@ -108,24 +111,24 @@ export function ScheduleFields({
           >
             {WEEKDAYS.map((name, day) => (
               <option key={day} value={day}>
-                {name}
+                {t(name)}
               </option>
             ))}
           </select>
         </label>
       )}
       <label className="space-y-2 text-sm">
-        漏跑策略
+        {t("漏跑策略")}
         <select
-          aria-label="漏跑策略"
+          aria-label={t("漏跑策略")}
           className={selectClass}
           value={draft.missedRunPolicy}
           onChange={(e) =>
             set("missedRunPolicy", e.target.value as ObjectiveSchedule["missedRunPolicy"])
           }
         >
-          <option value="latest">只补最近一次</option>
-          <option value="skip">跳过延迟超过 60 秒的触发</option>
+          <option value="latest">{t("只补最近一次")}</option>
+          <option value="skip">{t("跳过延迟超过 60 秒的触发")}</option>
         </select>
       </label>
     </>

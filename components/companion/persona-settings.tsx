@@ -8,6 +8,7 @@ import { PushSettings } from "@/components/companion-push"
 import type { Companion as CompanionRow } from "@/db/schema"
 import type { TypingPace } from "@/lib/companion/pacing"
 import { api, send, type View } from "./shared"
+import { useT } from "@/lib/i18n/client"
 const field = "space-y-1 text-sm"
 
 type Rhythm = CompanionRow["rhythm"]
@@ -24,6 +25,8 @@ function BlockRow({
   onRemove?: () => void
   labeled?: boolean
 }) {
+  const t = useT()
+
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Input
@@ -32,7 +35,7 @@ function BlockRow({
         value={block.start}
         onChange={(event) => onChange({ ...block, start: event.target.value })}
       />
-      <span className="text-xs text-faint">到</span>
+      <span className="text-xs text-faint">{t("到")}</span>
       <Input
         type="time"
         className="w-28"
@@ -42,7 +45,7 @@ function BlockRow({
       {labeled && (
         <Input
           className="w-32"
-          placeholder="在做什么"
+          placeholder={t("在做什么")}
           maxLength={40}
           value={block.label ?? ""}
           onChange={(event) => onChange({ ...block, label: event.target.value })}
@@ -50,7 +53,7 @@ function BlockRow({
       )}
       {onRemove && (
         <Button type="button" size="sm" variant="ghost" onClick={onRemove}>
-          删除
+          {t("删除")}
         </Button>
       )}
     </div>
@@ -65,13 +68,17 @@ function RhythmFields({
   rhythm: Rhythm
   onChange: (rhythm: Rhythm) => void
 }) {
+  const t = useT()
+
   return (
     <fieldset className="space-y-2 rounded-xl border border-border p-3">
-      <legend className="px-1 text-sm">她的作息（按她的时区）</legend>
+      <legend className="px-1 text-sm">{t("作息（按助手的时区）")}</legend>
       <p className="text-xs text-faint">
-        睡觉、午休和外出时，她仍会回复你，但回得短、带着状态；不会自己上网，也不会主动发消息。
+        {t(
+          "睡觉、午休和外出时，它仍会回复你，但回得短、带着状态；不会自己上网，也不会主动发消息。"
+        )}
       </p>
-      <p className="text-xs">睡觉</p>
+      <p className="text-xs">{t("睡觉")}</p>
       <BlockRow
         block={rhythm.sleep}
         onChange={(sleep) => onChange({ ...rhythm, sleep })}
@@ -87,12 +94,12 @@ function RhythmFields({
             })
           }
         />
-        午休
+        {t("午休")}
       </label>
       {rhythm.nap && (
         <BlockRow block={rhythm.nap} onChange={(nap) => onChange({ ...rhythm, nap })} />
       )}
-      <p className="text-xs">外出（上班、通勤等，最多 6 段）</p>
+      <p className="text-xs">{t("外出（上班、通勤等，最多 6 段）")}</p>
       {rhythm.away.map((block, index) => (
         <BlockRow
           key={index}
@@ -117,11 +124,11 @@ function RhythmFields({
           onClick={() =>
             onChange({
               ...rhythm,
-              away: [...rhythm.away, { start: "09:00", end: "12:00", label: "上班" }],
+              away: [...rhythm.away, { start: "09:00", end: "12:00", label: t("上班") }],
             })
           }
         >
-          添加外出时段
+          {t("添加外出时段")}
         </Button>
       )}
     </fieldset>
@@ -142,6 +149,8 @@ export function SettingsForm({
   view: View
   onSaved: (view: View) => void
 }) {
+  const t = useT()
+
   const [form, setForm] = useState(view)
   const [adult, setAdult] = useState(false),
     [times, setTimes] = useState(view.lifeTimes.join(", ")),
@@ -178,7 +187,7 @@ export function SettingsForm({
         })
       )
       onSaved({ ...saved, name: form.name })
-      setMessage("已保存")
+      setMessage(t("已保存"))
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
     }
@@ -200,7 +209,7 @@ export function SettingsForm({
   return (
     <section className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-6">
       <label className={field}>
-        名字
+        {t("名字")}
         <Input
           value={form.name}
           maxLength={40}
@@ -209,7 +218,7 @@ export function SettingsForm({
       </label>
       {personaFields.map(([key, label]) => (
         <label key={key} className={field}>
-          {label}
+          {t(label)}
           <Textarea
             rows={key === "callsYou" ? 1 : 2}
             value={form.persona[key]}
@@ -220,7 +229,7 @@ export function SettingsForm({
         </label>
       ))}
       <fieldset className={field}>
-        <legend>关系</legend>
+        <legend>{t("关系")}</legend>
         <div className="flex gap-2">
           {(["friend", "partner"] as const).map((mode) => (
             <Button
@@ -230,7 +239,7 @@ export function SettingsForm({
               variant={form.mode === mode ? "secondary" : "ghost"}
               onClick={() => set("mode", mode)}
             >
-              {mode === "friend" ? "朋友" : "恋人"}
+              {mode === "friend" ? t("朋友") : t("恋人")}
             </Button>
           ))}
         </div>
@@ -241,53 +250,53 @@ export function SettingsForm({
               checked={adult}
               onChange={(event) => setAdult(event.target.checked)}
             />
-            我确认自己已年满 18 岁
+            {t("我确认自己已年满 18 岁")}
           </label>
         )}
       </fieldset>
       <label className={field}>
-        时区
+        {t("时区")}
         <Input
           value={form.timeZone}
           onChange={(event) => set("timeZone", event.target.value)}
         />
       </label>
       <label className={field}>
-        打字节奏
+        {t("打字节奏")}
         <select
-          aria-label="打字节奏"
+          aria-label={t("打字节奏")}
           value={form.typingPace}
           onChange={(event) => set("typingPace", event.target.value as TypingPace)}
           className="h-9 w-full rounded-md border border-border bg-surface px-2 text-sm"
         >
-          <option value="natural">自然（像真人一样一条一条发）</option>
-          <option value="fast">快（间隔短一些）</option>
-          <option value="off">关闭（一次全部显示）</option>
+          <option value="natural">{t("自然（像真人一样一条一条发）")}</option>
+          <option value="fast">{t("快（间隔短一些）")}</option>
+          <option value="off">{t("关闭（一次全部显示）")}</option>
         </select>
       </label>
       <RhythmFields rhythm={form.rhythm} onChange={(rhythm) => set("rhythm", rhythm)} />
       <fieldset className="space-y-2 rounded-xl border border-border p-3">
-        <legend className="px-1 text-sm">她自己的生活</legend>
+        <legend className="px-1 text-sm">{t("空闲活动")}</legend>
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
             checked={form.lifeEnabled}
             onChange={(event) => set("lifeEnabled", event.target.checked)}
           />
-          没有任务时，让她按作息自己上网、读东西、写日记（会产生模型费用）
+          {t("没有任务时，让它按作息自己上网、读东西、写日记（会产生模型费用）")}
         </label>
         <label className={field}>
-          每天几点开始（最多 4 个，逗号分隔，如 10:30, 20:30）
+          {t("每天几点开始（最多 4 个，逗号分隔，如 10:30, 20:30）")}
           <Input value={times} onChange={(event) => setTimes(event.target.value)} />
         </label>
         <label className={field}>
-          每天费用上限（美元，最高 5）
+          {t("每天费用上限（美元，最高 5）")}
           <Input
             type="number"
             min={0}
             max={5}
             step={0.05}
-            placeholder="留空不限"
+            placeholder={t("留空不限")}
             value={
               form.lifeDailyBudgetMicros === null ? "" : form.lifeDailyBudgetMicros / 1e6
             }
@@ -302,12 +311,12 @@ export function SettingsForm({
           />
         </label>
         <label className={field}>
-          每次最多步数（5–60）
+          {t("每次最多步数（5–60）")}
           <Input
             type="number"
             min={5}
             max={60}
-            placeholder="留空不限"
+            placeholder={t("留空不限")}
             value={form.lifeSessionMaxSteps ?? ""}
             onChange={(event) =>
               set(
@@ -318,21 +327,23 @@ export function SettingsForm({
           />
         </label>
         <p className="text-xs text-faint">
-          上限留空就不限制。设了每天费用上限时，模型要先在“用量与预算”里有价格才会开始。
+          {t(
+            "上限留空就不限制。设了每天费用上限时，模型要先在“用量与预算”里有价格才会开始。"
+          )}
         </p>
       </fieldset>
       <fieldset className="space-y-2 rounded-xl border border-border p-3">
-        <legend className="px-1 text-sm">主动分享</legend>
+        <legend className="px-1 text-sm">{t("主动分享")}</legend>
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
             checked={form.sharesPaused}
             onChange={(event) => set("sharesPaused", event.target.checked)}
           />
-          暂停分享
+          {t("暂停分享")}
         </label>
         <label className={field}>
-          每天最多几条（0–5）
+          {t("每天最多几条（0–5）")}
           <Input
             type="number"
             min={0}
@@ -343,14 +354,14 @@ export function SettingsForm({
         </label>
         <div className="flex gap-2">
           <label className={field}>
-            免打扰开始
+            {t("免打扰开始")}
             <Input
               value={form.quietStart}
               onChange={(event) => set("quietStart", event.target.value)}
             />
           </label>
           <label className={field}>
-            免打扰结束
+            {t("免打扰结束")}
             <Input
               value={form.quietEnd}
               onChange={(event) => set("quietEnd", event.target.value)}
@@ -364,7 +375,7 @@ export function SettingsForm({
       />
       {error && <p className="text-sm text-destructive">{error}</p>}
       {message && <p className="text-sm text-ok">{message}</p>}
-      <Button onClick={() => void save()}>保存</Button>
+      <Button onClick={() => void save()}>{t("保存")}</Button>
     </section>
   )
 }

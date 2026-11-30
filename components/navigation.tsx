@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
+  Activity,
   BookOpen,
   Brain,
   CalendarClock,
@@ -22,14 +23,18 @@ import {
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { LanguageSwitch } from "@/components/language-switch"
+import { useT } from "@/lib/i18n/client"
 
 type NavItem = { href: string; label: string; icon: typeof MessageCircle }
 
-export const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
+// Labels are Chinese source text; the sidebar translates them when it renders
+const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
   {
     items: [
       { href: "/", label: "对话", icon: MessageCircle },
       { href: "/tasks", label: "任务", icon: ListChecks },
+      { href: "/room", label: "动态", icon: Activity },
     ],
   },
   {
@@ -62,6 +67,8 @@ const FOOTER_ITEMS: NavItem[] = [
   { href: "/settings", label: "设置", icon: Settings },
 ]
 
+const sidebarTone = "bg-[oklch(0.958_0.014_76)]"
+
 function isActive(pathname: string, href: string) {
   const path = pathname === "/companion" ? "/" : pathname
   return href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`)
@@ -76,6 +83,7 @@ function NavLink({
   pathname: string
   onNavigate?: () => void
 }) {
+  const t = useT()
   const active = isActive(pathname, item.href)
   const Icon = item.icon
   return (
@@ -84,23 +92,32 @@ function NavLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-sm text-foreground/75 transition-colors hover:bg-foreground/[0.04] hover:text-foreground",
+        "group relative flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13.5px] text-foreground/70 transition-colors hover:bg-foreground/[0.045] hover:text-foreground",
         active &&
-          "bg-surface font-medium text-foreground shadow-[0_1px_2px_oklch(0.3_0.03_58/0.06)] ring-1 ring-border/70"
+          "bg-surface font-medium text-foreground shadow-[0_1px_2px_oklch(0.3_0.03_58/0.07)] ring-1 ring-border/60"
       )}
     >
+      {active && (
+        <span
+          aria-hidden="true"
+          className="absolute top-1/2 -left-3 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-primary"
+        />
+      )}
       <Icon
-        className={cn("size-4 shrink-0 text-muted-foreground", active && "text-primary")}
+        className={cn(
+          "size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground/80",
+          active && "text-primary group-hover:text-primary"
+        )}
         aria-hidden="true"
       />
-      {item.label}
+      <span className="truncate">{t(item.label)}</span>
     </Link>
   )
 }
 
 function Brand() {
   return (
-    <Link href="/" className="flex items-center gap-2.5">
+    <Link href="/" className="flex items-center gap-2.5 rounded-lg">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/icons/icon-192.png" alt="" className="size-7 rounded-lg shadow-2xs" />
       <span className="font-serif text-[17px] font-semibold tracking-tight">OwnDesk</span>
@@ -109,12 +126,13 @@ function Brand() {
 }
 
 function SignOut() {
+  const t = useT()
   const [error, setError] = useState("")
   return (
     <>
       <button
         type="button"
-        className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
+        className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13.5px] text-muted-foreground transition-colors hover:bg-foreground/[0.045] hover:text-foreground"
         onClick={async () => {
           try {
             const response = await fetch("/api/auth/sign-out", {
@@ -122,7 +140,7 @@ function SignOut() {
               headers: { "Content-Type": "application/json" },
               body: "{}",
             })
-            if (!response.ok) throw new Error("退出登录失败，请重试")
+            if (!response.ok) throw new Error(t("退出登录失败，请重试"))
             window.location.assign("/login")
           } catch (cause) {
             setError(cause instanceof Error ? cause.message : String(cause))
@@ -130,7 +148,7 @@ function SignOut() {
         }}
       >
         <LogOut className="size-4 shrink-0" aria-hidden="true" />
-        退出登录
+        {t("退出登录")}
       </button>
       {error && (
         <p role="alert" className="px-2.5 text-xs text-destructive">
@@ -142,18 +160,22 @@ function SignOut() {
 }
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
+  const t = useT()
   const pathname = usePathname()
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="shrink-0 px-5 pt-5 pb-4">
+      <div className="shrink-0 px-5 pt-5 pb-5">
         <Brand />
       </div>
-      <nav aria-label="主导航" className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3">
+      <nav
+        aria-label={t("主导航")}
+        className="min-h-0 flex-1 space-y-6 overflow-y-auto px-3 pb-4"
+      >
         {NAV_GROUPS.map((group, index) => (
           <div key={group.title ?? index} className="space-y-0.5">
             {group.title && (
-              <p className="px-2.5 pb-1.5 text-[11px] font-medium tracking-[0.12em] text-faint">
-                {group.title}
+              <p className="px-2.5 pb-1.5 text-[11px] font-medium tracking-[0.08em] text-faint">
+                {t(group.title)}
               </p>
             )}
             {group.items.map((item) => (
@@ -177,32 +199,47 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           />
         ))}
         <SignOut />
+        <div className="px-1 pt-2">
+          <LanguageSwitch compact />
+        </div>
       </div>
     </div>
   )
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   return (
     <div className="flex h-dvh flex-col md:flex-row">
       <aside
-        aria-label="侧边栏"
-        className="hidden w-60 shrink-0 border-r border-hairline bg-[oklch(0.955_0.015_76)] md:block"
+        aria-label={t("侧边栏")}
+        className={cn(
+          "hidden w-60 shrink-0 border-r border-hairline md:block",
+          sidebarTone
+        )}
       >
         <Sidebar />
       </aside>
-      <header className="flex shrink-0 items-center gap-2 border-b border-hairline bg-[oklch(0.955_0.015_76)] px-3 py-2 md:hidden">
+      <header
+        className={cn(
+          "flex shrink-0 items-center gap-2 border-b border-hairline px-3 py-2 md:hidden",
+          sidebarTone
+        )}
+      >
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger render={<Button variant="ghost" size="sm" />}>
             <MenuIcon className="size-4" aria-hidden="true" />
-            菜单
+            {t("菜单")}
           </DialogTrigger>
           <DialogContent
             showCloseButton={false}
-            className="top-0 left-0 flex h-dvh w-64 max-w-[85vw] translate-x-0 translate-y-0 flex-col gap-0 rounded-none bg-[oklch(0.955_0.015_76)] p-0 sm:max-w-64"
+            className={cn(
+              "top-0 left-0 flex h-dvh w-64 max-w-[85vw] translate-x-0 translate-y-0 flex-col gap-0 rounded-none p-0 sm:max-w-64",
+              sidebarTone
+            )}
           >
-            <DialogTitle className="sr-only">菜单</DialogTitle>
+            <DialogTitle className="sr-only">{t("菜单")}</DialogTitle>
             <Sidebar onNavigate={() => setOpen(false)} />
           </DialogContent>
         </Dialog>

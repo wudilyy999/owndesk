@@ -7,10 +7,14 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { formatUsd, PRICES_AS_OF } from "@/lib/providers/pricing"
 import type { usageOverview } from "@/lib/spend"
+import { translateMessage, useLocale, useT } from "@/lib/i18n/client"
 
 type Overview = Awaited<ReturnType<typeof usageOverview>>
 const dollars = (micros: string | number) => formatUsd(Number(micros) / 1000000)
 export function Usage({ initial }: { initial: Overview }) {
+  const t = useT()
+  const locale = useLocale()
+
   const [data, setData] = useState(initial)
   const [budget, setBudget] = useState(
     initial.month.budgetMicros === null
@@ -35,9 +39,9 @@ export function Usage({ initial }: { initial: Overview }) {
         body: JSON.stringify(body),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error)
+      if (!response.ok) throw new Error(translateMessage(result.error))
       setData(result)
-      setMessage("已保存")
+      setMessage(t("已保存"))
     } catch (error) {
       setError(error instanceof Error ? error.message : String(error))
     } finally {
@@ -48,11 +52,11 @@ export function Usage({ initial }: { initial: Overview }) {
     limit = data.month.budgetMicros
   return (
     <PageLayout
-      title="用量与预算"
-      description="查看模型花费，设置每月预算。预算用完后助手会暂停新的工作。"
+      title={t("用量与预算")}
+      description={t("查看模型花费，设置每月预算。预算用完后助手会暂停新的工作。")}
     >
       {error && (
-        <p role="alert" aria-label="用量错误" className="text-sm text-destructive">
+        <p role="alert" aria-label={t("用量错误")} className="text-sm text-destructive">
           {error}
         </p>
       )}
@@ -61,20 +65,20 @@ export function Usage({ initial }: { initial: Overview }) {
           {message}
         </p>
       )}
-      <section aria-label="本月用量" className="card space-y-4">
+      <section aria-label={t("本月用量")} className="card space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-medium">
             {data.month.month} · {data.month.timeZone}
           </h2>
           <p className="font-mono text-sm tabular-nums">
-            已知费用 {dollars(used)}
+            {t("已知费用 {0}", dollars(used))}
             {limit !== null && ` / ${dollars(limit)}`}
           </p>
         </div>
         {limit !== null && (
           <div
             role="progressbar"
-            aria-label="月预算使用比例"
+            aria-label={t("月预算使用比例")}
             aria-valuemin={0}
             aria-valuemax={Math.max(1, limit)}
             aria-valuenow={Math.min(Math.max(1, limit), used)}
@@ -88,12 +92,16 @@ export function Usage({ initial }: { initial: Overview }) {
         )}
         {limit !== null && (used >= limit || data.month.unknown > 0) && (
           <p className="text-sm text-destructive">
-            新的付费请求已暂停，请调整预算或核对未知费用。
+            {t("新的付费请求已暂停，请调整预算或核对未知费用。")}
           </p>
         )}
         <p className="text-sm">
-          {data.month.attempts} 次请求 · {data.month.pendingPaid} 次付费请求在途 ·{" "}
-          {data.month.unknown} 次费用待核对
+          {t(
+            "{0} 次请求 · {1} 次付费请求在途 · {2} 次费用待核对",
+            data.month.attempts,
+            data.month.pendingPaid,
+            data.month.unknown
+          )}
         </p>
         <form
           onSubmit={(event) => {
@@ -103,26 +111,29 @@ export function Usage({ initial }: { initial: Overview }) {
           className="flex flex-wrap items-end gap-3"
         >
           <label className="min-w-40 flex-1 space-y-2 text-sm">
-            每月预算（美元；0 暂停付费）
+            {t("每月预算（美元；0 暂停付费）")}
             <Input
-              aria-label="每月预算"
+              aria-label={t("每月预算")}
               inputMode="decimal"
               value={budget}
               onChange={(event) => setBudget(event.target.value)}
-              placeholder="留空不设本地上限"
+              placeholder={t("留空不设本地上限")}
             />
           </label>
           <Button type="submit" disabled={busy}>
-            保存月预算
+            {t("保存月预算")}
           </Button>
         </form>
         <p className="text-xs leading-5 text-muted-foreground">
-          这里的费用是估算，实际以服务商账单为准。用到上限后，助手会暂停需要花钱的工作，下个月自动恢复。价格参考{" "}
-          {PRICES_AS_OF}。
+          {t(
+            "这里的费用是估算，实际以服务商账单为准。用到上限后，助手会暂停需要花钱的工作，下个月自动恢复。价格参考 {0}",
+            PRICES_AS_OF
+          )}
+          。
         </p>
       </section>
       <section className="card space-y-4">
-        <h2 className="text-lg font-medium">自定义模型单价</h2>
+        <h2 className="text-lg font-medium">{t("自定义模型单价")}</h2>
         <form
           className="space-y-3"
           onSubmit={(event) => {
@@ -139,9 +150,9 @@ export function Usage({ initial }: { initial: Overview }) {
           }}
         >
           <label className="block space-y-2 text-sm">
-            模型 ID
+            {t("模型 ID")}
             <Input
-              aria-label="定价模型 ID"
+              aria-label={t("定价模型 ID")}
               value={model}
               onChange={(event) => setModel(event.target.value)}
               placeholder="custom/your-model"
@@ -150,10 +161,10 @@ export function Usage({ initial }: { initial: Overview }) {
           </label>
           <div className="grid gap-3 sm:grid-cols-3">
             {[
-              ["输入单价", input, setInput],
-              ["输出单价", output, setOutput],
-              ["缓存输入单价（可选）", cached, setCached],
-            ].map(([label, value, update]) => (
+              [t("输入单价"), input, setInput, true],
+              [t("输出单价"), output, setOutput, true],
+              [t("缓存输入单价（可选）"), cached, setCached, false],
+            ].map(([label, value, update, required]) => (
               <label key={String(label)} className="space-y-2 text-sm">
                 {String(label)}
                 <Input
@@ -161,7 +172,7 @@ export function Usage({ initial }: { initial: Overview }) {
                   type="number"
                   min={0}
                   step="any"
-                  required={label !== "缓存输入单价（可选）"}
+                  required={required === true}
                   value={String(value)}
                   onChange={(event) =>
                     (update as (value: string) => void)(event.target.value)
@@ -171,10 +182,10 @@ export function Usage({ initial }: { initial: Overview }) {
             ))}
           </div>
           <p className="text-xs text-muted-foreground">
-            单位：美元 / 百万 token，只影响以后的花费。
+            {t("单位：美元 / 百万 token，只影响以后的花费。")}
           </p>
           <Button type="submit" disabled={busy}>
-            保存模型单价
+            {t("保存模型单价")}
           </Button>
         </form>
         {Object.entries(data.prices).map(([spec, rate]) => (
@@ -183,8 +194,8 @@ export function Usage({ initial }: { initial: Overview }) {
             className="flex flex-wrap items-center justify-between gap-2 text-sm"
           >
             <span className="break-all">
-              {spec} · 输入 ${rate.input} / 输出 ${rate.output}
-              {rate.cached !== undefined && ` / 缓存 $${rate.cached}`}
+              {t("{0} · 输入 ${1} / 输出 ${2}", spec, rate.input, rate.output)}
+              {rate.cached !== undefined && t(" / 缓存 ${0}", rate.cached)}
             </span>
             <Button
               type="button"
@@ -192,35 +203,37 @@ export function Usage({ initial }: { initial: Overview }) {
               disabled={busy}
               onClick={() => void save({ action: "price", model: spec, rate: null })}
             >
-              移除 {spec} 自定义单价
+              {t("移除 {0} 自定义单价", spec)}
             </Button>
           </div>
         ))}
       </section>
       <section className="card space-y-4">
-        <h2 className="text-lg font-medium">本月按模型汇总</h2>
+        <h2 className="text-lg font-medium">{t("本月按模型汇总")}</h2>
         {data.models.length ? (
           data.models.map((row) => (
             <div key={row.model} className="flex flex-wrap justify-between gap-2 text-sm">
               <span className="break-all">{row.model}</span>
               <span>
-                {row.attempts} 次 · {dollars(row.costMicros)} · {row.unknown} 次待核对
+                {row.attempts}
+                {t(" 次 · {0}", dollars(row.costMicros))} · {row.unknown}
+                {t(" 次待核对")}
               </span>
             </div>
           ))
         ) : (
-          <p className="text-sm text-muted-foreground">本月尚无模型请求。</p>
+          <p className="text-sm text-muted-foreground">{t("本月尚无模型请求。")}</p>
         )}
       </section>
       <section className="card space-y-4">
-        <h2 className="text-lg font-medium">请求明细</h2>
+        <h2 className="text-lg font-medium">{t("请求明细")}</h2>
         {!data.attempts.length && (
-          <p className="text-sm text-muted-foreground">还没有请求记录。</p>
+          <p className="text-sm text-muted-foreground">{t("还没有请求记录。")}</p>
         )}
         {data.attempts.map((attempt) => (
           <article
             key={attempt.id}
-            aria-label={`请求 ${attempt.id}`}
+            aria-label={t("请求 {0}", attempt.id)}
             className="space-y-2 border-b pb-4 text-sm"
           >
             <div className="flex flex-wrap justify-between gap-2">
@@ -228,35 +241,47 @@ export function Usage({ initial }: { initial: Overview }) {
                 href={`/?task=${encodeURIComponent(attempt.taskId)}`}
                 className="break-all underline underline-offset-4"
               >
-                {attempt.model} · 尝试 {attempt.attemptNo}
+                {attempt.model}
+                {t(" · 尝试 ")}
+                {attempt.attemptNo}
               </Link>
               <span>
                 {attempt.costMicros !== null
                   ? dollars(attempt.costMicros)
                   : attempt.reconciledCostMicros !== null
-                    ? `${dollars(attempt.reconciledCostMicros)}（人工核对）`
+                    ? t("{0}（人工核对）", dollars(attempt.reconciledCostMicros))
                     : attempt.status === "pending"
-                      ? "请求在途"
-                      : "费用未知"}
+                      ? t("请求在途")
+                      : t("费用未知")}
               </span>
             </div>
             <p className="text-xs leading-5 text-muted-foreground">
-              {new Date(attempt.startedAt).toLocaleString("zh-CN", {
+              {new Date(attempt.startedAt).toLocaleString(locale, {
                 timeZone: data.month.timeZone,
               })}{" "}
               ·{" "}
               {attempt.status === "succeeded"
-                ? "已收到回答"
+                ? t("已收到回答")
                 : attempt.status === "pending"
-                  ? "尚未保存回答"
-                  : "回答/计费结果不确定"}
+                  ? t("尚未保存回答")
+                  : t("回答/计费结果不确定")}
               {attempt.usage
-                ? ` · 输入 ${attempt.usage.input} / 输出 ${attempt.usage.output} / 缓存 ${attempt.usage.cached} / 推理 ${attempt.usage.reasoning}${attempt.usage.missing ? "（用量不完整）" : ""}`
-                : " · token 用量未返回"}
-              {attempt.legacy ? " · 迁移记录" : ""}
+                ? t(
+                    " · 输入 {0} / 输出 {1} / 缓存 {2} / 推理 {3}{4}",
+                    attempt.usage.input,
+                    attempt.usage.output,
+                    attempt.usage.cached,
+                    attempt.usage.reasoning,
+                    attempt.usage.missing ? t("（用量不完整）") : ""
+                  )
+                : t(" · token 用量未返回")}
+              {attempt.legacy ? t(" · 迁移记录") : ""}
             </p>
             {attempt.reconciliationNote && (
-              <p className="text-xs">核对说明：{attempt.reconciliationNote}</p>
+              <p className="text-xs">
+                {t("核对说明：")}
+                {attempt.reconciliationNote}
+              </p>
             )}
             {attempt.costMicros === null && attempt.status !== "pending" && (
               <form
@@ -273,9 +298,9 @@ export function Usage({ initial }: { initial: Overview }) {
                 }}
               >
                 <label className="min-w-32 flex-1 space-y-1 text-xs">
-                  实际费用（美元，未收费填 0）
+                  {t("实际费用（美元，未收费填 0）")}
                   <Input
-                    aria-label={`核对费用 ${attempt.id}`}
+                    aria-label={t("核对费用 {0}", attempt.id)}
                     name="amount"
                     type="number"
                     min={0}
@@ -289,16 +314,17 @@ export function Usage({ initial }: { initial: Overview }) {
                   />
                 </label>
                 <label className="min-w-40 flex-1 space-y-1 text-xs">
-                  账单依据
+                  {t("账单依据")}
                   <Input
-                    aria-label={`核对说明 ${attempt.id}`}
+                    aria-label={t("核对说明 {0}", attempt.id)}
                     name="note"
                     required
                     maxLength={1000}
                   />
                 </label>
                 <Button type="submit" variant="outline" disabled={busy}>
-                  保存费用核对 {attempt.id}
+                  {t("保存费用核对 ")}
+                  {attempt.id}
                 </Button>
               </form>
             )}
@@ -317,7 +343,7 @@ export function Usage({ initial }: { initial: Overview }) {
                   `/api/usage?before=${data.attempts.at(-1)!.id}`
                 )
                 const result = await response.json()
-                if (!response.ok) throw new Error(result.error)
+                if (!response.ok) throw new Error(translateMessage(result.error))
                 setData((previous) => ({
                   ...result,
                   attempts: [...previous.attempts, ...result.attempts],
@@ -329,7 +355,7 @@ export function Usage({ initial }: { initial: Overview }) {
               }
             }}
           >
-            加载更早请求
+            {t("加载更早请求")}
           </Button>
         )}
       </section>

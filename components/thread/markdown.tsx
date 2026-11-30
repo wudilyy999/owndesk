@@ -6,6 +6,7 @@ import { createCodePlugin } from "@streamdown/code"
 import { Streamdown } from "streamdown"
 
 import { cn } from "@/lib/utils"
+import { useT } from "@/lib/i18n/client"
 
 const code = createCodePlugin({ themes: ["github-light", "github-dark-dimmed"] })
 
@@ -18,6 +19,8 @@ export const Markdown = memo(function Markdown({
   streaming?: boolean
   className?: string
 }) {
+  const t = useT()
+
   return (
     <Streamdown
       className={cn("prose-owndesk min-w-0", className)}
@@ -26,7 +29,7 @@ export const Markdown = memo(function Markdown({
       components={{
         img: ({ alt }) => (
           <span className="text-muted-foreground">
-            [图片未自动加载：{alt || "外部图片"}]
+            {t("[图片未自动加载：{0}", alt || t("外部图片"))}]
           </span>
         ),
       }}

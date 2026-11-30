@@ -3,9 +3,12 @@ import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { requireOwner } from "@/lib/auth"
 import { HttpError } from "@/lib/errors"
+import { getT } from "@/lib/i18n/server"
 import { MemoryPage } from "@/components/companion/pages"
 
-export const metadata: Metadata = { title: "记忆" }
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("记忆") }
+}
 
 export default async function Page() {
   try {

@@ -7,6 +7,7 @@ import { TaskRequest, type PendingRequest } from "@/components/task-request"
 import { UploadPicker } from "@/components/upload-picker"
 import type { UploadReference } from "@/lib/uploads"
 import { Composer } from "@/components/thread/composer"
+import { translateMessage, useT } from "@/lib/i18n/client"
 
 type TaskView = {
   id: string
@@ -20,6 +21,8 @@ type TaskView = {
 }
 
 export function CompanionTask({ taskId }: { taskId: string }) {
+  const t = useT()
+
   const [task, setTask] = useState<TaskView | null>(null)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
@@ -29,7 +32,7 @@ export function CompanionTask({ taskId }: { taskId: string }) {
   const refresh = useCallback(async () => {
     const response = await fetch(`/api/tasks/${taskId}`, { cache: "no-store" })
     const result = await response.json()
-    if (!response.ok) throw new Error(result.error)
+    if (!response.ok) throw new Error(translateMessage(result.error))
     setTask(result)
     setError("")
   }, [taskId])
@@ -59,7 +62,7 @@ export function CompanionTask({ taskId }: { taskId: string }) {
         body: JSON.stringify(payload),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error)
+      if (!response.ok) throw new Error(translateMessage(result.error))
       await refresh()
       return true
     } catch (cause) {
@@ -71,15 +74,15 @@ export function CompanionTask({ taskId }: { taskId: string }) {
   }
   const active = task && !["completed", "cancelled", "failed"].includes(task.status)
   const labels: Record<string, string> = {
-    queued: "排队中",
-    running: "正在处理",
-    waiting_user: "等你回复",
-    verifying: "核对中",
-    waiting_human: "等你回复",
-    needs_review: "需要复核",
-    completed: "已完成",
-    cancelled: "已停止",
-    failed: "执行失败",
+    queued: t("排队中"),
+    running: t("正在处理"),
+    waiting_user: t("等你回复"),
+    verifying: t("核对中"),
+    waiting_human: t("等你回复"),
+    needs_review: t("需要复核"),
+    completed: t("已完成"),
+    cancelled: t("已停止"),
+    failed: t("执行失败"),
   }
   const tone = !task
     ? "bg-muted text-faint"
@@ -92,7 +95,7 @@ export function CompanionTask({ taskId }: { taskId: string }) {
           : "bg-primary/10 text-primary"
   return (
     <section
-      aria-label="聊天任务"
+      aria-label={t("聊天任务")}
       className="mt-3 space-y-3 rounded-xl border border-border bg-background/60 p-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -100,13 +103,13 @@ export function CompanionTask({ taskId }: { taskId: string }) {
           className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${tone}`}
         >
           {active && <span className="size-1.5 animate-pulse rounded-full bg-current" />}
-          {task ? (labels[task.status] ?? task.status) : "正在读取任务…"}
+          {task ? t(labels[task.status] ?? task.status) : t("正在读取任务…")}
         </span>
         <Link
           className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-primary hover:bg-primary/10"
           href={`/?task=${encodeURIComponent(taskId)}`}
         >
-          查看任务
+          {t("查看任务")}
           <ArrowUpRight className="size-3.5" aria-hidden />
         </Link>
       </div>
@@ -117,7 +120,7 @@ export function CompanionTask({ taskId }: { taskId: string }) {
       )}
       {task?.supplements.map((supplement) => (
         <p key={supplement.seq} className="text-xs whitespace-pre-wrap">
-          你的补充：{supplement.text}
+          {t("你的补充：{0}", supplement.text)}
           {supplement.attachments?.map((file) => (
             <a
               key={file.id}
@@ -134,12 +137,12 @@ export function CompanionTask({ taskId }: { taskId: string }) {
         .map((request) =>
           request.kind === "takeover" ? (
             <p key={request.id} className="text-sm">
-              {String(request.payload.reason ?? "需要你接管电脑")}
+              {String(request.payload.reason ?? t("需要你接管电脑"))}
               <Link
                 className="ml-2 underline"
                 href={`/?task=${encodeURIComponent(taskId)}`}
               >
-                前往接管
+                {t("前往接管")}
               </Link>
             </p>
           ) : (
@@ -173,7 +176,7 @@ export function CompanionTask({ taskId }: { taskId: string }) {
       )}
       {!!task?.artifacts.length && (
         <div className="space-y-1.5">
-          <p className="text-xs text-faint">成果文件</p>
+          <p className="text-xs text-faint">{t("成果文件")}</p>
           {task.artifacts.map((file) => (
             <a
               key={file.id}
@@ -189,7 +192,7 @@ export function CompanionTask({ taskId }: { taskId: string }) {
       {active && task.canSupplement && (
         <Composer
           draftKey={`companion-task:${taskId}`}
-          label="补充当前任务"
+          label={t("补充当前任务")}
           busy
           allowSupplement
           sending={busy || uploading}

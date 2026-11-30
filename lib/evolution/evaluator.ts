@@ -1032,7 +1032,7 @@ export async function coreChecks(stack: CandidateStack, log: Log) {
     const messages = await session.request("GET", "/api/companion/messages")
     const body = await messages.text()
     if (!messages.ok || !/"role":"assistant"/.test(body))
-      throw new Error("没有收到她的回复")
+      throw new Error("没有收到助手的回复")
     return "收到回复"
   })
   return { results, session }

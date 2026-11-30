@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { stageNames } from "@/components/improvement-cards"
 import type { ImprovementOverview } from "@/lib/evolution/improvements"
+import { useT } from "@/lib/i18n/client"
 
 const statusLabels: Record<string, string> = {
   working: "正在修改",
@@ -75,16 +76,23 @@ const steps = [
 ]
 
 function Verdict({ status }: { status?: string }) {
+  const t = useT()
+
   return status === "pass" ? (
-    <Check className="mt-0.5 size-4 shrink-0 text-ok" aria-label="通过" />
+    <Check className="mt-0.5 size-4 shrink-0 text-ok" aria-label={t("通过")} />
   ) : status ? (
-    <X className="mt-0.5 size-4 shrink-0 text-destructive" aria-label="没通过" />
+    <X className="mt-0.5 size-4 shrink-0 text-destructive" aria-label={t("没通过")} />
   ) : (
-    <CircleDashed className="mt-0.5 size-4 shrink-0 text-faint" aria-label="待检查" />
+    <CircleDashed
+      className="mt-0.5 size-4 shrink-0 text-faint"
+      aria-label={t("待检查")}
+    />
   )
 }
 
 export function Improvements({ initial }: { initial: ImprovementOverview }) {
+  const t = useT()
+
   const [data, setData] = useState(initial)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
@@ -107,7 +115,7 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
         throw cause
       const previous = data.improvements.find((x) => x.objectiveId === id)?.adoption
         ?.deploymentId
-      setNotice("正在确认新版本是否上线成功，请稍候。")
+      setNotice(t("正在确认新版本是否上线成功，请稍候。"))
       try {
         for (let attempt = 0; attempt < 60; attempt++) {
           const fresh = await refresh().catch(() => undefined)
@@ -120,7 +128,7 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
             return
           await new Promise((resolve) => setTimeout(resolve, 2000))
         }
-        throw new Error("还没确认这次上线的结果，请到版本页查看。")
+        throw new Error(t("还没确认这次上线的结果，请到版本页查看。"))
       } finally {
         setNotice("")
       }
@@ -159,8 +167,10 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
 
   return (
     <PageLayout
-      title="自我改进"
-      description="在对话里说想改什么，助手会在副本里改好并测试，通过后由你决定是否上线。出问题会自动退回上一个版本。"
+      title={t("自我改进")}
+      description={t(
+        "在对话里说想改什么，助手会在副本里改好并测试，通过后由你决定是否上线。出问题会自动退回上一个版本。"
+      )}
     >
       {notice && <p role="status">{notice}</p>}
       {error && (
@@ -168,7 +178,7 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
           {error}
         </p>
       )}
-      <ol className="grid gap-3 sm:grid-cols-4" aria-label="自我改进怎么用">
+      <ol className="grid gap-3 sm:grid-cols-4" aria-label={t("自我改进怎么用")}>
         {steps.map(({ icon: Icon, title, text }, index) => (
           <li
             key={title}
@@ -178,22 +188,26 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
               <span className="flex size-7 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <Icon className="size-3.5" aria-hidden="true" />
               </span>
-              {index + 1}. {title}
+              {index + 1}. {t(title)}
             </div>
-            <p className="mt-2 text-xs leading-5 text-muted-foreground">{text}</p>
+            <p className="mt-2 text-xs leading-5 text-muted-foreground">{t(text)}</p>
           </li>
         ))}
       </ol>
       <section
-        aria-label="开关"
+        aria-label={t("开关")}
         className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-5 shadow-2xs"
       >
         <div className="text-sm">
-          <p className="font-medium">自我改进：{data.enabled ? "已打开" : "已关闭"}</p>
+          <p className="font-medium">
+            {t("自我改进：{0}", data.enabled ? t("已打开") : t("已关闭"))}
+          </p>
           <p className="text-muted-foreground">
             {data.enabled
-              ? "在对话里说出想改的地方就会开始。改动只用测试数据检查，你的聊天和账号不会被带进去。"
-              : "打开后，就能在对话里让助手修改自己。"}
+              ? t(
+                  "在对话里说出想改的地方就会开始。改动只用测试数据检查，你的聊天和账号不会被带进去。"
+                )
+              : t("打开后，就能在对话里让助手修改自己。")}
           </p>
         </div>
         <Button
@@ -204,23 +218,23 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
             run(() => call("/api/improvements", "PATCH", { enabled: !data.enabled }))
           }
         >
-          {data.enabled ? "关闭" : "打开"}
+          {data.enabled ? t("关闭") : t("打开")}
         </Button>
       </section>
       {data.improvements.length === 0 && (
         <EmptyState
-          title="还没有改进"
+          title={t("还没有改进")}
           action={
             <Link
               href="/"
               className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground"
             >
               <MessageCircle className="size-3.5" aria-hidden="true" />
-              去对话里提一个
+              {t("去对话里提一个")}
             </Link>
           }
         >
-          例如：“日记页加一个按日期搜索”，或“每天早上把我的目标进度发给我”。
+          {t("例如：“日记页加一个按日期搜索”，或“每天早上把我的目标进度发给我”。")}
         </EmptyState>
       )}
       {data.improvements.map((item) => {
@@ -230,7 +244,7 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
         return (
           <article
             key={item.objectiveId}
-            aria-label={`改进 ${item.title}`}
+            aria-label={t("改进 {0}", item.title)}
             className="card space-y-4"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -245,25 +259,29 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
                 )}
                 data-testid="improvement-status"
               >
-                {statusLabels[item.status]}
-                {item.objective ? ` · 目标${objectiveLabels[item.objective.status]}` : ""}
-                {item.objective?.statusReason ? `（${item.objective.statusReason}）` : ""}
+                {t(statusLabels[item.status])}
+                {item.objective
+                  ? t(" · 目标{0}", t(objectiveLabels[item.objective.status]))
+                  : ""}
+                {item.objective?.statusReason
+                  ? t("（{0}）", t(item.objective.statusReason))
+                  : ""}
               </span>
             </div>
             <p className="text-sm text-muted-foreground">{item.request}</p>
             {item.autoAdopt === "on_pass" && (
-              <p className="text-sm">检查全部通过后会自动上线。</p>
+              <p className="text-sm">{t("检查全部通过后会自动上线。")}</p>
             )}
             {item.autoAdopt === "claimed" && item.status === "ready" && (
               <p className="text-sm">
-                正在自动上线，结果见
+                {t("正在自动上线，结果见")}
                 <Link href="/versions" className="underline">
-                  版本页
+                  {t("版本页")}
                 </Link>
                 。
               </p>
             )}
-            <ul className="space-y-1.5 text-sm" aria-label="验收要求">
+            <ul className="space-y-1.5 text-sm" aria-label={t("验收要求")}>
               {item.checklist.map((entry) => {
                 const verdict = evaluation?.acceptance.find((row) => row.item === entry)
                 return (
@@ -281,50 +299,55 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
             </ul>
             {item.adoption?.outcome === "auto_rolled_back" && (
               <p className="text-sm text-destructive">
-                新版本上线后出了问题，已经自动换回上一个版本：{item.adoption.reason}
+                {t("新版本上线后出了问题，已经自动换回上一个版本：")}
+                {item.adoption.reason}
               </p>
             )}
             {item.adoption?.outcome === "not_started" && (
               <p className="text-sm text-destructive">
-                这次没有上线，改好的版本还在。稍后可以再试。
+                {t("这次没有上线，改好的版本还在。稍后可以再试。")}
               </p>
             )}
             {item.adoption?.outcome === "failed" && (
               <p className="text-sm text-destructive">
-                换回旧版本还没完成，改进先暂停：{item.adoption.reason}
+                {t("换回旧版本还没完成，改进先暂停：")}
+                {item.adoption.reason}
               </p>
             )}
             {last && (
               <div className="space-y-2 text-sm" data-testid="improvement-latest">
                 <p className="font-medium">
-                  第 {last.roundNo} 版：
-                  {last.phase === "reforming"
-                    ? "正在修改…"
-                    : last.phase === "evaluating"
-                      ? "正在检查…"
-                      : evaluation?.passed
-                        ? "全部检查通过"
-                        : "没通过，正在重改"}
+                  {t(
+                    "第 {0} 版：{1}",
+                    last.roundNo,
+                    last.phase === "reforming"
+                      ? t("正在修改…")
+                      : last.phase === "evaluating"
+                        ? t("正在检查…")
+                        : evaluation?.passed
+                          ? t("全部检查通过")
+                          : t("没通过，正在重改")
+                  )}
                 </p>
                 {last.development && (
                   <details>
                     <summary className="text-muted-foreground">
-                      修改时试过 {last.development.checks.length} 次
+                      {t("修改时试过 {0} 次", last.development.checks.length)}
                     </summary>
-                    {last.development.checks.length === 0 && <p>还没有试过</p>}
+                    {last.development.checks.length === 0 && <p>{t("还没有试过")}</p>}
                     {last.development.checks.map((c, i) => (
                       <div key={i} className="py-1">
                         <p>
-                          {c.tree !== last.development!.tree ? "改动前 · " : ""}
+                          {c.tree !== last.development!.tree ? t("改动前 · ") : ""}
                           {c.status === "pass"
-                            ? "通过"
+                            ? t("通过")
                             : c.status === "fail"
-                              ? "失败"
-                              : "没试出来"}{" "}
+                              ? t("失败")
+                              : t("没试出来")}{" "}
                           · {c.expected}
                         </p>
                         <details>
-                          <summary>看到的结果</summary>
+                          <summary>{t("看到的结果")}</summary>
                           <pre className="break-words whitespace-pre-wrap">
                             {c.detail}
                           </pre>
@@ -334,10 +357,12 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
                   </details>
                 )}
                 {last.claim && (
-                  <p className="text-muted-foreground">助手的说明：{last.claim}</p>
+                  <p className="text-muted-foreground">
+                    {t("助手的说明：{0}", last.claim)}
+                  </p>
                 )}
                 {evaluation && (
-                  <ul className="flex flex-wrap gap-1.5" aria-label="检查结果">
+                  <ul className="flex flex-wrap gap-1.5" aria-label={t("检查结果")}>
                     {evaluation.stages.map((stage) => (
                       <li
                         key={stage.name}
@@ -354,7 +379,7 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
                           : stage.status === "skip"
                             ? "–"
                             : "✕"}{" "}
-                        {stageNames[stage.name] ?? stage.name}
+                        {t(stageNames[stage.name] ?? stage.name)}
                         {stage.counts
                           ? ` ${stage.counts.passed}/${stage.counts.total}`
                           : ""}
@@ -370,7 +395,7 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
                 {last.files && last.files.length > 0 && (
                   <details>
                     <summary className="cursor-pointer text-muted-foreground">
-                      改了 {last.files.length} 个文件
+                      {t("改了 {0} 个文件", last.files.length)}
                     </summary>
                     <ul className="text-xs">
                       {last.files.map((file) => (
@@ -395,7 +420,7 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
                               rel="noreferrer"
                               className="ml-2 underline underline-offset-4"
                             >
-                              看截图
+                              {t("看截图")}
                             </a>
                           )}
                         </span>
@@ -426,17 +451,17 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
                         )
                       }
                     >
-                      上线这个版本
+                      {t("上线这个版本")}
                     </Button>
                   </div>
                 )}
                 {item.status !== "adopting" && (
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
                     <Textarea
-                      aria-label="哪里要再改"
+                      aria-label={t("哪里要再改")}
                       rows={2}
                       className="min-h-16 flex-1 resize-y"
-                      placeholder="哪里不满意？"
+                      placeholder={t("哪里不满意？")}
                       value={notes[item.objectiveId] ?? ""}
                       onChange={(event) =>
                         setNotes({ ...notes, [item.objectiveId]: event.target.value })
@@ -456,7 +481,7 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
                           )
                         }
                       >
-                        再改改
+                        {t("再改改")}
                       </Button>
                       <Button
                         size="sm"
@@ -470,7 +495,7 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
                           )
                         }
                       >
-                        放弃
+                        {t("放弃")}
                       </Button>
                     </div>
                   </div>

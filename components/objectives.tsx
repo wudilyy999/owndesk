@@ -9,6 +9,7 @@ import { ScheduleFields } from "@/components/schedule-fields"
 import type { ObjectiveSchedule } from "@/db/schema"
 import { describeObjectiveSchedule } from "@/lib/schedule"
 import type { ObjectiveOverview } from "@/lib/objectives"
+import { translateMessage, useLocale, useT } from "@/lib/i18n/client"
 
 type Agent = { id: string; name: string }
 type Item = ObjectiveOverview[number]
@@ -87,6 +88,8 @@ function LimitFields({
   onChange: (value: Limits) => void
   label: string
 }) {
+  const t = useT()
+
   const field = (key: keyof Limits, text: string, type = "number") => (
     <label className="space-y-1 text-sm">
       <span className="text-muted-foreground">{text}</span>
@@ -96,23 +99,26 @@ function LimitFields({
         min={type === "number" ? 0 : undefined}
         step={key === "maxCostUsd" ? "0.01" : undefined}
         value={value[key]}
-        placeholder={type === "number" ? "不限" : undefined}
+        placeholder={type === "number" ? t("不限") : undefined}
         onChange={(event) => onChange({ ...value, [key]: event.target.value })}
       />
     </label>
   )
   return (
     <div className="grid gap-3 sm:grid-cols-5">
-      {field("roundMaxSteps", "每轮步数")}
-      {field("maxCostUsd", "花费上限（美元）")}
-      {field("maxSteps", "总步数上限")}
-      {field("maxRounds", "轮数上限")}
-      {field("deadline", "截止时间", "datetime-local")}
+      {field("roundMaxSteps", t("每轮步数"))}
+      {field("maxCostUsd", t("花费上限（美元）"))}
+      {field("maxSteps", t("总步数上限"))}
+      {field("maxRounds", t("轮数上限"))}
+      {field("deadline", t("截止时间"), "datetime-local")}
     </div>
   )
 }
 
 export function Objectives({ initial }: { initial: Data }) {
+  const t = useT()
+  const locale = useLocale()
+
   const [data, setData] = useState(initial)
   const [busy, setBusy] = useState(false)
   const [creating, setCreating] = useState(initial.objectives.length === 0)
@@ -139,7 +145,7 @@ export function Objectives({ initial }: { initial: Data }) {
         body: JSON.stringify(body),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error)
+      if (!response.ok) throw new Error(translateMessage(result.error))
       const fresh = await fetch("/api/objectives")
       if (fresh.ok) setData(await fresh.json())
       return true
@@ -152,21 +158,23 @@ export function Objectives({ initial }: { initial: Data }) {
   }
 
   const date = (value: string | Date | null) =>
-    value ? new Date(value).toLocaleString("zh-CN", { hour12: false }) : ""
+    value ? new Date(value).toLocaleString(locale, { hour12: false }) : ""
   return (
     <PageLayout
-      title="长期目标"
-      description="需要好几天才能做完的事。助手按轮推进，每轮汇报进度，达到完成标准或你设的上限就停。"
+      title={t("长期目标")}
+      description={t(
+        "需要好几天才能做完的事。助手按轮推进，每轮汇报进度，达到完成标准或你设的上限就停。"
+      )}
     >
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
-      <section aria-label="目标列表" className="space-y-4">
+      <section aria-label={t("目标列表")} className="space-y-4">
         {data.objectives.length === 0 && (
           <p className="text-sm text-muted-foreground">
-            还没有长期目标。在下面新建一个。
+            {t("还没有长期目标。在下面新建一个。")}
           </p>
         )}
         {data.objectives.map((item) => {
@@ -175,35 +183,55 @@ export function Objectives({ initial }: { initial: Data }) {
           return (
             <article
               key={item.id}
-              aria-label={`目标 ${item.title}`}
+              aria-label={t("目标 {0}", item.title)}
               className="card space-y-3"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="font-medium">{item.title}</h2>
                 <span data-testid="objective-status" className="text-sm">
-                  {objectiveStatusLabels[item.status] ?? item.status}
-                  {item.statusReason ? `：${item.statusReason}` : ""}
+                  {t(objectiveStatusLabels[item.status] ?? item.status)}
+                  {item.statusReason ? t("：{0}", t(item.statusReason)) : ""}
                 </span>
               </div>
               <p className="text-sm whitespace-pre-wrap text-muted-foreground">
                 {item.objective}
               </p>
               <p className="text-xs text-muted-foreground">
-                {describeObjectiveSchedule(item.schedulePlan)}
+                {describeObjectiveSchedule(item.schedulePlan, t)}
                 {item.status === "active" && item.nextRoundAt && item.schedulePlan
-                  ? ` · 下一轮 ${new Date(item.nextRoundAt).toLocaleString("zh-CN", { timeZone: item.schedulePlan.timeZone, hour12: false })}`
+                  ? t(
+                      " · 下一轮 {0}",
+                      new Date(item.nextRoundAt).toLocaleString(locale, {
+                        timeZone: item.schedulePlan.timeZone,
+                        hour12: false,
+                      })
+                    )
                   : ""}
               </p>
               <p className="text-xs text-muted-foreground">
-                {agent?.name ?? "助手"} · 已做 {item.usage.rounds} 轮 · {item.usage.steps}{" "}
-                步 · 花费 ${(item.usage.costMicros / 1_000_000).toFixed(4)}
-                {item.usage.unknownCost ? `（${item.usage.unknownCost} 次价格未知）` : ""}
-                {item.budget.maxRounds ? ` · 轮数上限 ${item.budget.maxRounds}` : ""}
-                {item.budget.maxSteps ? ` · 步数上限 ${item.budget.maxSteps}` : ""}
-                {item.budget.maxCostMicros
-                  ? ` · 花费上限 $${(item.budget.maxCostMicros / 1_000_000).toFixed(2)}`
-                  : ""}
-                {item.budget.deadlineAt ? ` · 截止 ${date(item.budget.deadlineAt)}` : ""}
+                {t(
+                  "{0} · 已做 {1} 轮 · {2} 步 · 花费 ${3}{4}{5}{6}{7}{8}",
+                  agent?.name ?? t("助手"),
+                  item.usage.rounds,
+                  item.usage.steps,
+                  (item.usage.costMicros / 1_000_000).toFixed(4),
+                  item.usage.unknownCost
+                    ? t("（{0} 次价格未知）", item.usage.unknownCost)
+                    : "",
+                  item.budget.maxRounds
+                    ? t(" · 轮数上限 {0}", item.budget.maxRounds)
+                    : "",
+                  item.budget.maxSteps ? t(" · 步数上限 {0}", item.budget.maxSteps) : "",
+                  item.budget.maxCostMicros
+                    ? t(
+                        " · 花费上限 ${0}",
+                        (item.budget.maxCostMicros / 1_000_000).toFixed(2)
+                      )
+                    : "",
+                  item.budget.deadlineAt
+                    ? t(" · 截止 {0}", date(item.budget.deadlineAt))
+                    : ""
+                )}
               </p>
               {open && (
                 <div className="flex flex-wrap gap-2">
@@ -216,7 +244,7 @@ export function Objectives({ initial }: { initial: Data }) {
                         call(`/api/objectives/${item.id}`, "PATCH", { action: "pause" })
                       }
                     >
-                      暂停
+                      {t("暂停")}
                     </Button>
                   ) : (
                     <Button
@@ -227,7 +255,7 @@ export function Objectives({ initial }: { initial: Data }) {
                         call(`/api/objectives/${item.id}`, "PATCH", { action: "resume" })
                       }
                     >
-                      继续
+                      {t("继续")}
                     </Button>
                   )}
                   <Button
@@ -242,26 +270,26 @@ export function Objectives({ initial }: { initial: Data }) {
                       )
                     }
                   >
-                    调整上限
+                    {t("调整上限")}
                   </Button>
                   <Button
                     size="sm"
                     variant="outline"
                     disabled={busy}
                     onClick={() => {
-                      if (window.confirm("停止后不能再继续，确定停止？"))
+                      if (window.confirm(t("停止后不能再继续，确定停止？")))
                         void call(`/api/objectives/${item.id}`, "PATCH", {
                           action: "stop",
                         })
                     }}
                   >
-                    停止
+                    {t("停止")}
                   </Button>
                 </div>
               )}
               {editing?.id === item.id && (
                 <form
-                  aria-label="调整上限"
+                  aria-label={t("调整上限")}
                   className="space-y-3"
                   onSubmit={async (event) => {
                     event.preventDefault()
@@ -276,10 +304,10 @@ export function Objectives({ initial }: { initial: Data }) {
                   <LimitFields
                     value={editing.limits}
                     onChange={(limits) => setEditing({ id: item.id, limits })}
-                    label="调整"
+                    label={t("调整")}
                   />
                   <Button size="sm" type="submit" disabled={busy}>
-                    保存上限
+                    {t("保存上限")}
                   </Button>
                 </form>
               )}
@@ -287,15 +315,23 @@ export function Objectives({ initial }: { initial: Data }) {
                 <ol className="space-y-2 text-sm">
                   {item.rounds.map((round) => (
                     <li key={round.roundNo} className="rounded border p-2">
-                      <span className="font-medium">第 {round.roundNo} 轮</span> ·{" "}
+                      <span className="font-medium">{t("第 {0} 轮", round.roundNo)}</span>{" "}
+                      ·{" "}
                       {round.verdict
-                        ? verdictLabels[round.verdict]
+                        ? t(verdictLabels[round.verdict])
                         : round.taskStatus
-                          ? "进行中"
-                          : "准备中"}{" "}
+                          ? t("进行中")
+                          : t("准备中")}{" "}
                       · {date(round.startedAt)}
                       {round.scheduledFor && item.schedulePlan
-                        ? ` · 计划 ${new Date(round.scheduledFor).toLocaleString("zh-CN", { timeZone: item.schedulePlan.timeZone, hour12: false })} (${item.schedulePlan.timeZone})`
+                        ? t(
+                            " · 计划 {0} ({1})",
+                            new Date(round.scheduledFor).toLocaleString(locale, {
+                              timeZone: item.schedulePlan.timeZone,
+                              hour12: false,
+                            }),
+                            item.schedulePlan.timeZone
+                          )
                         : ""}
                       {round.taskId && (
                         <>
@@ -305,7 +341,7 @@ export function Objectives({ initial }: { initial: Data }) {
                             className="underline underline-offset-4"
                             href={`/?task=${encodeURIComponent(round.taskId)}`}
                           >
-                            查看任务
+                            {t("查看任务")}
                           </Link>
                         </>
                       )}
@@ -322,24 +358,24 @@ export function Objectives({ initial }: { initial: Data }) {
           )
         })}
       </section>
-      <section className="card space-y-4" aria-label="新建长期目标">
+      <section className="card space-y-4" aria-label={t("新建长期目标")}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-medium">新目标</h2>
+            <h2 className="font-medium">{t("新目标")}</h2>
             <p className="text-sm text-muted-foreground">
-              写下要达成什么，助手会一轮一轮推进。
+              {t("写下要达成什么，助手会一轮一轮推进。")}
             </p>
           </div>
           {!creating && (
             <Button type="button" onClick={() => setCreating(true)}>
-              新建目标
+              {t("新建目标")}
             </Button>
           )}
         </div>
         {creating && (
           <form
             id="new-objective"
-            aria-label="新目标"
+            aria-label={t("新目标")}
             className="space-y-4 pt-2"
             onSubmit={async (event) => {
               event.preventDefault()
@@ -380,9 +416,9 @@ export function Objectives({ initial }: { initial: Data }) {
           >
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="space-y-1 text-sm">
-                <span className="text-muted-foreground">交给谁</span>
+                <span className="text-muted-foreground">{t("交给谁")}</span>
                 <select
-                  aria-label="执行助手"
+                  aria-label={t("执行助手")}
                   className={selectClass}
                   value={agentId}
                   onChange={(event) => setAgentId(event.target.value)}
@@ -395,9 +431,9 @@ export function Objectives({ initial }: { initial: Data }) {
                 </select>
               </label>
               <label className="space-y-1 text-sm">
-                <span className="text-muted-foreground">名字</span>
+                <span className="text-muted-foreground">{t("名字")}</span>
                 <Input
-                  aria-label="目标名字"
+                  aria-label={t("目标名字")}
                   maxLength={60}
                   value={title}
                   onChange={(event) => setTitle(event.target.value)}
@@ -405,9 +441,9 @@ export function Objectives({ initial }: { initial: Data }) {
               </label>
             </div>
             <label className="block space-y-1 text-sm">
-              <span className="text-muted-foreground">要达成什么</span>
+              <span className="text-muted-foreground">{t("要达成什么")}</span>
               <textarea
-                aria-label="目标内容"
+                aria-label={t("目标内容")}
                 className={area}
                 maxLength={4000}
                 value={objective}
@@ -415,9 +451,9 @@ export function Objectives({ initial }: { initial: Data }) {
               />
             </label>
             <label className="block space-y-1 text-sm">
-              <span className="text-muted-foreground">怎样算完成（可不填）</span>
+              <span className="text-muted-foreground">{t("怎样算完成（可不填）")}</span>
               <textarea
-                aria-label="完成标准"
+                aria-label={t("完成标准")}
                 className={area}
                 maxLength={2000}
                 value={doneCriteria}
@@ -426,26 +462,30 @@ export function Objectives({ initial }: { initial: Data }) {
             </label>
             <div className="grid gap-3 sm:grid-cols-3">
               <label className="space-y-1 text-sm">
-                <span className="text-muted-foreground">要交的 CSV 路径（可不填）</span>
+                <span className="text-muted-foreground">
+                  {t("要交的 CSV 路径（可不填）")}
+                </span>
                 <Input
-                  aria-label="CSV 路径"
+                  aria-label={t("CSV 路径")}
                   placeholder="/home/agent/result.csv"
                   value={csvPath}
                   onChange={(event) => setCsvPath(event.target.value)}
                 />
               </label>
               <label className="space-y-1 text-sm">
-                <span className="text-muted-foreground">必须有的列（逗号分隔）</span>
+                <span className="text-muted-foreground">
+                  {t("必须有的列（逗号分隔）")}
+                </span>
                 <Input
-                  aria-label="CSV 列"
+                  aria-label={t("CSV 列")}
                   value={csvColumns}
                   onChange={(event) => setCsvColumns(event.target.value)}
                 />
               </label>
               <label className="space-y-1 text-sm">
-                <span className="text-muted-foreground">至少几行</span>
+                <span className="text-muted-foreground">{t("至少几行")}</span>
                 <Input
-                  aria-label="CSV 行数"
+                  aria-label={t("CSV 行数")}
                   type="number"
                   min={0}
                   value={csvRows}
@@ -459,10 +499,10 @@ export function Objectives({ initial }: { initial: Data }) {
                 checked={review}
                 onChange={(event) => setReview(event.target.checked)}
               />
-              完成时需要我确认
+              {t("完成时需要我确认")}
             </label>
             <label className="block space-y-1 text-sm">
-              推进方式
+              {t("推进方式")}
               <select
                 className={selectClass}
                 value={schedulePlan ? "plan" : "continuous"}
@@ -478,8 +518,8 @@ export function Objectives({ initial }: { initial: Data }) {
                   )
                 }
               >
-                <option value="continuous">连续推进</option>
-                <option value="plan">按计划推进</option>
+                <option value="continuous">{t("连续推进")}</option>
+                <option value="plan">{t("按计划推进")}</option>
               </select>
             </label>
             {schedulePlan && (
@@ -490,12 +530,12 @@ export function Objectives({ initial }: { initial: Data }) {
                 />
               </div>
             )}
-            <LimitFields value={limits} onChange={setLimits} label="新目标" />
+            <LimitFields value={limits} onChange={setLimits} label={t("新目标")} />
             <Button
               type="submit"
               disabled={busy || !agentId || !title.trim() || !objective.trim()}
             >
-              开始
+              {t("开始")}
             </Button>
           </form>
         )}

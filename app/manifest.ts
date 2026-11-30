@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/companion",
     name: "OwnDesk",
     short_name: "OwnDesk",
-    description: "你的 AI 陪伴：聊天、她自己的生活和记忆",
+    description: "你的私人助手：聊天、办事和记忆 · Your personal assistant",
     lang: "zh-CN",
     start_url: "/companion",
     scope: "/",
@@ -26,7 +26,7 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       {
-        name: "聊天",
+        name: "对话 · Chat",
         url: "/companion",
         icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }],
       },

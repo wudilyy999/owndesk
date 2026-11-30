@@ -3,6 +3,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import type { PendingRequest } from "@/components/task-request"
 import type { PaymentSubmitGrant, PaymentResultReceipt } from "@/lib/payment-schema"
+import { translateMessage, useT } from "@/lib/i18n/client"
 
 export function PaymentSubmitApproval({
   request,
@@ -13,6 +14,8 @@ export function PaymentSubmitApproval({
   busy: boolean
   onRespond: (decision: string, response: Record<string, unknown>) => void
 }) {
+  const t = useT()
+
   const grant = request.payload as PaymentSubmitGrant
   const [sending, setSending] = useState(false)
   const [error, setError] = useState("")
@@ -27,7 +30,7 @@ export function PaymentSubmitApproval({
         body: JSON.stringify({ payloadVersion: request.payloadVersion }),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error)
+      if (!response.ok) throw new Error(translateMessage(result.error))
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
     } finally {
@@ -36,48 +39,50 @@ export function PaymentSubmitApproval({
   }
   return (
     <section
-      aria-label="待处理请求"
+      aria-label={t("待处理请求")}
       className="mt-5 space-y-4 rounded-lg border border-amber-500/35 p-4 text-sm"
     >
-      <h4 className="font-medium">确认一次付款提交</h4>
+      <h4 className="font-medium">{t("确认一次付款提交")}</h4>
       <p className="text-base font-medium break-words">
         {grant.merchant} / {grant.amount}
       </p>
       <dl className="space-y-2 break-words">
         <div>
-          <dt className="text-xs text-muted-foreground">站点</dt>
+          <dt className="text-xs text-muted-foreground">{t("站点")}</dt>
           <dd className="break-all">{grant.origin}</dd>
         </div>
         <div>
-          <dt className="text-xs text-muted-foreground">准备的支付资料</dt>
+          <dt className="text-xs text-muted-foreground">{t("准备的支付资料")}</dt>
           <dd>
             {grant.method.label} · {grant.method.hint}
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-muted-foreground">将点击的网页按钮</dt>
+          <dt className="text-xs text-muted-foreground">{t("将点击的网页按钮")}</dt>
           <dd className="font-medium">{grant.target.label}</dd>
         </div>
         {grant.target.formAction && (
           <div>
-            <dt className="text-xs text-muted-foreground">表单目标</dt>
+            <dt className="text-xs text-muted-foreground">{t("表单目标")}</dt>
             <dd className="break-all">
               {grant.target.formMethod.toUpperCase()} {grant.target.formAction}
             </dd>
           </div>
         )}
         <div>
-          <dt className="text-xs text-muted-foreground">页面上显示的</dt>
+          <dt className="text-xs text-muted-foreground">{t("页面上显示的")}</dt>
           <dd>
             {grant.evidence.merchant.text} / {grant.evidence.amount.text}
           </dd>
         </div>
       </dl>
       <p className="leading-6">
-        确认后助手会点一次付款按钮，可能真的扣款。如果没看到结果，请先查账单，助手不会再点第二次。
+        {t(
+          "确认后助手会点一次付款按钮，可能真的扣款。如果没看到结果，请先查账单，助手不会再点第二次。"
+        )}
       </p>
       <p className="text-xs leading-5 text-muted-foreground">
-        有效至{" "}
+        {t("有效至 ")}
         <time dateTime={grant.expiresAt}>
           {grant.expiresAt.replace("T", " ").slice(0, 19)} UTC
         </time>
@@ -94,7 +99,7 @@ export function PaymentSubmitApproval({
           disabled={busy || sending || waiting}
           onClick={() => void approve()}
         >
-          {waiting ? "正在处理提交决定…" : "确认，点击一次付款按钮"}
+          {waiting ? t("正在处理提交决定…") : t("确认，点击一次付款按钮")}
         </Button>
         <Button
           type="button"
@@ -102,7 +107,7 @@ export function PaymentSubmitApproval({
           disabled={busy || sending || waiting}
           onClick={() => onRespond("decline", {})}
         >
-          不提交，重新考虑
+          {t("不提交，重新考虑")}
         </Button>
         <Button
           type="button"
@@ -110,7 +115,7 @@ export function PaymentSubmitApproval({
           disabled={busy || sending || waiting}
           onClick={() => onRespond("cancel", {})}
         >
-          取消这项任务
+          {t("取消这项任务")}
         </Button>
       </div>
     </section>
@@ -118,20 +123,24 @@ export function PaymentSubmitApproval({
 }
 
 export function PaymentResultEvidence({ result }: { result: PaymentResultReceipt }) {
+  const t = useT()
+
   return (
     <section
-      aria-label="付款结果"
+      aria-label={t("付款结果")}
       className="my-5 space-y-2 rounded border p-4 text-sm break-words"
     >
-      <h4 className="font-medium">付款页面显示的结果</h4>
+      <h4 className="font-medium">{t("付款页面显示的结果")}</h4>
       <p>
         {result.evidence.merchant.text} / {result.evidence.amount.text}
       </p>
-      <p>网页状态：{result.evidence.status.text}</p>
-      <p>订单号：{result.evidence.receipt.text}</p>
-      <p className="text-xs break-all text-muted-foreground">来源站点：{result.origin}</p>
+      <p>{t("网页状态：{0}", result.evidence.status.text)}</p>
+      <p>{t("订单号：{0}", result.evidence.receipt.text)}</p>
+      <p className="text-xs break-all text-muted-foreground">
+        {t("来源站点：{0}", result.origin)}
+      </p>
       <p className="text-xs leading-5 text-muted-foreground">
-        以上是付款页面上的文字，最终以银行账单为准。
+        {t("以上是付款页面上的文字，最终以银行账单为准。")}
       </p>
     </section>
   )

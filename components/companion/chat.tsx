@@ -22,6 +22,7 @@ import {
 import type { CompanionMessage } from "@/db/schema"
 import type { TypingPace } from "@/lib/companion/pacing"
 import { api, send, when } from "./shared"
+import { translateMessage, useT } from "@/lib/i18n/client"
 // Copy that also works on plain http (clipboard API needs a secure context)
 async function copyText(value: string) {
   try {
@@ -37,7 +38,7 @@ async function copyText(value: string) {
     area.select()
     const ok = document.execCommand("copy")
     area.remove()
-    if (!ok) throw new Error("复制失败")
+    if (!ok) throw new Error(translateMessage("复制失败"))
   }
 }
 
@@ -62,6 +63,8 @@ function Bubble({
   onMemory: (memoryId: string, action: "accept" | "dismiss") => void
   actions?: React.ReactNode
 }) {
+  const t = useT()
+
   const [access, setAccess] = useState<WorkstationAccess | "">("")
   const mine = message.role === "user"
   const meta = (message.metadata ?? {}) as {
@@ -99,7 +102,9 @@ function Bubble({
       >
         {message.kind === "errand_proposal" ? (
           <div className="space-y-2">
-            <p className="text-xs font-medium text-primary">要我去电脑上办这件事吗？</p>
+            <p className="text-xs font-medium text-primary">
+              {t("要我去电脑上办这件事吗？")}
+            </p>
             <p className="font-medium">{meta.goal}</p>
             {meta.status === "pending" ? (
               <div className="space-y-2">
@@ -109,67 +114,73 @@ function Bubble({
                     size="sm"
                     onClick={() => onAnswer(message.id, "confirm", access)}
                   >
-                    确认，去办
+                    {t("确认，去办")}
                   </Button>
                   <Button
                     size="sm"
                     variant="ghost"
                     onClick={() => onAnswer(message.id, "cancel")}
                   >
-                    不用了
+                    {t("不用了")}
                   </Button>
                 </div>
               </div>
             ) : (
               <p className="text-xs text-faint">
-                {meta.status === "cancelled" ? "已取消" : "已确认"}
+                {meta.status === "cancelled" ? t("已取消") : t("已确认")}
               </p>
             )}
           </div>
         ) : message.kind === "objective_proposal" && meta.proposal ? (
           <div className="space-y-2" data-testid="objective-proposal">
-            <p className="text-xs font-medium text-primary">要我长期去做这件事吗？</p>
+            <p className="text-xs font-medium text-primary">
+              {t("要我长期去做这件事吗？")}
+            </p>
             <p className="font-medium">{meta.proposal.title}</p>
             <p>{meta.proposal.objective}</p>
             <p className="text-xs">
-              {describeObjectiveSchedule(meta.proposal.schedulePlan)}
+              {describeObjectiveSchedule(meta.proposal.schedulePlan, t)}
             </p>
             {meta.proposal.doneCriteria && (
-              <p className="text-xs">完成标准：{meta.proposal.doneCriteria}</p>
+              <p className="text-xs">{t("完成标准：{0}", meta.proposal.doneCriteria)}</p>
             )}
             <p className="text-xs text-faint">
               {[
                 meta.proposal.budget.maxCostMicros !== undefined &&
-                  `花费上限 $${(meta.proposal.budget.maxCostMicros / 1_000_000).toFixed(2)}`,
+                  t(
+                    "花费上限 ${0}",
+                    (meta.proposal.budget.maxCostMicros / 1_000_000).toFixed(2)
+                  ),
                 meta.proposal.budget.maxRounds !== undefined &&
-                  `最多 ${meta.proposal.budget.maxRounds} 轮`,
+                  t("最多 {0} 轮", meta.proposal.budget.maxRounds),
                 meta.proposal.budget.deadlineAt &&
-                  `截止 ${when(new Date(meta.proposal.budget.deadlineAt), zone)}`,
-                meta.proposal.completionContract.requireHumanReview && "完成时需要你确认",
+                  t("截止 {0}", when(new Date(meta.proposal.budget.deadlineAt), zone)),
+                meta.proposal.completionContract.requireHumanReview &&
+                  t("完成时需要你确认"),
               ]
                 .filter(Boolean)
-                .join(" · ") || "没有上限（每月预算照常生效）"}
+                .join(" · ") || t("没有上限（每月预算照常生效）")}
             </p>
             {meta.status === "pending" ? (
               <div className="flex gap-2">
                 <Button size="sm" onClick={() => onObjective(message.id, "confirm")}>
-                  确认，开始
+                  {t("确认，开始")}
                 </Button>
                 <Button
                   size="sm"
                   variant="ghost"
                   onClick={() => onObjective(message.id, "cancel")}
                 >
-                  不用了
+                  {t("不用了")}
                 </Button>
               </div>
             ) : (
               <p className="text-xs text-faint">
                 {meta.status === "cancelled" ? (
-                  "已取消"
+                  t("已取消")
                 ) : (
                   <a href="/objectives" className="underline underline-offset-4">
-                    已开始，到长期目标页查看
+                    {t("已开始，到长期目标页查看")}
                   </a>
                 )}
               </p>
@@ -182,25 +193,25 @@ function Bubble({
         ) : message.kind === "memory_candidate" ? (
           <div className="space-y-2">
             <p className="text-xs font-medium text-primary">
-              我想把这件事记下来，可以吗？
+              {t("我想把这件事记下来，可以吗？")}
             </p>
             <p>{message.content}</p>
             {meta.status === "pending" ? (
               <div className="flex gap-2">
                 <Button size="sm" onClick={() => onMemory(meta.memoryId!, "accept")}>
-                  记住
+                  {t("记住")}
                 </Button>
                 <Button
                   size="sm"
                   variant="ghost"
                   onClick={() => onMemory(meta.memoryId!, "dismiss")}
                 >
-                  不用记
+                  {t("不用记")}
                 </Button>
               </div>
             ) : (
               <p className="text-xs text-faint">
-                {meta.status === "accepted" ? "已记住" : "没有记"}
+                {meta.status === "accepted" ? t("已记住") : t("没有记")}
               </p>
             )}
           </div>
@@ -225,7 +236,7 @@ function Bubble({
                   encodeURIComponent(meta.followupSourceId)
                 }
               >
-                核对原话并加入跟进
+                {t("核对原话并加入跟进")}
               </a>
             )}
             {message.kind === "objective_update" && meta.libraryEntryId && (
@@ -233,14 +244,14 @@ function Bubble({
                 className="block underline"
                 href={"/library?entry=" + encodeURIComponent(meta.libraryEntryId)}
               >
-                查看跟进事项
+                {t("查看跟进事项")}
               </a>
             )}
             {meta.hasImage && meta.activityId && (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={`/api/companion/images/${meta.activityId}`}
-                alt="页面截图"
+                alt={t("页面截图")}
                 loading="lazy"
                 className="mt-2 max-h-60 rounded-lg border border-border"
               />
@@ -292,6 +303,8 @@ export function Chat({
   zone: string
   pace: TypingPace
 }) {
+  const t = useT()
+
   const [files, setFiles] = useState<UploadReference[]>([])
   const [filesUploading, setFilesUploading] = useState(false)
   const [messages, setMessages] = useState<CompanionMessage[]>([])
@@ -350,7 +363,7 @@ export function Chat({
         body: JSON.stringify(body),
       })
       if (!response.ok || !response.body)
-        throw new Error((await response.json()).error ?? "发送失败")
+        throw new Error((await response.json()).error ?? t("发送失败"))
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
       let buffer = ""
       for (;;) {
@@ -373,7 +386,7 @@ export function Chat({
             setStreaming("")
             setTyping(false)
             setMessages((old) => addNew(old, data.messages))
-          } else if (name === "error") throw new Error(data.error)
+          } else if (name === "error") throw new Error(translateMessage(data.error))
         }
       }
     } catch (cause) {
@@ -417,7 +430,7 @@ export function Chat({
         body: form,
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error)
+      if (!response.ok) throw new Error(translateMessage(result.error))
       setPicture({ id: result.id, url: URL.createObjectURL(file) })
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
@@ -506,10 +519,10 @@ export function Chat({
           <div className="mx-auto max-w-xl space-y-6 pt-[12vh] pb-8 text-center">
             <div className="space-y-2">
               <p className="font-serif text-[28px] leading-tight font-semibold tracking-tight">
-                想让我帮你做什么？
+                {t("想让我帮你做什么？")}
               </p>
               <p className="text-sm text-muted-foreground">
-                聊天、查资料，或者把电脑上的事交给我。需要动手时我会先问你。
+                {t("聊天、查资料，或者把电脑上的事交给我。需要动手时我会先问你。")}
               </p>
             </div>
             <div className="grid gap-2.5 text-left sm:grid-cols-3">
@@ -518,12 +531,12 @@ export function Chat({
                   key={title}
                   type="button"
                   className="group rounded-xl border border-border bg-surface p-3.5 text-sm shadow-2xs transition-all hover:-translate-y-px hover:border-primary/35 hover:shadow-xs"
-                  onClick={() => setText(prompt)}
+                  onClick={() => setText(t(prompt))}
                 >
                   <Icon className="mb-2 size-4 text-primary" aria-hidden="true" />
-                  <span className="block font-medium">{title}</span>
+                  <span className="block font-medium">{t(title)}</span>
                   <span className="mt-1 block text-xs leading-5 text-muted-foreground">
-                    {prompt}
+                    {t(prompt)}
                   </span>
                 </button>
               ))}
@@ -537,7 +550,7 @@ export function Chat({
           return isEditing ? (
             <div key={message.id} className="flex flex-col items-end gap-1">
               <Textarea
-                aria-label="编辑消息"
+                aria-label={t("编辑消息")}
                 rows={2}
                 value={editing.text}
                 maxLength={4000}
@@ -556,10 +569,10 @@ export function Chat({
                     void run({ redo: "edit", text: value })
                   }}
                 >
-                  保存并重发
+                  {t("保存并重发")}
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>
-                  取消
+                  {t("取消")}
                 </Button>
               </div>
             </div>
@@ -580,13 +593,13 @@ export function Chat({
                       className={actionButton}
                       onClick={() => void copy(message)}
                     >
-                      {copied === message.id ? "已复制" : "复制"}
+                      {copied === message.id ? t("已复制") : t("复制")}
                     </button>
                     <a
                       className={actionButton}
                       href={"/library?source=chat&id=" + encodeURIComponent(message.id)}
                     >
-                      记到资料库
+                      {t("记到资料库")}
                     </a>
                     {mine && redoable && message.id === userRow?.id && (
                       <button
@@ -596,7 +609,7 @@ export function Chat({
                           setEditing({ id: message.id, text: message.content })
                         }
                       >
-                        编辑
+                        {t("编辑")}
                       </button>
                     )}
                     {!mine && lastReply?.id === message.id && redone < 3 && (
@@ -605,7 +618,7 @@ export function Chat({
                         className={actionButton}
                         onClick={() => void run({ redo: "regenerate" })}
                       >
-                        重说
+                        {t("重说")}
                       </button>
                     )}
                   </div>
@@ -616,7 +629,7 @@ export function Chat({
                       className={actionButton}
                       onClick={() => void run({ redo: "regenerate" })}
                     >
-                      重说
+                      {t("重说")}
                     </button>
                   </div>
                 ) : undefined
@@ -635,7 +648,7 @@ export function Chat({
           <div className="flex justify-start" data-testid="typing-indicator">
             <div
               role="status"
-              aria-label="正在输入"
+              aria-label={t("正在输入")}
               className="flex items-center gap-1 rounded-2xl bg-elevated px-3 py-3"
             >
               {[0, 1, 2].map((dot) => (
@@ -656,11 +669,11 @@ export function Chat({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={picture.url}
-            alt="要发送的图片"
+            alt={t("要发送的图片")}
             className="h-14 w-14 rounded-lg border border-border object-cover"
           />
           <Button size="sm" variant="ghost" onClick={() => setPicture(null)}>
-            去掉
+            {t("去掉")}
           </Button>
         </div>
       )}
@@ -674,7 +687,7 @@ export function Chat({
         <Input
           value={text}
           onChange={(event) => setText(event.target.value)}
-          placeholder="发消息"
+          placeholder={t("发消息")}
           disabled={busy}
           maxLength={4000}
           className="h-11 border-0 bg-transparent text-[15px] shadow-none focus-visible:ring-0"
@@ -699,13 +712,13 @@ export function Chat({
             type="button"
             variant="ghost"
             size="sm"
-            aria-label="发图片"
-            title="发图片（最大 10 MB）"
+            aria-label={t("发图片")}
+            title={t("发图片（最大 10 MB）")}
             disabled={busy || uploading}
             onClick={() => picker.current?.click()}
           >
             <ImagePlus aria-hidden="true" />
-            {uploading ? "上传中…" : "图片"}
+            {uploading ? t("上传中…") : t("图片")}
           </Button>
           <Dictation
             disabled={busy}
@@ -722,7 +735,7 @@ export function Chat({
             }
           >
             <ArrowUp aria-hidden="true" />
-            发送
+            {t("发送")}
           </Button>
         </div>
       </form>
@@ -735,13 +748,15 @@ const hasPicture = (message: CompanionMessage) =>
   !!(message.metadata as { imageId?: string } | null)?.imageId
 
 function Picture({ id }: { id: string }) {
+  const t = useT()
+
   const [gone, setGone] = useState(false)
-  if (gone) return <span className="block text-xs opacity-70">（图片已过期）</span>
+  if (gone) return <span className="block text-xs opacity-70">{t("（图片已过期）")}</span>
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={`/api/companion/uploads/${id}`}
-      alt="发送的图片"
+      alt={t("发送的图片")}
       loading="lazy"
       data-testid="sent-picture"
       onError={() => setGone(true)}

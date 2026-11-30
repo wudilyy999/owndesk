@@ -165,7 +165,7 @@ export async function latestRound(agentId: string) {
     throw new HttpError(409, "只能重来网页里的最后一条消息")
   for (const reply of replies) {
     if (!REDOABLE_KINDS.has(reply.kind) || reply.channel !== "web")
-      throw new HttpError(409, "她后来又发了别的消息，这一轮不能再重来了")
+      throw new HttpError(409, "助手后来又发了别的消息，这一轮不能再重来了")
     const status = (reply.metadata as { status?: string } | null)?.status
     if (reply.kind !== "chat" && status !== "pending")
       throw new HttpError(409, "这一轮里的确认已经处理过了，不能再重来")

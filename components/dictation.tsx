@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { Button } from "@/components/ui/button"
+import { useT } from "@/lib/i18n/client"
 
 type Recognition = {
   lang: string
@@ -33,6 +34,8 @@ export function Dictation({
   disabled: boolean
   onText: (value: string) => void
 }) {
+  const t = useT()
+
   const supported = useSyncExternalStore(
     subscribe,
     () => !!engine(),
@@ -82,10 +85,10 @@ export function Dictation({
     s.onerror = (e) => {
       setError(
         e.error === "not-allowed"
-          ? "浏览器未允许使用麦克风"
+          ? t("浏览器未允许使用麦克风")
           : e.error === "no-speech"
-            ? "没有听到语音，可再试一次"
-            : "听写未完成，请重试或键入文字"
+            ? t("没有听到语音，可再试一次")
+            : t("听写未完成，请重试或键入文字")
       )
     }
     setError("")
@@ -95,7 +98,7 @@ export function Dictation({
     } catch {
       session.current = null
       setState("idle")
-      setError("麦克风未能启动")
+      setError(t("麦克风未能启动"))
     }
   }
   return (
@@ -107,9 +110,9 @@ export function Dictation({
         disabled={disabled}
         onClick={toggle}
         aria-pressed={state === "recording"}
-        title="说话转成文字，确认后再发送"
+        title={t("说话转成文字，确认后再发送")}
       >
-        {state === "recording" ? "结束听写" : "听写"}
+        {state === "recording" ? t("结束听写") : t("听写")}
       </Button>
       {error && <small role="status">{error}</small>}
     </div>

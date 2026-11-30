@@ -540,12 +540,12 @@ try {
   ).ensureCompanion(ownerId, agentId)
   assert.deepEqual(await peekState(view, nextDay), {
     live: false,
-    caption: "她在睡觉，电脑没开着。",
+    caption: "助手在休息，电脑没开着。",
   })
   await pool.query("UPDATE tasks SET status='running' WHERE id=$1", [coviewTask])
   assert.deepEqual(await peekState(view, nextDay), {
     live: true,
-    caption: "她正在看你发的链接。",
+    caption: "正在看你发的链接。",
   })
   await pool.query("UPDATE tasks SET status='completed' WHERE id=$1", [coviewTask])
   await pool.query(

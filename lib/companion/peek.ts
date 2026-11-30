@@ -1,5 +1,5 @@
-// A peek is a read-only, time-limited look at her computer. It only opens while she is
-// actually using it; otherwise the desktop is resting and nothing is started for the look.
+// A peek is a read-only, time-limited look at the assistant's computer. It only opens while
+// the assistant is actually using it; otherwise the desktop is resting and nothing is started for the look.
 import { pool } from "@/db"
 import type { Companion } from "@/db/schema"
 import { rhythmAt } from "./rules"
@@ -7,10 +7,10 @@ import { rhythmAt } from "./rules"
 export type PeekState = { live: true; caption: string } | { live: false; caption: string }
 
 const RESTING = {
-  asleep: "她在睡觉，电脑没开着。",
-  nap: "她在午休，电脑没开着。",
-  away: "她现在不在电脑前。",
-  online: "她现在没在用电脑。",
+  asleep: "助手在休息，电脑没开着。",
+  nap: "助手在午休，电脑没开着。",
+  away: "助手现在不在电脑前。",
+  online: "电脑现在空闲。",
 }
 
 export async function peekState(
@@ -27,10 +27,10 @@ export async function peekState(
     return {
       live: true,
       caption: !task.life
-        ? "她正在电脑上帮你办事。"
+        ? "正在电脑上帮你办事。"
         : task.life.coview
-          ? "她正在看你发的链接。"
-          : "她正在自己逛网页。",
+          ? "正在看你发的链接。"
+          : "正在空闲浏览网页。",
     }
   const { state } = rhythmAt(now, companion.timeZone, companion.rhythm)
   return { live: false, caption: RESTING[state] }

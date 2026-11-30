@@ -4,12 +4,16 @@
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import type { TelegramStatus } from "@/lib/telegram/state"
+import { translateMessage, useLocale, useT } from "@/lib/i18n/client"
 
 export function TelegramPanel({
   agents,
 }: {
   agents: { id: string; name: string; model: string }[]
 }) {
+  const t = useT()
+  const locale = useLocale()
+
   const [panel, setPanel] = useState<TelegramStatus | null>(null)
   const [token, setToken] = useState("")
   const [busy, setBusy] = useState(false)
@@ -32,7 +36,7 @@ export function TelegramPanel({
       try {
         const response = await fetch("/api/telegram", { signal: controller.signal })
         const result = await response.json()
-        if (!response.ok) throw new Error(result.error)
+        if (!response.ok) throw new Error(translateMessage(result.error))
         setPanel(result)
       } catch (error) {
         if (!controller.signal.aborted)
@@ -56,7 +60,7 @@ export function TelegramPanel({
         body: JSON.stringify(input),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error)
+      if (!response.ok) throw new Error(translateMessage(result.error))
       setPanel(result)
       setRosterDraft(null)
       if (input.action === "token") setToken("")
@@ -67,15 +71,19 @@ export function TelegramPanel({
     }
   }
   return (
-    <section aria-label="Telegram 远程入口" className="card space-y-5">
+    <section aria-label={t("Telegram 远程入口")} className="card space-y-5">
       <div>
         <h2 className="text-lg font-medium">Telegram</h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          在手机上和助手聊天、交办任务、收到结果。
+          {t("在手机上和助手聊天、交办任务、收到结果。")}
         </p>
       </div>
       {error && (
-        <p role="alert" aria-label="Telegram 错误" className="text-sm text-destructive">
+        <p
+          role="alert"
+          aria-label={t("Telegram 错误")}
+          className="text-sm text-destructive"
+        >
           {error}
         </p>
       )}
@@ -87,7 +95,7 @@ export function TelegramPanel({
         }}
       >
         <label className="block space-y-2 text-sm">
-          从 @BotFather 创建机器人，填入 Bot Token
+          {t("从 @BotFather 创建机器人，填入 Bot Token")}
           <input
             aria-label="Telegram Bot Token"
             type="password"
@@ -96,14 +104,14 @@ export function TelegramPanel({
             value={token}
             onChange={(event) => setToken(event.target.value)}
             placeholder={
-              panel?.configured ? "已配置；填写新 Token 会解除原配对" : "123456789:…"
+              panel?.configured ? t("已配置；填写新 Token 会解除原配对") : "123456789:…"
             }
             className="block w-full rounded-lg border border-input bg-transparent px-3 py-2 font-mono text-sm"
           />
         </label>
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={busy || !token.trim()}>
-            保存 Telegram Token
+            {t("保存 Telegram Token")}
           </Button>
           {panel?.configured && (
             <Button
@@ -112,7 +120,7 @@ export function TelegramPanel({
               disabled={busy}
               onClick={() => void change({ action: "token", token: null })}
             >
-              移除本地 Token 并解除配对
+              {t("移除本地 Token 并解除配对")}
             </Button>
           )}
         </div>
@@ -121,16 +129,16 @@ export function TelegramPanel({
         <fieldset disabled={busy} className="space-y-4">
           <p role="status" className="text-sm">
             {panel.bot
-              ? `机器人：@${panel.bot.username ?? panel.bot.id}`
+              ? t("机器人：@{0}", panel.bot.username ?? panel.bot.id)
               : panel.configured
-                ? "正在连接机器人…"
-                : "尚未配置机器人"}{" "}
-            · {panel.paired ? `已配对 ${panel.paired.name}` : "尚未配对"}
+                ? t("正在连接机器人…")
+                : t("尚未配置机器人")}{" "}
+            · {panel.paired ? t("已配对 {0}", panel.paired.name) : t("尚未配对")}
           </p>
           {panel.error && (
             <p
               role="alert"
-              aria-label="Telegram 连接错误"
+              aria-label={t("Telegram 连接错误")}
               className="text-sm text-destructive"
             >
               {panel.error}
@@ -138,30 +146,35 @@ export function TelegramPanel({
           )}
           {panel.lastPollAt && (
             <p className="text-xs text-muted-foreground">
-              上次收到消息检查：{new Date(panel.lastPollAt).toLocaleString()}
+              {t(
+                "上次收到消息检查：{0}",
+                new Date(panel.lastPollAt).toLocaleString(locale)
+              )}
             </p>
           )}
           {panel.configured && !panel.paired && (
             <div className="space-y-2 text-sm">
               {panel.pairCode ? (
                 <>
-                  <p>在 Telegram 私聊机器人，发送以下一次性口令（10 分钟有效）：</p>
+                  <p>
+                    {t("在 Telegram 私聊机器人，发送以下一次性口令（10 分钟有效）：")}
+                  </p>
                   <code
                     className="block rounded bg-muted p-3 font-mono break-all"
-                    aria-label="Telegram 配对口令"
+                    aria-label={t("Telegram 配对口令")}
                   >
                     /pair {panel.pairCode}
                   </code>
                 </>
               ) : (
-                <p>生成一次性配对口令，再从你的 Telegram 私聊机器人。</p>
+                <p>{t("生成一次性配对口令，再从你的 Telegram 私聊机器人。")}</p>
               )}
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => void change({ action: "rotate" })}
               >
-                {panel.pairCode ? "重新生成配对口令" : "生成配对口令"}
+                {panel.pairCode ? t("重新生成配对口令") : t("生成配对口令")}
               </Button>
             </div>
           )}
@@ -171,13 +184,13 @@ export function TelegramPanel({
               variant="outline"
               onClick={() => void change({ action: "unpair" })}
             >
-              解除 Telegram 配对
+              {t("解除 Telegram 配对")}
             </Button>
           )}
           <label className="block space-y-2 text-sm">
-            在手机上对话的助手
+            {t("在手机上对话的助手")}
             <select
-              aria-label="Telegram 对话助手"
+              aria-label={t("Telegram 对话助手")}
               value={panel.agentId ?? ""}
               onChange={(event) =>
                 void change({ action: "agent", agentId: event.target.value })
@@ -185,7 +198,7 @@ export function TelegramPanel({
               className="block w-full rounded border border-input bg-background px-3 py-2"
             >
               <option value="" disabled>
-                选择助手
+                {t("选择助手")}
               </option>
               {agents.map((agent) => (
                 <option key={agent.id} value={agent.id}>
@@ -196,7 +209,7 @@ export function TelegramPanel({
           </label>
           <form
             className="space-y-3 rounded-lg border p-3"
-            aria-label="Telegram 交接权限"
+            aria-label={t("Telegram 交接权限")}
             onSubmit={(event) => {
               event.preventDefault()
               if (draft)
@@ -208,9 +221,9 @@ export function TelegramPanel({
                 })
             }}
           >
-            <h3 className="text-sm font-medium">手机上的任务可以交给哪些助手</h3>
+            <h3 className="text-sm font-medium">{t("手机上的任务可以交给哪些助手")}</h3>
             <p className="text-xs leading-5 text-muted-foreground">
-              在 Telegram 里发 /stop 可以停止正在做的任务。
+              {t("在 Telegram 里发 /stop 可以停止正在做的任务。")}
             </p>
             <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
               {[
@@ -223,7 +236,7 @@ export function TelegramPanel({
                           agent.id === id && agent.model !== "fixture/durable-report"
                       )
                   )
-                  .map((id) => ({ id, name: "已删除的助手（取消勾选后保存）" })),
+                  .map((id) => ({ id, name: t("已删除的助手（取消勾选后保存）") })),
               ].map((agent) => (
                 <label key={agent.id} className="flex items-center gap-2 break-all">
                   <input
@@ -249,24 +262,27 @@ export function TelegramPanel({
               ))}
             </div>
             <Button type="submit" variant="outline" disabled={!draft}>
-              保存手机交接权限
+              {t("保存手机交接权限")}
             </Button>
             <p className="text-xs text-muted-foreground">
-              已保存：
-              {panel.delegateAgentIds.length
-                ? panel.delegateAgentIds
-                    .map((id) => agents.find((agent) => agent.id === id)?.name ?? id)
-                    .join("、")
-                : "关闭"}
+              {t(
+                "已保存：{0}",
+                panel.delegateAgentIds.length
+                  ? panel.delegateAgentIds
+                      .map((id) => agents.find((agent) => agent.id === id)?.name ?? id)
+                      .join("、")
+                  : t("关闭")
+              )}
             </p>
           </form>
           <p className="text-xs leading-5 text-muted-foreground">
-            只接受已配对账号的私聊。/new 新对话，/stop
-            停止当前任务；回复问题通知即可作答。不要发送密码或验证码。
+            {t(
+              "只接受已配对账号的私聊。/new 新对话，/stop 停止当前任务；回复问题通知即可作答。不要发送密码或验证码。"
+            )}
           </p>
           {!!panel.notices.length && (
             <div className="space-y-3">
-              <h3 className="text-sm font-medium">需要核对的通知</h3>
+              <h3 className="text-sm font-medium">{t("需要核对的通知")}</h3>
               {panel.notices.map((notice) => (
                 <div
                   key={notice.id}
@@ -274,8 +290,8 @@ export function TelegramPanel({
                 >
                   <p>
                     {notice.status === "unknown"
-                      ? "发送结果未知，消息可能已经到达。"
-                      : "Telegram 明确拒绝发送。"}
+                      ? t("发送结果未知，消息可能已经到达。")
+                      : t("Telegram 明确拒绝发送。")}
                   </p>
                   <p className="text-xs break-words text-muted-foreground">
                     {notice.last_error}
@@ -291,7 +307,7 @@ export function TelegramPanel({
                       })
                     }
                   >
-                    我已核对，允许重发（可能重复）
+                    {t("我已核对，允许重发（可能重复）")}
                   </Button>
                 </div>
               ))}

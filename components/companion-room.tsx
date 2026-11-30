@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button"
 import { Desktop } from "@/components/desktop"
 import { cn } from "@/lib/utils"
 import type { LifeActivity, LifeShare } from "@/db/schema"
+import { translateMessage, useT } from "@/lib/i18n/client"
+import { pageLocale } from "@/lib/i18n/core"
 
 type Activity = Omit<LifeActivity, "imagePath"> & { hasImage: boolean }
 type Life = {
@@ -51,14 +53,14 @@ const DAY = 24 * 3600_000
 const safeUrl = (value: string | null) =>
   value && /^https?:\/\//.test(value) ? value : null
 const clock = (value: string | Date, zone: string) =>
-  new Date(value).toLocaleTimeString("zh-CN", {
+  new Date(value).toLocaleTimeString(pageLocale(), {
     timeZone: zone,
     hour12: false,
     hour: "2-digit",
     minute: "2-digit",
   })
 const day = (value: string | Date, zone: string) =>
-  new Date(value).toLocaleDateString("zh-CN", {
+  new Date(value).toLocaleDateString(pageLocale(), {
     timeZone: zone,
     month: "long",
     day: "numeric",
@@ -66,6 +68,8 @@ const day = (value: string | Date, zone: string) =>
   })
 
 export function Room({ agentId, zone }: { agentId: string; zone: string }) {
+  const t = useT()
+
   const [life, setLife] = useState<(Life & { loadedAt: number }) | null>(null)
   const [section, setSection] = useState<Section>("timeline")
   const [peeking, setPeeking] = useState(false)
@@ -73,7 +77,7 @@ export function Room({ agentId, zone }: { agentId: string; zone: string }) {
   const load = useCallback(async () => {
     const response = await fetch("/api/companion/life", { cache: "no-store" })
     const result = await response.json()
-    if (!response.ok) throw new Error(result.error)
+    if (!response.ok) throw new Error(translateMessage(result.error))
     setLife({ ...result, loadedAt: Date.now() })
   }, [])
   useEffect(() => {
@@ -114,9 +118,9 @@ export function Room({ agentId, zone }: { agentId: string; zone: string }) {
     days.set(key, [...(days.get(key) ?? []), activity])
   }
   const empty = {
-    timeline: "最近 7 天她还没有记录过什么。在设置里打开“自己的生活”。",
-    diary: "她还没有写过日记。",
-    favorites: "还没有收藏。点条目右上角的星标，可以把它留在这里。",
+    timeline: t("最近 7 天还没有动态。在设置里打开“空闲活动”。"),
+    diary: t("还没有日记。"),
+    favorites: t("还没有收藏。点条目右上角的星标，可以把它留在这里。"),
   }[section]
 
   return (
@@ -124,9 +128,9 @@ export function Room({ agentId, zone }: { agentId: string; zone: string }) {
       <div className="space-y-2 rounded-xl border border-border bg-surface p-3 text-sm">
         <div className="flex items-center justify-between gap-2">
           <p>
-            <span className="font-medium">{stateLabels[life.rhythm.state]}</span>
+            <span className="font-medium">{t(stateLabels[life.rhythm.state])}</span>
             {life.rhythm.label && ` · ${life.rhythm.label}`}
-            <span className="text-faint"> · {life.peek.caption}</span>
+            <span className="text-faint"> · {t(life.peek.caption)}</span>
           </p>
           <Button
             size="sm"
@@ -134,7 +138,7 @@ export function Room({ agentId, zone }: { agentId: string; zone: string }) {
             disabled={!life.peek.live || peeking}
             onClick={() => setPeeking(true)}
           >
-            偷看一下
+            {t("查看屏幕")}
           </Button>
         </div>
         {peeking && (
@@ -147,7 +151,7 @@ export function Room({ agentId, zone }: { agentId: string; zone: string }) {
               peekSeconds={PEEK_SECONDS}
             />
             <Button size="sm" variant="ghost" onClick={() => setPeeking(false)}>
-              关闭
+              {t("关闭")}
             </Button>
           </>
         )}
@@ -160,19 +164,21 @@ export function Room({ agentId, zone }: { agentId: string; zone: string }) {
             variant={section === id ? "secondary" : "ghost"}
             onClick={() => setSection(id)}
           >
-            {label}
+            {t(label)}
           </Button>
         ))}
         <span className="ml-auto text-xs text-faint">
-          今天已用 ${(life.spentTodayMicros / 1e6).toFixed(4)}
+          {t("今天已用 ${0}", (life.spentTodayMicros / 1e6).toFixed(4))}
           {life.dailyBudgetMicros !== null &&
             ` / $${(life.dailyBudgetMicros / 1e6).toFixed(2)}`}
         </span>
       </nav>
       {life.unknownCostRequests > 0 && (
         <p className="text-xs text-faint">
-          有 {life.unknownCostRequests}{" "}
-          次调用没有价格，费用未计入（先在“用量与预算”里给模型设价格）
+          {t(
+            "有 {0} 次调用没有价格，费用未计入（先在“用量与预算”里给模型设价格）",
+            life.unknownCostRequests
+          )}
         </p>
       )}
       {shown.length === 0 && <p className="text-sm text-faint">{empty}</p>}
@@ -189,11 +195,11 @@ export function Room({ agentId, zone }: { agentId: string; zone: string }) {
               >
                 <div className="flex items-center justify-between text-xs text-faint">
                   <span>
-                    {kindLabels[activity.kind]} · {clock(activity.createdAt, zone)}
+                    {t(kindLabels[activity.kind])} · {clock(activity.createdAt, zone)}
                   </span>
                   <button
                     type="button"
-                    aria-label={activity.starred ? "取消收藏" : "收藏"}
+                    aria-label={activity.starred ? t("取消收藏") : t("收藏")}
                     aria-pressed={activity.starred}
                     onClick={() => void star(activity)}
                   >
@@ -232,7 +238,7 @@ export function Room({ agentId, zone }: { agentId: string; zone: string }) {
                 )}
                 {share && (
                   <p className="text-xs text-faint">
-                    {shareLabels[share.status]}
+                    {t(shareLabels[share.status])}
                     {share.skipReason ? `（${share.skipReason}）` : ""}：{share.text}
                   </p>
                 )}

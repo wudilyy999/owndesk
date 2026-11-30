@@ -7,6 +7,7 @@ import { Markdown } from "@/components/thread/markdown"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import type { ThreadPage, ThreadTurn } from "@/lib/threads"
+import { translateMessage, useT } from "@/lib/i18n/client"
 
 const statuses: Record<string, string> = {
   queued: "排队中",
@@ -33,6 +34,8 @@ export function Transcript({
   onSelectTask: (id: string) => void
   onRename: (id: string, title: string) => void
 }) {
+  const t = useT()
+
   const [turns, setTurns] = useState<ThreadTurn[]>([]),
     [title, setTitle] = useState("")
   const [draftTitle, setDraftTitle] = useState("")
@@ -58,7 +61,7 @@ export function Transcript({
           cache: "no-store",
         })
         const result = await response.json()
-        if (!response.ok) throw new Error(result.error)
+        if (!response.ok) throw new Error(translateMessage(result.error))
         if (!controller.signal.aborted) {
           merge(result)
           setError("")
@@ -72,12 +75,12 @@ export function Transcript({
   }, [threadId, refreshKey])
   return (
     <section
-      aria-label="对话记录"
+      aria-label={t("对话记录")}
       className="space-y-5 rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6"
     >
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-4">
         <h1 className="min-w-0 text-xl font-medium break-words">
-          {title || "正在读取对话…"}
+          {title || t("正在读取对话…")}
         </h1>
         <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
           <button
@@ -88,13 +91,13 @@ export function Transcript({
               setRenaming((value) => !value)
             }}
           >
-            重命名对话
+            {t("重命名对话")}
           </button>
           <a
             href={`/api/threads/${threadId}/export`}
             className="underline underline-offset-4 hover:text-foreground"
           >
-            导出对话
+            {t("导出对话")}
           </a>
         </div>
       </header>
@@ -112,7 +115,7 @@ export function Transcript({
                 body: JSON.stringify({ title: draftTitle }),
               })
               const result = await response.json()
-              if (!response.ok) throw new Error(result.error)
+              if (!response.ok) throw new Error(translateMessage(result.error))
               setTitle(result.title)
               onRename(threadId, result.title)
               setRenaming(false)
@@ -124,14 +127,14 @@ export function Transcript({
           }}
         >
           <Input
-            aria-label="对话名称"
+            aria-label={t("对话名称")}
             maxLength={80}
             required
             value={draftTitle}
             onChange={(event) => setDraftTitle(event.target.value)}
           />
           <Button type="submit" disabled={busy}>
-            保存名称
+            {t("保存名称")}
           </Button>
         </form>
       )}
@@ -156,7 +159,7 @@ export function Transcript({
                 { cache: "no-store" }
               )
               const result = await response.json()
-              if (!response.ok) throw new Error(result.error)
+              if (!response.ok) throw new Error(translateMessage(result.error))
               merge(result)
               requestAnimationFrame(() => {
                 if (scrollRef.current) scrollRef.current.scrollTop = 0
@@ -168,19 +171,19 @@ export function Transcript({
             }
           }}
         >
-          加载更早的对话
+          {t("加载更早的对话")}
         </Button>
       )}
       <div
         ref={scrollRef}
         className="max-h-[62vh] overflow-y-auto overscroll-contain pr-1.5"
-        aria-label="消息列表"
+        aria-label={t("消息列表")}
       >
         <div ref={contentRef} className="space-y-7">
           {turns.map((turn) => (
             <article
               key={turn.id}
-              aria-label={`第 ${turn.threadTurn} 轮对话`}
+              aria-label={t("第 {0} 轮对话", turn.threadTurn)}
               className="space-y-4"
             >
               <div className="flex justify-end">
@@ -201,7 +204,7 @@ export function Transcript({
                 <div key={supplement.seq} className="flex justify-end">
                   <div className="max-w-[88%] rounded-2xl border border-border bg-elevated px-4 py-2 text-sm whitespace-pre-wrap">
                     <span className="mb-1 block text-xs text-muted-foreground">
-                      补充指令
+                      {t("补充指令")}
                     </span>
                     {supplement.text}
                     {supplement.attachments?.map((file) => (
@@ -231,19 +234,19 @@ export function Transcript({
                     onClick={() => onSelectTask(turn.id)}
                     aria-current={selectedTaskId === turn.id ? "step" : undefined}
                   >
-                    {statuses[turn.status] ?? turn.status} · 查看过程
+                    {t("{0} · 查看过程", t(statuses[turn.status] ?? turn.status))}
                   </button>
                 </div>
                 {turn.tools.length > 0 && (
                   <details className="rounded-xl border border-border/70 bg-muted/45 px-3.5 py-2 text-xs text-muted-foreground">
                     <summary className="cursor-pointer font-medium">
-                      电脑上的操作（{turn.tools.length}）
+                      {t("电脑上的操作（{0}", turn.tools.length)}）
                     </summary>
                     <ol className="mt-2 space-y-1.5 border-l border-border pl-3">
                       {turn.tools.map((tool, index) => (
                         <li key={index}>
                           <code>{tool.kind}</code> ·{" "}
-                          {tool.status === "succeeded" ? "已执行" : tool.status}
+                          {tool.status === "succeeded" ? t("已执行") : tool.status}
                         </li>
                       ))}
                     </ol>
@@ -256,8 +259,11 @@ export function Transcript({
                   >
                     <p>{interaction.question}</p>
                     <p className="text-muted-foreground">
-                      你的处理：{interaction.decision}
-                      {interaction.answer ? `；${interaction.answer}` : ""}
+                      {t(
+                        "你的处理：{0}{1}",
+                        interaction.decision,
+                        interaction.answer ? `；${interaction.answer}` : ""
+                      )}
                     </p>
                   </div>
                 ))}
@@ -268,12 +274,12 @@ export function Transcript({
                 ) : (
                   <p className="text-sm text-muted-foreground">
                     {turn.status === "cancelled"
-                      ? "这一轮已停止。"
+                      ? t("这一轮已停止。")
                       : turn.status === "failed"
-                        ? `没做成：${turn.error}`
+                        ? t("没做成：{0}", turn.error)
                         : turn.status === "completed"
-                          ? "做完了，结果见下方。"
-                          : "正在做，进度和需要你处理的事见下方。"}
+                          ? t("做完了，结果见下方。")
+                          : t("正在做，进度和需要你处理的事见下方。")}
                   </p>
                 )}
                 {turn.artifacts.length > 0 && (
@@ -284,7 +290,7 @@ export function Transcript({
                         className="rounded-lg border border-border/70 bg-muted/35 px-3 py-2"
                       >
                         <a
-                          aria-label={`历史成果：${file.name}`}
+                          aria-label={t("历史成果：{0}", file.name)}
                           className="font-medium break-all text-primary underline underline-offset-4"
                           href={`/api/artifacts/${file.id}`}
                         >
@@ -292,7 +298,7 @@ export function Transcript({
                         </a>
                         <span className="ml-2 text-muted-foreground">
                           {file.verification.grade === "program_checked"
-                            ? "格式已检查"
+                            ? t("格式已检查")
                             : ""}
                         </span>
                       </li>
@@ -310,7 +316,7 @@ export function Transcript({
           className="text-xs font-medium text-primary underline underline-offset-4"
           onClick={() => scrollToBottom()}
         >
-          滚到最新消息
+          {t("滚到最新消息")}
         </button>
       )}
       {turns.length > 0 && turns.at(-1)!.id !== selectedTaskId && (
@@ -319,7 +325,7 @@ export function Transcript({
           className="text-xs font-medium text-primary underline underline-offset-4"
           onClick={() => onSelectTask(turns.at(-1)!.id)}
         >
-          查看最新一轮执行
+          {t("查看最新一轮执行")}
         </button>
       )}
     </section>

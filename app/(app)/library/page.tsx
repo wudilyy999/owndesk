@@ -14,9 +14,17 @@ import { projectFacts } from "@/lib/project-facts"
 import { projectEvents } from "@/lib/project-tracking"
 import { pool } from "@/db"
 import { updateLibrary, projectAction } from "./actions"
-const box = "w-full rounded-md border bg-background p-2 text-sm",
-  btn = "rounded-md border px-3 py-1.5 text-sm hover:bg-muted",
-  panel = "card space-y-3"
+import { getT } from "@/lib/i18n/server"
+import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button-variants"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+import { cn } from "@/lib/utils"
+const panel = "card space-y-4",
+  heading = "text-base font-semibold tracking-tight",
+  link = "text-sm text-primary underline-offset-4 hover:underline",
+  fileInput =
+    "block w-full text-sm text-muted-foreground file:mr-3 file:rounded-lg file:border file:border-border file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-foreground hover:file:bg-elevated"
 const labels = {
   chat: "聊天原话",
   task: "任务",
@@ -30,6 +38,7 @@ export default async function LibraryPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
+  const t = await getT()
   let owner
   try {
     owner = await requireOwner(await headers())
@@ -112,109 +121,149 @@ export default async function LibraryPage({
   ])
   return (
     <PageLayout
-      title="资料库"
-      description="搜索聊天、任务、文件和笔记，把邮件或文档挂到项目上，跟进还没回复的事。"
+      title={t("资料库")}
+      description={t(
+        "搜索聊天、任务、文件和笔记，把邮件或文档挂到项目上，跟进还没回复的事。"
+      )}
     >
-      {arg("error") && <p role="alert">{arg("error")}</p>}
+      {arg("error") && (
+        <p
+          role="alert"
+          className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+        >
+          {t(arg("error"))}
+        </p>
+      )}
       <form className={panel} action="/library">
-        <label htmlFor="lookup">搜索项目记录、聊天、任务、文件名和正文</label>
-        <div className="flex flex-wrap gap-2">
-          <input
-            className={box}
+        <label htmlFor="lookup" className={heading}>
+          {t("搜索项目记录、聊天、任务、文件名和正文")}
+        </label>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Input
+            className="sm:flex-1"
             id="lookup"
             name="q"
             maxLength={180}
             defaultValue={q}
-            placeholder="例如：报价、任务名称、文件名"
+            placeholder={t("例如：报价、任务名称、文件名")}
           />
-          <select aria-label="原始资料类型" name="type" defaultValue={arg("type")}>
-            <option value="">所有原始资料</option>
+          <select
+            aria-label={t("原始资料类型")}
+            name="type"
+            defaultValue={arg("type")}
+            className="sm:w-40"
+          >
+            <option value="">{t("所有原始资料")}</option>
             {Object.entries(labels).map(([k, v]) => (
               <option key={k} value={k}>
-                {v}
+                {t(v)}
               </option>
             ))}
           </select>
-          <button className={btn}>搜索</button>
+          <Button type="submit">{t("搜索")}</Button>
         </div>
       </form>
       {source && (
         <section className={panel}>
-          <h2>
-            {labels[source.kind]} · {source.title}
-          </h2>
-          <p className="break-words whitespace-pre-wrap">{source.body}</p>
-          <small>{source.at.toISOString().slice(0, 10)}</small>{" "}
-          {source.task && (
-            <Link
-              className="underline"
-              href={"/?task=" + encodeURIComponent(source.task)}
-            >
-              打开任务
-            </Link>
-          )}{" "}
-          {(source.kind === "artifact" || source.kind === "upload") && (
-            <a
-              className="underline"
-              href={
-                "/api/" +
-                (source.kind === "artifact" ? "artifacts" : "uploads") +
-                "/" +
-                encodeURIComponent(source.id)
-              }
-            >
-              下载原文件
-            </a>
-          )}
+          <div className="space-y-1">
+            <p className="text-xs text-muted-foreground">
+              {t(labels[source.kind])} · {source.at.toISOString().slice(0, 10)}
+            </p>
+            <h2 className={heading}>{source.title}</h2>
+          </div>
+          <p className="max-h-80 overflow-y-auto rounded-xl bg-elevated/50 p-4 text-sm leading-6 break-words whitespace-pre-wrap">
+            {source.body}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {source.task && (
+              <Link
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+                href={"/?task=" + encodeURIComponent(source.task)}
+              >
+                {t("打开任务")}
+              </Link>
+            )}
+            {(source.kind === "artifact" || source.kind === "upload") && (
+              <a
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+                href={
+                  "/api/" +
+                  (source.kind === "artifact" ? "artifacts" : "uploads") +
+                  "/" +
+                  encodeURIComponent(source.id)
+                }
+              >
+                {t("下载原文件")}
+              </a>
+            )}
+          </div>
           {targets.length > 0 && (
-            <form action={projectAction}>
+            <form
+              action={projectAction}
+              className="flex flex-col gap-2 border-t border-hairline pt-4 sm:flex-row sm:items-end"
+            >
               <input type="hidden" name="action" value="attach" />
               <input type="hidden" name="sourceKind" value={source.kind} />
               <input type="hidden" name="sourceId" value={source.id} />
-              <label>
-                共享给项目{" "}
-                <select name="entry">
-                  {targets.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.title}
+              <label className="flex-1 space-y-1.5 text-sm">
+                <span className="block text-muted-foreground">{t("共享给项目")}</span>
+                <select name="entry" className="w-full">
+                  {targets.map((target) => (
+                    <option key={target.id} value={target.id}>
+                      {target.title}
                     </option>
                   ))}
                 </select>
-              </label>{" "}
-              <button className={btn}>加入项目时间线</button>
+              </label>
+              <Button type="submit" variant="outline">
+                {t("加入项目时间线")}
+              </Button>
             </form>
           )}
         </section>
       )}
       {q && (
         <section className={panel}>
-          <h2>匹配的原始资料</h2>
-          {!hits.length && <p>没有匹配的原始资料。</p>}
-          {hits.slice(0, size).map((h) => (
-            <article key={h.kind + h.id}>
-              <Link className="underline" href={srcUrl(h.kind, h.id)}>
-                {labels[h.kind]} · {h.title}
-              </Link>
-              <p className="text-sm text-muted-foreground">{h.body}</p>
-            </article>
-          ))}
+          <h2 className={heading}>{t("匹配的原始资料")}</h2>
+          {!hits.length && (
+            <p className="text-sm text-muted-foreground">{t("没有匹配的原始资料。")}</p>
+          )}
+          <div className="divide-y divide-hairline">
+            {hits.slice(0, size).map((h) => (
+              <article
+                key={h.kind + h.id}
+                className="space-y-1 py-3 first:pt-0 last:pb-0"
+              >
+                <Link
+                  className="text-sm font-medium hover:text-primary"
+                  href={srcUrl(h.kind, h.id)}
+                >
+                  <span className="text-muted-foreground">{t(labels[h.kind])} · </span>
+                  {h.title}
+                </Link>
+                <p className="line-clamp-2 text-sm text-muted-foreground">{h.body}</p>
+              </article>
+            ))}
+          </div>
         </section>
       )}
       <section className={panel}>
-        <h2>
-          {entry
-            ? "编辑条目"
-            : source
-              ? "根据这份原文记一条"
-              : "新建项目笔记或待跟进事项"}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          保存的标题和正文供你的各个助手查询。来源链接只供你查看。
-        </p>
+        <div className="space-y-1">
+          <h2 className={heading}>
+            {entry
+              ? t("编辑条目")
+              : source
+                ? t("根据这份原文记一条")
+                : t("新建项目笔记或待跟进事项")}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {t("保存的标题和正文供你的各个助手查询。来源链接只供你查看。")}
+          </p>
+        </div>
         <form
           key={entry?.id ?? (source ? source.kind + source.id : "new")}
           action={updateLibrary}
-          className="space-y-2"
+          className="space-y-3"
         >
           <input type="hidden" name="action" value="save" />
           {entry && <input type="hidden" name="id" value={entry.id} />}
@@ -228,73 +277,97 @@ export default async function LibraryPage({
             <input type="hidden" name="kind" value={entry.kind} />
           ) : (
             <select
-              aria-label="条目类型"
+              aria-label={t("条目类型")}
               name="kind"
               defaultValue={followup ? "followup" : "note"}
             >
-              <option value="note">共享笔记</option>
-              <option value="followup">待跟进</option>
+              <option value="note">{t("共享笔记")}</option>
+              <option value="followup">{t("待跟进")}</option>
             </select>
           )}
-          <input
-            className={box}
+          <Input
             name="title"
-            aria-label="标题"
+            aria-label={t("标题")}
             defaultValue={
               entry?.title ??
               (source?.kind === "chat" ? source.body : source?.title)?.slice(0, 180)
             }
             maxLength={180}
-            placeholder="标题"
+            placeholder={t("标题")}
           />
-          <textarea
-            className={box}
+          <Textarea
             name="body"
-            aria-label="正文"
+            aria-label={t("正文")}
             defaultValue={entry?.body}
             rows={3}
             maxLength={8000}
-            placeholder="结论、约定或还在等的事"
+            placeholder={t("结论、约定或还在等的事")}
           />
           {!entry && (
-            <label className="block text-sm">
-              或导入一份 TXT / Markdown / 会议字幕（最多 8000 字）{" "}
-              <input name="file" type="file" accept=".md,.txt,.srt,.vtt" />
+            <label className="block space-y-1.5 text-sm">
+              <span className="block text-muted-foreground">
+                {t("或导入一份 TXT / Markdown / 会议字幕（最多 8000 字）")}
+              </span>
+              <input
+                name="file"
+                type="file"
+                accept=".md,.txt,.srt,.vtt"
+                className={fileInput}
+              />
             </label>
           )}
           {entry?.kind !== "note" && (
-            <details open={entry?.kind === "followup" || !!followup}>
-              <summary>待跟进：设置到期日期与聊天提醒</summary>
-              <label className="block">
-                到期日期{" "}
-                <input name="dueDate" type="date" defaultValue={entry?.dueDate ?? ""} />
-              </label>
-              <label>
-                提醒到{" "}
-                <select name="reminderAgent" defaultValue={entry?.reminderAgent ?? ""}>
-                  <option value="">只记在清单</option>
-                  {people.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+            <details
+              open={entry?.kind === "followup" || !!followup}
+              className="rounded-xl border border-border/80 px-4 py-3 text-sm open:space-y-3"
+            >
+              <summary className="font-medium">
+                {t("待跟进：设置到期日期与聊天提醒")}
+              </summary>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="space-y-1.5">
+                  <span className="block text-muted-foreground">{t("到期日期")}</span>
+                  <Input name="dueDate" type="date" defaultValue={entry?.dueDate ?? ""} />
+                </label>
+                <label className="space-y-1.5">
+                  <span className="block text-muted-foreground">{t("提醒到")}</span>
+                  <select
+                    name="reminderAgent"
+                    defaultValue={entry?.reminderAgent ?? ""}
+                    className="w-full"
+                  >
+                    <option value="">{t("只记在清单")}</option>
+                    {people.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
             </details>
           )}
-          <button className={btn}>保存</button>{" "}
-          {entry?.sourceKind && entry.sourceId && (
-            <Link className="underline" href={srcUrl(entry.sourceKind, entry.sourceId)}>
-              查看原始出处
-            </Link>
-          )}
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit">{t("保存")}</Button>
+            {entry?.sourceKind && entry.sourceId && (
+              <Link className={link} href={srcUrl(entry.sourceKind, entry.sourceId)}>
+                {t("查看原始出处")}
+              </Link>
+            )}
+          </div>
         </form>
         {entry && (
-          <form action={updateLibrary}>
+          <form action={updateLibrary} className="border-t border-hairline pt-3">
             <input type="hidden" name="id" value={entry.id} />
-            <button className="text-sm" name="action" value="delete">
-              删除此条目
-            </button>
+            <Button
+              type="submit"
+              variant="destructive"
+              size="sm"
+              name="action"
+              value="delete"
+            >
+              {t("删除此条目")}
+            </Button>
           </form>
         )}
       </section>
@@ -306,101 +379,165 @@ export default async function LibraryPage({
           encType="multipart/form-data"
         >
           <input type="hidden" name="project" value={entry.id} />
-          <label>
-            添加项目文件{" "}
-            <input required name="file" type="file" accept=".pdf,.docx,.xlsx,.csv" />
+          <label className="block space-y-1.5">
+            <span className={cn(heading, "block")}>{t("添加项目文件")}</span>
+            <span className="block text-sm text-muted-foreground">
+              {t("支持文字 PDF、Word、Excel 和 CSV，单份最多 20 MB。")}
+            </span>
+            <input
+              required
+              name="file"
+              type="file"
+              accept=".pdf,.docx,.xlsx,.csv"
+              className={cn(fileInput, "pt-1")}
+            />
           </label>
-          <button className={btn}>上传并共享正文</button>
-          <p className="text-sm">支持文字 PDF、Word、Excel 和 CSV，单份最多 20 MB。</p>
+          <Button type="submit" variant="outline">
+            {t("上传并共享正文")}
+          </Button>
         </form>
       )}
       {entry && (events.length > 0 || watch) && (
         <section className={panel}>
-          <h2>项目时间线</h2>
-          {projectFacts(events).map((f) => (
-            <p key={f.field}>
-              <strong>{f.field}：</strong>
-              {f.value}{" "}
-              <a className="underline" href={f.origin}>
-                原文
-              </a>
-            </p>
-          ))}
+          <h2 className={heading}>{t("项目时间线")}</h2>
+          {projectFacts(events).length > 0 && (
+            <dl className="grid gap-2 rounded-xl bg-elevated/50 p-4 text-sm">
+              {projectFacts(events).map((f) => (
+                <div key={f.field} className="flex flex-wrap gap-x-2">
+                  <dt className="font-medium">{f.field}</dt>
+                  <dd className="text-muted-foreground">
+                    {f.value}{" "}
+                    <a className={link} href={f.origin}>
+                      {t("原文")}
+                    </a>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
           {watch && (
-            <form action={projectAction}>
+            <form
+              action={projectAction}
+              className="flex flex-wrap items-center justify-between gap-3"
+            >
               <input type="hidden" name="entry" value={entry.id} />
-              <p role="status">
+              <p role="status" className="text-sm text-muted-foreground">
                 {watch.last_error ||
-                  (watch.last_checked ? "正在跟踪邮件回复" : "等待首次检查")}
+                  (watch.last_checked ? t("正在跟踪邮件回复") : t("等待首次检查"))}
               </p>
-              <button className={btn} name="action" value="stop">
-                停止同步此会话
-              </button>
+              <Button
+                type="submit"
+                variant="outline"
+                size="sm"
+                name="action"
+                value="stop"
+              >
+                {t("停止同步此会话")}
+              </Button>
             </form>
           )}
-          {events.map((e) => (
-            <details key={e.origin}>
-              <summary>
-                {e.at.toISOString().slice(0, 10)} · {e.title}
-              </summary>
-              <p className="whitespace-pre-wrap">{e.body}</p>
-              <a className="underline" href={e.origin}>
-                查看原文
-              </a>
-            </details>
-          ))}
+          <div className="divide-y divide-hairline">
+            {events.map((e) => (
+              <details key={e.origin} className="py-2.5 text-sm">
+                <summary>
+                  <span className="text-muted-foreground">
+                    {e.at.toISOString().slice(0, 10)}
+                  </span>{" "}
+                  · {e.title}
+                </summary>
+                <p className="mt-2 whitespace-pre-wrap text-muted-foreground">{e.body}</p>
+                <a className={link} href={e.origin}>
+                  {t("查看原文")}
+                </a>
+              </details>
+            ))}
+          </div>
         </section>
       )}
       <GoogleImport connections={connections} people={people} />
       <section className={panel}>
-        <h2>我的条目</h2>
-        <nav className="flex gap-3">
-          {[
-            ["all", "全部"],
-            ["open", "待跟进"],
-            ["done", "已完成"],
-          ].map(([k, v]) => (
-            <Link
-              key={k}
-              aria-current={(view || "all") === k ? "page" : undefined}
-              className="underline"
-              href={"/library?view=" + k + "&q=" + encodeURIComponent(q)}
-            >
-              {v}
-            </Link>
-          ))}
-        </nav>
-        {!items.length && <p>这里暂时没有条目。</p>}
-        {items.slice(0, size).map((r) => (
-          <article key={r.id} className="space-y-1 border-t py-2">
-            <Link
-              className="font-medium underline"
-              href={"/library?entry=" + encodeURIComponent(r.id)}
-            >
-              {r.title}
-            </Link>
-            {r.dueDate && <small> · {r.dueDate}</small>}
-            <p className="line-clamp-2 text-sm whitespace-pre-wrap">{r.body}</p>
-            <form action={updateLibrary} className="flex gap-3 text-sm">
-              <input type="hidden" name="id" value={r.id} />
-              {r.kind === "followup" && (
-                <button name="action" value={r.done ? "reopen" : "complete"}>
-                  {r.done ? "重新跟进" : "标记已完成"}
-                </button>
-              )}
-              {r.sourceKind && r.sourceId && (
-                <Link href={srcUrl(r.sourceKind, r.sourceId)}>原始出处</Link>
-              )}
-            </form>
-          </article>
-        ))}
-      </section>
-      <nav className="flex gap-3">
-        {page > 1 && <Link href={next(page - 1)}>上一页</Link>}
-        {(items.length > size || hits.length > size) && (
-          <Link href={next(page + 1)}>下一页</Link>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className={heading}>{t("我的条目")}</h2>
+          <nav className="flex gap-1 rounded-lg bg-elevated/60 p-1 text-sm">
+            {[
+              ["all", t("全部")],
+              ["open", t("待跟进")],
+              ["done", t("已完成")],
+            ].map(([k, v]) => (
+              <Link
+                key={k}
+                aria-current={(view || "all") === k ? "page" : undefined}
+                className="rounded-md px-3 py-1 text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:bg-surface aria-[current=page]:font-medium aria-[current=page]:text-foreground aria-[current=page]:shadow-2xs"
+                href={"/library?view=" + k + "&q=" + encodeURIComponent(q)}
+              >
+                {v}
+              </Link>
+            ))}
+          </nav>
+        </div>
+        {!items.length && (
+          <p className="text-sm text-muted-foreground">{t("这里暂时没有条目。")}</p>
         )}
-      </nav>
+        <div className="divide-y divide-hairline">
+          {items.slice(0, size).map((r) => (
+            <article key={r.id} className="space-y-1 py-3 first:pt-0 last:pb-0">
+              <div className="flex flex-wrap items-baseline gap-x-2">
+                <Link
+                  className="font-medium hover:text-primary"
+                  href={"/library?entry=" + encodeURIComponent(r.id)}
+                >
+                  {r.title}
+                </Link>
+                {r.dueDate && (
+                  <span className="text-xs text-muted-foreground">{r.dueDate}</span>
+                )}
+              </div>
+              <p className="line-clamp-2 text-sm whitespace-pre-wrap text-muted-foreground">
+                {r.body}
+              </p>
+              <form action={updateLibrary} className="flex flex-wrap gap-3 text-sm">
+                <input type="hidden" name="id" value={r.id} />
+                {r.kind === "followup" && (
+                  <button
+                    className={link}
+                    name="action"
+                    value={r.done ? "reopen" : "complete"}
+                  >
+                    {r.done ? t("重新跟进") : t("标记已完成")}
+                  </button>
+                )}
+                {r.sourceKind && r.sourceId && (
+                  <Link className={link} href={srcUrl(r.sourceKind, r.sourceId)}>
+                    {t("原始出处")}
+                  </Link>
+                )}
+              </form>
+            </article>
+          ))}
+        </div>
+      </section>
+      {(page > 1 || items.length > size || hits.length > size) && (
+        <nav className="flex justify-between gap-3">
+          {page > 1 ? (
+            <Link
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+              href={next(page - 1)}
+            >
+              {t("上一页")}
+            </Link>
+          ) : (
+            <span />
+          )}
+          {(items.length > size || hits.length > size) && (
+            <Link
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+              href={next(page + 1)}
+            >
+              {t("下一页")}
+            </Link>
+          )}
+        </nav>
+      )}
     </PageLayout>
   )
 }

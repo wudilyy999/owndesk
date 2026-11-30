@@ -7,6 +7,7 @@ import {
   demonstrationEventSchema,
   type DemonstrationEvent,
 } from "@/lib/demonstration-schema"
+import { translateMessage, useT } from "@/lib/i18n/client"
 export function Demonstration({
   agentId,
   screen,
@@ -14,6 +15,8 @@ export function Demonstration({
   agentId: string
   screen: RefObject<HTMLDivElement | null>
 }) {
+  const t = useT()
+
   const [name, setName] = useState(""),
     [session, setSession] = useState<{ id: string; seq: number } | null>(null),
     [paused, setPaused] = useState(false),
@@ -37,7 +40,7 @@ export function Demonstration({
       body: JSON.stringify(body),
     })
     const result = await response.json()
-    if (!response.ok) throw new Error(result.error)
+    if (!response.ok) throw new Error(translateMessage(result.error))
     return result
   }
   useEffect(() => {
@@ -109,8 +112,8 @@ export function Demonstration({
     }
   }, [screen])
   return (
-    <section aria-label="示范教学" className="space-y-2 rounded border p-2 text-xs">
-      <p>示范教学 · 记录动作和应用名称，输入字符保留为保护步骤。</p>
+    <section aria-label={t("示范教学")} className="space-y-2 rounded border p-2 text-xs">
+      <p>{t("示范教学 · 记录动作和应用名称，输入字符保留为保护步骤。")}</p>
       {error && (
         <p role="alert" className="text-destructive">
           {error}
@@ -119,12 +122,14 @@ export function Demonstration({
       {session ? (
         <>
           <p>
-            {paused ? "隐私暂停中" : "正在录制"} · {session.seq} 步
+            {t("{0} · {1} 步", paused ? t("隐私暂停中") : t("正在录制"), session.seq)}
           </p>
           {session.seq >= MAX_DEMONSTRATION_EVENTS && (
             <p role="status">
-              已达到 {MAX_DEMONSTRATION_EVENTS}{" "}
-              步上限，已停止记录新动作；请结束并生成手册，后续操作可另开示范。
+              {t(
+                "已达到 {0} 步上限，已停止记录新动作；请结束并生成手册，后续操作可另开示范。",
+                MAX_DEMONSTRATION_EVENTS
+              )}
             </p>
           )}
           <div className="flex flex-wrap gap-2">
@@ -136,10 +141,10 @@ export function Demonstration({
                 setPaused(!paused)
               }}
             >
-              {paused ? "恢复录制" : "隐私暂停"}
+              {paused ? t("恢复录制") : t("隐私暂停")}
             </Button>
             <input
-              aria-label="这一步的说明"
+              aria-label={t("这一步的说明")}
               value={note}
               onChange={(event) => setNote(event.target.value)}
               maxLength={500}
@@ -153,7 +158,7 @@ export function Demonstration({
                 setNote("")
               }}
             >
-              记录说明
+              {t("记录说明")}
             </Button>
             <Button
               size="sm"
@@ -173,7 +178,7 @@ export function Demonstration({
                 }
               }}
             >
-              取消示范
+              {t("取消示范")}
             </Button>
             <Button
               size="sm"
@@ -184,7 +189,8 @@ export function Demonstration({
                 recording.current = null
                 await queue.current
                 try {
-                  if (failed.current) throw new Error("录制未完整保存，请取消后重新示范")
+                  if (failed.current)
+                    throw new Error(t("录制未完整保存，请取消后重新示范"))
                   await post({ action: "finish", id: session.id })
                   setSession(null)
                   setFinished(true)
@@ -195,17 +201,17 @@ export function Demonstration({
                 }
               }}
             >
-              结束并生成手册
+              {t("结束并生成手册")}
             </Button>
           </div>
         </>
       ) : (
         <div className="flex flex-wrap gap-2">
           <input
-            aria-label="示范名称"
+            aria-label={t("示范名称")}
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="例如：整理月度报表"
+            placeholder={t("例如：整理月度报表")}
             maxLength={100}
             className="min-w-0 flex-1 rounded border px-2"
           />
@@ -229,13 +235,13 @@ export function Demonstration({
               }
             }}
           >
-            开始示范
+            {t("开始示范")}
           </Button>
         </div>
       )}
       {finished && (
         <Link href="/manuals" className="underline">
-          审阅、编辑并保存示范手册
+          {t("审阅、编辑并保存示范手册")}
         </Link>
       )}
     </section>
