@@ -40,7 +40,7 @@ export function Routines({ initial }: { initial: Overview }) {
     missedRunPolicy: "latest",
     dateRange: "none",
     completionContract: { requireHumanReview: false },
-    budget: { maxSteps: 40 },
+    budget: {},
     delegateAgentIds: [],
   }
   const [draft, setDraft] = useState<RoutinePlan>(empty)
@@ -481,15 +481,21 @@ export function Routines({ initial }: { initial: Overview }) {
             成果需要我确认
           </label>
           <label className="block space-y-2">
-            最多模型决定次数
+            最多操作几步
             <Input
               type="number"
               min={1}
               max={200}
-              value={draft.budget.maxSteps}
-              onChange={(e) =>
-                set("budget", { ...draft.budget, maxSteps: Number(e.target.value) })
-              }
+              placeholder="留空不限"
+              value={draft.budget.maxSteps ?? ""}
+              onChange={(e) => {
+                const { maxSteps: _old, ...rest } = draft.budget
+                void _old
+                set(
+                  "budget",
+                  e.target.value ? { ...rest, maxSteps: Number(e.target.value) } : rest
+                )
+              }}
             />
           </label>
         </details>

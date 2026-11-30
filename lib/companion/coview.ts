@@ -21,7 +21,6 @@ import { rhythmAt } from "./rules"
 
 const EXPIRY_MS = 24 * 3600_000
 const DAILY_LIMIT = 10
-const SESSION_STEPS = 12
 
 export function extractLink(text: string) {
   const match = text.match(/https?:\/\/[^\s<>"'“”‘’，。！？、）)]+/i)
@@ -196,7 +195,12 @@ export async function startCoviews(now = new Date()) {
     )
     if (busy.rowCount) continue
     const spec = await resolveModelSpec(model)
-    if (!spec || !findPrice(spec, { custom: await getCustomPrices() })) continue
+    if (!spec) continue
+    if (
+      companion.lifeDailyBudgetMicros !== null &&
+      !findPrice(spec, { custom: await getCustomPrices() })
+    )
+      continue
     const result = await submitTask(companion.ownerId, "life", {
       agentId: companion.agentId,
       goal: "看一下对方发来的链接。",
@@ -204,7 +208,14 @@ export async function startCoviews(now = new Date()) {
       clientRequestId: `coview:${request.id}:${now.getTime()}`,
       timeZone: companion.timeZone,
       completionContract: { requireHumanReview: false },
-      budget: { maxSteps: SESSION_STEPS, maxCostMicros: companion.lifeDailyBudgetMicros },
+      budget: {
+        ...(companion.lifeSessionMaxSteps !== null
+          ? { maxSteps: companion.lifeSessionMaxSteps }
+          : {}),
+        ...(companion.lifeDailyBudgetMicros !== null
+          ? { maxCostMicros: companion.lifeDailyBudgetMicros }
+          : {}),
+      },
       lifeSession: {
         prompt: coviewPrompt(companion, name, request.url, now),
         coview: { requestId: request.id, url: request.url },

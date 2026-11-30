@@ -56,7 +56,7 @@ export async function confirmErrand(
     clientRequestId: `errand:${messageId}`,
     timeZone,
     completionContract: { requireHumanReview: false },
-    budget: { maxSteps: 40 },
+    budget: {},
   })
 }
 

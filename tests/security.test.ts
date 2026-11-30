@@ -21,7 +21,7 @@ test("task boundary validates and normalizes the request", () => {
     clientRequestId: "request",
   })
   assert.equal(input.goal, "report")
-  assert.equal(input.budget.maxSteps, 40)
+  assert.deepEqual(input.budget, {})
   assert.equal(input.completionContract.requireHumanReview, false)
   assert.throws(() => taskInputSchema.parse({ ...input, goal: " " }))
   assert.throws(() => taskInputSchema.parse({ ...input, budget: { maxSteps: 0 } }))

@@ -97,22 +97,22 @@ export function limitReason(
 }
 
 export function roundBudget(budget: ObjectiveBudget, usage: ObjectiveUsage) {
-  const maxSteps = Math.max(
-    1,
-    Math.min(
-      budget.roundMaxSteps,
-      budget.maxSteps === undefined ? Infinity : budget.maxSteps - usage.steps
-    )
+  const limit = Math.min(
+    budget.roundMaxSteps ?? Infinity,
+    budget.maxSteps === undefined ? Infinity : budget.maxSteps - usage.steps
   )
-  return budget.maxCostMicros === undefined
-    ? { maxSteps }
-    : {
-        maxSteps,
-        maxCostMicros: Math.max(
-          1,
-          Math.min(TASK_COST_CAP, budget.maxCostMicros - usage.costMicros)
-        ),
-      }
+  return {
+    // A task step limit tops out at 200; with no limit set the round has none
+    ...(Number.isFinite(limit) ? { maxSteps: Math.max(1, Math.min(200, limit)) } : {}),
+    ...(budget.maxCostMicros === undefined
+      ? {}
+      : {
+          maxCostMicros: Math.max(
+            1,
+            Math.min(TASK_COST_CAP, budget.maxCostMicros - usage.costMicros)
+          ),
+        }),
+  }
 }
 
 export function roundGoal(
@@ -121,7 +121,7 @@ export function roundGoal(
     "title" | "objective" | "doneCriteria" | "completionContract"
   >,
   roundNo: number,
-  roundSteps: number
+  roundSteps?: number
 ) {
   const contract = objective.completionContract
   const check = [
@@ -139,7 +139,9 @@ export function roundGoal(
       ? "This is the first round."
       : "Earlier round reports are historical context.",
     'Declare the files needed next round in complete_task.files. The next round receives byte-checked copies of those deliverables. Make concrete progress in this round, then call complete_task with objective.status="progress" and a summary of what you did and what remains, or with objective.status="achieved" only when the whole objective is verifiably done, delivering the evidence files.',
-    `This round allows at most ${roundSteps} steps; if they run out, the round ends and the next round continues from your notes.`,
+    roundSteps === undefined
+      ? ""
+      : `This round allows at most ${roundSteps} steps; if they run out, the round ends and the next round continues from your notes.`,
   ]
     .filter(Boolean)
     .join("\n\n")

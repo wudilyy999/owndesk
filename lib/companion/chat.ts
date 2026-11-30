@@ -668,7 +668,6 @@ export async function companionChat(
             doneCriteria: draft.doneCriteria,
             completionContract: { requireHumanReview: draft.requireReview },
             budget: {
-              roundMaxSteps: 40,
               ...(draft.maxCostUsd !== undefined
                 ? { maxCostMicros: Math.round(draft.maxCostUsd * 1_000_000) }
                 : {}),
@@ -698,7 +697,6 @@ export async function companionChat(
                   request: draft.request,
                   checklist: draft.checklist,
                   budget: {
-                    roundMaxSteps: 40,
                     ...(draft.maxCostUsd !== undefined
                       ? { maxCostMicros: Math.round(draft.maxCostUsd * 1_000_000) }
                       : {}),

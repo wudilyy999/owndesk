@@ -92,8 +92,13 @@ export async function startLifeSessions(now = new Date()) {
       continue
     }
     const spec = await resolveModelSpec(model)
-    // A model without a price cannot be capped, so it does not get life sessions
-    if (!spec || !findPrice(spec, { custom: await getCustomPrices() })) {
+    const capped = companion.lifeDailyBudgetMicros !== null
+    if (!spec) {
+      skipped.push({ agentId: companion.agentId, reason: "model not configured" })
+      continue
+    }
+    // A daily cost limit needs a price to be enforced
+    if (capped && !findPrice(spec, { custom: await getCustomPrices() })) {
       skipped.push({ agentId: companion.agentId, reason: "model has no price" })
       continue
     }
@@ -102,13 +107,14 @@ export async function startLifeSessions(now = new Date()) {
       companion.timeZone,
       now
     )
-    const budget = unknown
-      ? null
-      : lifeBudgetForSession({
-          sessionMaxSteps: companion.lifeSessionMaxSteps,
-          dailyBudgetMicros: companion.lifeDailyBudgetMicros,
-          spentTodayMicros: spent,
-        })
+    const budget =
+      capped && unknown
+        ? null
+        : lifeBudgetForSession({
+            sessionMaxSteps: companion.lifeSessionMaxSteps,
+            dailyBudgetMicros: companion.lifeDailyBudgetMicros,
+            spentTodayMicros: spent,
+          })
     if (!budget) {
       skipped.push({ agentId: companion.agentId, reason: "daily life budget used" })
       continue

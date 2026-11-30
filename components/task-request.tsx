@@ -29,7 +29,9 @@ export function TaskRequest({
   const [note, setNote] = useState("")
   const budget = request.payload.budget as
     { maxSteps?: number; maxCostMicros?: number } | undefined
-  const [steps, setSteps] = useState(Math.min(200, (budget?.maxSteps ?? 40) + 20))
+  const [steps, setSteps] = useState(
+    budget?.maxSteps === undefined ? "" : String(Math.min(200, budget.maxSteps + 20))
+  )
   const [cost, setCost] = useState(
     budget?.maxCostMicros === undefined ? "" : String(budget.maxCostMicros / 1000000)
   )
@@ -90,7 +92,8 @@ export function TaskRequest({
               min={1}
               max={200}
               value={steps}
-              onChange={(event) => setSteps(+event.target.value)}
+              placeholder="留空不限"
+              onChange={(event) => setSteps(event.target.value)}
             />
           </label>
           {budget?.maxCostMicros !== undefined && (
@@ -176,7 +179,7 @@ export function TaskRequest({
                 ...(request.kind === "budget" && purpose === "limits"
                   ? {
                       budget: {
-                        maxSteps: steps,
+                        maxSteps: steps.trim() ? Number(steps) : null,
                         ...(removeCap
                           ? { maxCostMicros: null }
                           : cost

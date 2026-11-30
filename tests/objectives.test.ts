@@ -22,7 +22,7 @@ const usage = (over: Partial<Parameters<typeof limitReason>[1]> = {}) => ({
 
 test("objective limits are optional and absent by default", () => {
   const budget = objectiveBudgetSchema.parse({})
-  assert.deepEqual(budget, { roundMaxSteps: 40 })
+  assert.deepEqual(budget, {})
   assert.equal(
     limitReason(budget, usage({ rounds: 10_000, steps: 1e6, costMicros: 1e12 })),
     null
@@ -34,7 +34,7 @@ test("objective limits are optional and absent by default", () => {
     title: "整理",
     objective: "整理 CSV",
   })
-  assert.deepEqual(parsed.budget, { roundMaxSteps: 40 })
+  assert.deepEqual(parsed.budget, {})
   assert.deepEqual(parsed.completionContract, { requireHumanReview: false })
 })
 
@@ -75,6 +75,7 @@ test("each limit the owner set stops further rounds with a reason", () => {
 })
 
 test("a round's allowance never exceeds what the owner's limits leave", () => {
+  assert.deepEqual(roundBudget({}, usage()), {})
   assert.deepEqual(roundBudget({ roundMaxSteps: 40 }, usage()), { maxSteps: 40 })
   assert.deepEqual(
     roundBudget({ roundMaxSteps: 40, maxSteps: 50 }, usage({ steps: 45 })),

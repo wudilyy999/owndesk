@@ -159,7 +159,8 @@ export async function repairWorkflowStep(
       )
     ).rows[0]
     if (
-      allowance.decisions >= allowance.budget.maxSteps ||
+      (allowance.budget.maxSteps !== undefined &&
+        allowance.decisions >= allowance.budget.maxSteps) ||
       Number(allowance.elapsed) >= execution.maxDurationSeconds ||
       (allowance.budget.maxCostMicros !== undefined &&
         (Number(allowance.spent) >= allowance.budget.maxCostMicros ||

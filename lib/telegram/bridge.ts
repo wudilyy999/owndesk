@@ -254,7 +254,7 @@ async function makeCommand(
       goal: text,
       clientRequestId: `${state.generation}:${update.update_id}`,
       completionContract: { requireHumanReview: false },
-      budget: { maxSteps: 40 },
+      budget: {},
     },
   }
 }

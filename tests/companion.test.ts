@@ -218,6 +218,18 @@ test("daily life budget leaves the remainder to the next session and stops at ze
     lifeBudgetForSession({ ...input, dailyBudgetMicros: 0, spentTodayMicros: 0 }),
     null
   )
+  // Limits the owner left empty do not apply
+  assert.deepEqual(
+    lifeBudgetForSession({
+      sessionMaxSteps: null,
+      dailyBudgetMicros: null,
+      spentTodayMicros: 9e9,
+    }),
+    {}
+  )
+  assert.deepEqual(lifeBudgetForSession({ ...input, dailyBudgetMicros: null }), {
+    maxSteps: 25,
+  })
 })
 
 test("life sessions may touch only ~/Life", () => {

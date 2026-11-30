@@ -94,13 +94,14 @@ export function decideShare(input: {
   return { send: true }
 }
 
+// Only the limits the owner set apply; null when today's set allowance is used up
 export function lifeBudgetForSession(input: {
-  sessionMaxSteps: number
-  dailyBudgetMicros: number
+  sessionMaxSteps: number | null
+  dailyBudgetMicros: number | null
   spentTodayMicros: number
 }) {
+  const steps = input.sessionMaxSteps === null ? {} : { maxSteps: input.sessionMaxSteps }
+  if (input.dailyBudgetMicros === null) return steps
   const remaining = input.dailyBudgetMicros - input.spentTodayMicros
-  return remaining > 0
-    ? { maxSteps: input.sessionMaxSteps, maxCostMicros: remaining }
-    : null
+  return remaining > 0 ? { ...steps, maxCostMicros: remaining } : null
 }

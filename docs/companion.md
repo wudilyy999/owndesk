@@ -21,8 +21,8 @@ A light chat path next to the errand agent: persona chat, editable memory notes,
 
 - Model: the agent's model, or the internal setting `model.chat` for a lighter chat-only model. `chat.reasoningEffort` (default low) is sent to `custom` and `openrouter` endpoints.
 - Custom OpenAI-compatible endpoint: `CUSTOM_BASE_URL`, `CUSTOM_API_KEY`, `OWNDESK_DEFAULT_MODEL=custom/<model>` in `.env` (never committed).
-- Price: set it in the usage page. A model with no price can chat (cost recorded as unknown) but does not get life sessions, because their budget cannot be enforced.
-- Life budget: per day (`lifeDailyBudgetMicros`, at most $5) and per session (`lifeSessionMaxSteps`). A person's own task preempts a running life session.
+- Price: set it in the usage page. A model with no price can chat (cost recorded as unknown). Life sessions on such a model run only when no daily cost limit is set, because a limit cannot be enforced without a price.
+- Life limits: per day (`lifeDailyBudgetMicros`, at most $5) and per session (`lifeSessionMaxSteps`). Both are empty by default, meaning no limit; only a value the owner sets applies. The monthly budget still applies when set. A person's own task preempts a running life session.
 
 ## Guardrails
 

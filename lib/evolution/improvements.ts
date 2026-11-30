@@ -29,7 +29,7 @@ export const improvementProposalSchema = z.object({
   title: z.string().trim().min(1).max(60),
   request: z.string().trim().min(1).max(4000),
   checklist: z.array(z.string().trim().min(1).max(300)).min(1).max(12),
-  budget: objectiveBudgetSchema.default({ roundMaxSteps: 40 }),
+  budget: objectiveBudgetSchema.default({}),
 })
 export type ImprovementProposal = z.infer<typeof improvementProposalSchema>
 
