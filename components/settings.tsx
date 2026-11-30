@@ -18,6 +18,8 @@ import { Channels } from "@/components/companion-channels"
 import { SettingsForm as PersonaSettings } from "@/components/companion/persona-settings"
 import { useCompanionView } from "@/components/companion/use-view"
 import { useSearchParams, useRouter } from "next/navigation"
+import { LanguageSwitch } from "@/components/language-switch"
+import { translateMessage, useT } from "@/lib/i18n/client"
 
 const sections = [
   ["model", "模型"],
@@ -28,15 +30,13 @@ const sections = [
 ] as const
 type Section = (typeof sections)[number][0]
 
-function SourceBadge({
-  setting,
-  unset = "未设置",
-}: {
-  setting: SettingView
-  unset?: string
-}) {
+function SourceBadge({ setting, unset }: { setting: SettingView; unset?: string }) {
+  const t = useT()
+
   if (!setting.source)
-    return <span className="font-mono text-[10px] text-faint">{unset}</span>
+    return (
+      <span className="font-mono text-[10px] text-faint">{unset ?? t("未设置")}</span>
+    )
   const tone =
     setting.source === "local"
       ? "border-rigel/30 text-rigel"
@@ -45,10 +45,10 @@ function SourceBadge({
         : "text-faint"
   const label =
     setting.source === "local"
-      ? "已保存"
+      ? t("已保存")
       : setting.source === "env"
-        ? "服务器配置"
-        : "默认"
+        ? t("服务器配置")
+        : t("默认")
   return (
     <span className={cn("rounded-sm border px-1.5 py-px font-mono text-[10px]", tone)}>
       {label}
@@ -67,6 +67,8 @@ function SecretInput({
   onChange: (value: string) => void
   placeholder?: string
 }) {
+  const t = useT()
+
   return (
     <div className="relative">
       <KeyRoundIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-faint" />
@@ -77,7 +79,9 @@ function SecretInput({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={
-          setting.value ? `${setting.value}  （留空保留）` : (placeholder ?? "粘贴密钥")
+          setting.value
+            ? t("{0}  （留空保留）", setting.value)
+            : (placeholder ?? t("粘贴密钥"))
         }
         className="h-8 w-full rounded-lg border border-input bg-transparent pr-2.5 pl-8 font-mono text-[12px] outline-none placeholder:text-faint focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 dark:bg-input/30"
       />
@@ -99,6 +103,8 @@ export function Settings({
   initialSettings: SettingView[]
   agents: EditableAgent[]
 }) {
+  const t = useT()
+
   const [settings, setSettings] = useState(initialSettings)
   const [provider, setProvider] = useState<ProviderId>(
     providers.find((p) =>
@@ -157,7 +163,7 @@ export function Settings({
         body: JSON.stringify(values),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error)
+      if (!response.ok) throw new Error(translateMessage(result.error))
       setSettings((previous) =>
         previous.map(
           (setting) =>
@@ -165,7 +171,7 @@ export function Settings({
         )
       )
       setKey("")
-      setMessage("已保存")
+      setMessage(t("已保存"))
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
     } finally {
@@ -174,8 +180,8 @@ export function Settings({
   }
   return (
     <PageLayout
-      title="设置"
-      description="连接模型、调整助手、绑定聊天软件和保存常用账号。"
+      title={t("设置")}
+      description={t("连接模型、调整助手、绑定聊天软件和保存常用账号。")}
     >
       {error && (
         <p
@@ -190,7 +196,10 @@ export function Settings({
           {message}
         </p>
       )}
-      <nav aria-label="设置分类" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
+      <nav
+        aria-label={t("设置分类")}
+        className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1"
+      >
         {sections.map(([id, label]) => (
           <Button
             key={id}
@@ -200,14 +209,23 @@ export function Settings({
             className="shrink-0"
             onClick={() => router.replace(`/settings?section=${id}`, { scroll: false })}
           >
-            {label}
+            {t(label)}
           </Button>
         ))}
       </nav>
       {section === "model" && (
         <>
+          <section className="card space-y-3">
+            <div className="space-y-1">
+              <h2 className="text-lg font-medium">{t("界面语言")}</h2>
+              <p className="text-sm text-muted-foreground">
+                {t("只影响网页上的文字；助手回复用的语言跟着你说的话走。")}
+              </p>
+            </div>
+            <LanguageSwitch />
+          </section>
           <section className="space-y-2 rounded-2xl border border-border bg-surface p-5">
-            <h2 className="text-lg font-medium">权限</h2>
+            <h2 className="text-lg font-medium">{t("权限")}</h2>
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
@@ -222,10 +240,12 @@ export function Settings({
                   ])
                 }
               />
-              完全权限：助手直接动手，不再逐项问你
+              {t("完全权限：助手直接动手，不再逐项问你")}
             </label>
             <p className="text-xs leading-5 text-muted-foreground">
-              打开后，发消息、改动已连接的应用、填写保存的账号和付款都会直接进行。关闭时，这些操作会先请你确认。
+              {t(
+                "打开后，发消息、改动已连接的应用、填写保存的账号和付款都会直接进行。关闭时，这些操作会先请你确认。"
+              )}
             </p>
           </section>
           <form
@@ -240,12 +260,12 @@ export function Settings({
               ])
             }}
           >
-            <h2 className="text-lg font-medium">模型服务</h2>
+            <h2 className="text-lg font-medium">{t("模型服务")}</h2>
             <fieldset disabled={busy} className="space-y-4">
               <label className="block space-y-2 text-sm">
-                服务商
+                {t("服务商")}
                 <select
-                  aria-label="模型服务商"
+                  aria-label={t("模型服务商")}
                   className="block w-full rounded border border-input bg-background px-3 py-2"
                   value={provider}
                   onChange={(event) => setProvider(event.target.value as ProviderId)}
@@ -265,25 +285,28 @@ export function Settings({
                   setting={view(`provider.${provider}.apiKey`)}
                   value={key}
                   onChange={setKey}
-                  placeholder={meta.requiresKey ? "输入 API Key" : "此服务可不填密钥"}
+                  placeholder={
+                    meta.requiresKey ? t("输入 API Key") : t("此服务可不填密钥")
+                  }
                 />
               </label>
               <label className="block space-y-2 text-sm">
                 <span>
-                  API 地址 <SourceBadge setting={view(`provider.${provider}.baseUrl`)} />
+                  {t("API 地址 ")}
+                  <SourceBadge setting={view(`provider.${provider}.baseUrl`)} />
                 </span>
                 <Input
-                  aria-label="API 地址"
+                  aria-label={t("API 地址")}
                   value={endpoint}
                   onChange={(event) => setEndpoint(event.target.value)}
                   placeholder={meta.defaultBaseUrl || "https://your-provider.example/v1"}
                 />
               </label>
               <p className="text-xs leading-5 text-muted-foreground">
-                密钥留空表示沿用已保存的密钥。
+                {t("密钥留空表示沿用已保存的密钥。")}
               </p>
               <div className="flex flex-wrap gap-2">
-                <Button type="submit">保存服务配置</Button>
+                <Button type="submit">{t("保存服务配置")}</Button>
                 {view(`provider.${provider}.apiKey`).source === "local" && (
                   <Button
                     type="button"
@@ -292,7 +315,7 @@ export function Settings({
                       save([{ key: `provider.${provider}.apiKey`, value: null }])
                     }
                   >
-                    移除已保存密钥
+                    {t("移除已保存密钥")}
                   </Button>
                 )}
               </div>
@@ -309,35 +332,36 @@ export function Settings({
               ])
             }}
           >
-            <h2 className="text-lg font-medium">默认模型</h2>
+            <h2 className="text-lg font-medium">{t("默认模型")}</h2>
             <label className="block space-y-2 text-sm">
-              默认模型
+              {t("默认模型")}
               <Input
                 key={view("model.default").value}
                 name="model"
-                aria-label="默认模型"
+                aria-label={t("默认模型")}
                 defaultValue={view("model.default").value ?? ""}
-                placeholder={`${provider}/模型名称`}
+                placeholder={t("{0}/模型名称", provider)}
               />
             </label>
             <label className="block space-y-2 text-sm">
-              每个任务最多操作几步
+              {t("每个任务最多操作几步")}
               <Input
                 name="maxSteps"
-                aria-label="每个任务最多操作几步"
+                aria-label={t("每个任务最多操作几步")}
                 type="number"
                 min={1}
                 max={200}
                 defaultValue={view("agent.maxSteps").value ?? ""}
-                placeholder="留空不限"
+                placeholder={t("留空不限")}
               />
             </label>
             <p className="text-xs leading-5 text-muted-foreground">
-              格式是“服务商/模型名”，例如
-              deepseek/deepseek-chat。设了步数上限时，任务用完会停下来问你要不要继续。
+              {t(
+                "格式是“服务商/模型名”，例如 deepseek/deepseek-chat。设了步数上限时，任务用完会停下来问你要不要继续。"
+              )}
             </p>
             <Button type="submit" disabled={busy}>
-              保存默认模型
+              {t("保存默认模型")}
             </Button>
           </form>
         </>
@@ -346,7 +370,7 @@ export function Settings({
         <>
           {companion.view && (
             <section className="card space-y-4">
-              <h2 className="text-lg font-medium">性格与作息</h2>
+              <h2 className="text-lg font-medium">{t("性格与作息")}</h2>
               <PersonaSettings view={companion.view} onSaved={companion.setView} />
             </section>
           )}
@@ -367,7 +391,7 @@ export function Settings({
                   }
                 )
                 const result = await response.json()
-                if (!response.ok) throw new Error(result.error)
+                if (!response.ok) throw new Error(translateMessage(result.error))
                 const updated = {
                   id: result.id,
                   name: result.name,
@@ -380,7 +404,7 @@ export function Settings({
                   updated,
                 ])
                 setEditing(updated.id)
-                setMessage("已保存")
+                setMessage(t("已保存"))
               } catch (cause) {
                 setError(cause instanceof Error ? cause.message : String(cause))
               } finally {
@@ -388,20 +412,22 @@ export function Settings({
               }
             }}
           >
-            <h2 className="text-lg font-medium">助手和专用模型</h2>
+            <h2 className="text-lg font-medium">{t("助手和专用模型")}</h2>
             <p className="text-xs leading-5 text-muted-foreground">
-              可以再建几个分工不同的助手，比如专门写报告的，任务里可以把一部分工作交给它。
+              {t(
+                "可以再建几个分工不同的助手，比如专门写报告的，任务里可以把一部分工作交给它。"
+              )}
             </p>
             <fieldset disabled={busy} className="space-y-4">
               <label className="block space-y-2 text-sm">
-                选择助手
+                {t("选择助手")}
                 <select
-                  aria-label="编辑助手"
+                  aria-label={t("编辑助手")}
                   className="block w-full rounded border border-input bg-background px-3 py-2"
                   value={editing}
                   onChange={(event) => setEditing(event.target.value)}
                 >
-                  <option value="new">新建助手</option>
+                  <option value="new">{t("新建助手")}</option>
                   {agentRows.map((agent) => (
                     <option key={agent.id} value={agent.id}>
                       {agent.name}
@@ -410,9 +436,9 @@ export function Settings({
                 </select>
               </label>
               <label className="block space-y-2 text-sm">
-                名称
+                {t("名称")}
                 <Input
-                  aria-label="助手名称"
+                  aria-label={t("助手名称")}
                   value={identity.name}
                   onChange={(event) =>
                     setIdentity({ ...identity, name: event.target.value })
@@ -422,9 +448,9 @@ export function Settings({
                 />
               </label>
               <label className="block space-y-2 text-sm">
-                职责
+                {t("职责")}
                 <Input
-                  aria-label="助手职责"
+                  aria-label={t("助手职责")}
                   value={identity.role}
                   onChange={(event) =>
                     setIdentity({ ...identity, role: event.target.value })
@@ -434,20 +460,20 @@ export function Settings({
                 />
               </label>
               <label className="block space-y-2 text-sm">
-                专用模型
+                {t("专用模型")}
                 <Input
-                  aria-label="助手专用模型"
+                  aria-label={t("助手专用模型")}
                   value={identity.model}
                   onChange={(event) =>
                     setIdentity({ ...identity, model: event.target.value })
                   }
-                  placeholder="留空使用默认模型"
+                  placeholder={t("留空使用默认模型")}
                 />
               </label>
               <label className="block space-y-2 text-sm">
-                长期指令
+                {t("长期指令")}
                 <Textarea
-                  aria-label="助手长期指令"
+                  aria-label={t("助手长期指令")}
                   value={identity.instructions}
                   onChange={(event) =>
                     setIdentity({ ...identity, instructions: event.target.value })
@@ -455,7 +481,9 @@ export function Settings({
                   maxLength={6000}
                 />
               </label>
-              <Button type="submit">{editing === "new" ? "创建助手" : "保存助手"}</Button>
+              <Button type="submit">
+                {editing === "new" ? t("创建助手") : t("保存助手")}
+              </Button>
             </fieldset>
           </form>
           {editing !== "new" && <MemoryPanel key={editing} agentId={editing} />}
@@ -471,7 +499,7 @@ export function Settings({
         <>
           <TelegramPanel agents={agentRows} />
           <section className="card space-y-4">
-            <h2 className="text-lg font-medium">QQ 和微信</h2>
+            <h2 className="text-lg font-medium">{t("QQ 和微信")}</h2>
             <Channels />
           </section>
         </>

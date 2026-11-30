@@ -1,5 +1,5 @@
-// A peek is a read-only, time-limited look at her computer. It only opens while she is
-// actually using it; otherwise the desktop is resting and nothing is started for the look.
+// A peek is a read-only, time-limited look at the assistant's computer. It only opens while
+// the assistant is actually using it; otherwise the desktop is resting and nothing is started for the look.
 import { pool } from "@/db"
 import type { Companion } from "@/db/schema"
 import { rhythmAt } from "./rules"

@@ -19,17 +19,17 @@ Tell it what you need in chat. It does the work on its own desktop, hands back t
 </div>
 
 <p align="center">
-  <a href="docs/media/owndesk-demo.mp4"><img src="docs/media/owndesk-demo.webp" alt="OwnDesk demo: a chat request, a finished task with a file, the assistant's room, memory, routines, long-term goals, a self-improvement ready to go live, and a version history with an automatic rollback" width="100%"></a>
+  <a href="docs/media/owndesk-demo.mp4"><img src="docs/media/owndesk-demo.webp" alt="OwnDesk demo: a chat request, a finished task with a file, the Activity page, memory, routines, long-term goals, a self-improvement ready to go live, and a version history with an automatic rollback" width="100%"></a>
 </p>
 <p align="center"><sub>22 seconds, sped up. <a href="docs/media/owndesk-demo.mp4">Open the full-quality video</a>.</sub></p>
 
 ## Why OwnDesk
 
 - **It actually does the work.** OwnDesk has its own computer with a browser, files, and office apps. It opens pages, fills in forms, and gives you a file you can download — not just an answer.
-- **You stay in control.** Watch its screen at any time, take over for a login, and hand control back. Set a monthly budget and it stops there.
+- **You stay in control.** Watch its screen at any time, take over for a login, and hand control back. Set a monthly budget if you want one, and it stops there.
 - **It gets to know you.** It remembers your preferences and habits, and you can see, edit, or delete everything it remembers.
 - **It improves itself.** Ask for a feature in chat. It changes its own code in a copy, tests it, and goes live when you agree. If something breaks, it switches back to the previous version on its own.
-- **It is yours.** It runs on your own machine with the model provider you choose.
+- **It is yours.** It runs on your own machine with the model provider you choose. The interface is available in English and Simplified Chinese; switch at the bottom of the sidebar.
 
 ## Try these first
 
@@ -40,7 +40,7 @@ Open the chat and just say what you need:
 | “What's worth reading in AI this week? Put it in a one-page brief.”                | It reads a few sites on its own computer and hands you `brief.md`.      |
 | “Sort the files in my Downloads folder into documents, images, and archives.”      | It tidies the folder and tells you what moved where.                    |
 | “Open this dashboard. When you hit the login, let me take over.”                   | It stops at the login, you sign in on its screen, and it carries on.    |
-| On **定时任务** (Routines): “Every morning at 8, sum up my new emails.”            | It runs on schedule and the result shows up in chat.                    |
+| On **Scheduled tasks**: “Every morning at 8, sum up my new emails.”                | It runs on schedule and the result shows up in chat.                    |
 | “Fill in three months of expenses, one month at a time, until all three are done.” | A long-term goal runs in rounds and reports progress after each one.    |
 | “Add a date filter to the diary page.”                                             | A self-improvement starts. You get a tested version to try and go live. |
 
@@ -62,7 +62,7 @@ Most assistants stay the way they shipped. OwnDesk can change itself when you as
     <td width="50%" valign="top">
       <strong>Review a tested change</strong><br>
       Every check is listed. Try the new version, go live, ask for another round, or drop it.<br><br>
-      <a href="docs/images/improvement-report.webp"><img src="docs/images/improvement-report.webp" alt="Self-improvement page: the four steps and a diary date filter that passed every check, with buttons to try it or go live" width="100%"></a>
+      <a href="docs/images/improvement-report-en.webp"><img src="docs/images/improvement-report-en.webp" alt="Self-improvement page: the four steps and a diary date filter that passed every check, with buttons to try it or go live" width="100%"></a>
     </td>
     <td width="50%" valign="top">
       <strong>Switch back any time</strong><br>
@@ -72,28 +72,29 @@ Most assistants stay the way they shipped. OwnDesk can change itself when you as
   </tr>
 </table>
 
-Self-improvement is off until you turn it on under **自我改进** (Self-improvement). Your real chats and accounts are never used for testing. Read the [self-improvement guide](docs/design/self-evolution-manual.md) for the full walkthrough.
+Self-improvement is off until you turn it on under **Self-improvement**. Your real chats and accounts are never used for testing. Read the [self-improvement guide](docs/design/self-evolution-manual.md) for the full walkthrough.
 
 ## What it can do
 
 Every feature has a place in the sidebar.
 
-| Feature                         | Where to find it            | What you get                                                                            |
-| ------------------------------- | --------------------------- | --------------------------------------------------------------------------------------- |
-| **Chat**                        | **对话** (Chat)             | Talk, send images and files, dictate. When something needs doing, it offers to do it.   |
-| **Tasks on its own computer**   | **任务** (Tasks)            | A real desktop you can watch and take over. Files from each task are ready to download. |
-| **Its room**                    | “看看她在做什么” in chat    | What it read, its diary, and what it saved while you were away.                         |
-| **Memory**                      | **记忆** (Memory)           | What it remembers about you. Edit or delete anything.                                   |
-| **Routines**                    | **定时任务** (Routines)     | Jobs that run on a schedule or when something changes.                                  |
-| **Long-term goals**             | **长期目标** (Goals)        | Work that takes days, done in rounds, with limits you set.                              |
-| **Library**                     | **资料库** (Library)        | Search chats, tasks, and documents; follow up on email threads.                         |
-| **Manuals and workflows**       | **操作手册** · **电脑流程** | Save a job that went well and reuse it next time.                                       |
-| **Self-improvement & versions** | **自我改进** · **版本**     | Ask for features; go live or switch back in one click.                                  |
-| **Chat apps & phone**           | **设置 → 聊天软件**         | Telegram, QQ, and WeChat. Install it on your phone as an app with notifications.        |
+| Feature                         | Where to find it                       | What you get                                                                            |
+| ------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------- |
+| **Chat**                        | **Chat**                               | Talk, send images and files, dictate. When something needs doing, it offers to do it.   |
+| **Tasks on its own computer**   | **Tasks**                              | A real desktop you can watch and take over. Files from each task are ready to download. |
+| **Activity**                    | **Activity**                           | What it read, its diary, and what it saved in its free time; peek at its screen.        |
+| **Memory**                      | **Memory**                             | What it remembers about you. Edit or delete anything.                                   |
+| **Scheduled tasks**             | **Scheduled tasks**                    | Jobs that run on a schedule or when something changes.                                  |
+| **Long-term goals**             | **Long-term goals**                    | Work that takes days, done in rounds, with limits you set.                              |
+| **Library**                     | **Library**                            | Search chats, tasks, and documents; follow up on email threads.                         |
+| **Playbooks and workflows**     | **Playbooks** · **Computer workflows** | Save a job that went well and reuse it next time.                                       |
+| **Self-improvement & versions** | **Self-improvement** · **Versions**    | Ask for features; go live or switch back in one click.                                  |
+| **Chat apps & phone**           | **Settings → Messaging apps**          | Telegram, QQ, and WeChat. Install it on your phone as an app with notifications.        |
+| **Language**                    | Sidebar footer · **Settings → Model**  | English or Simplified Chinese; your choice is remembered.                               |
 
 <table>
   <tr>
-    <td width="50%" valign="top"><strong>Chat that turns into finished work</strong><br><br><img src="docs/images/companion.webp" alt="Chat with a confirmed task card, a finished task, and brief.md ready to download" width="100%"></td>
+    <td width="50%" valign="top"><strong>Chat that turns into finished work</strong><br><br><img src="docs/images/companion-en.webp" alt="Chat with a confirmed task card, a finished task, and brief.md ready to download" width="100%"></td>
     <td width="50%" valign="top"><strong>A desktop you can watch and take over</strong><br><br><img src="docs/images/desktop.webp" alt="The assistant's Linux desktop shown in the browser while the owner has control" width="100%"></td>
   </tr>
   <tr>
@@ -101,7 +102,7 @@ Every feature has a place in the sidebar.
     <td width="50%" valign="top"><strong>Goals that take days</strong><br><br><img src="docs/images/objectives.webp" alt="Long-term goals page with two running goals and the rounds completed so far" width="100%"></td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><strong>Its own day</strong><br><br><img src="docs/images/room.webp" alt="The assistant's room: a timeline with a diary entry and something it read" width="100%"></td>
+    <td width="50%" valign="top"><strong>What it did in its free time</strong><br><br><img src="docs/images/room.webp" alt="Activity page: a timeline with a diary entry and something it read" width="100%"></td>
     <td width="50%" valign="top"><strong>On your phone too</strong><br><br><p align="center"><img src="docs/images/mobile.webp" alt="OwnDesk chat on a phone-sized screen" width="58%"></p></td>
   </tr>
 </table>
@@ -121,8 +122,8 @@ bash scripts/install.sh https://desk.example.com you@example.com
 Then:
 
 1. Open your address and sign in.
-2. Go to **设置 → 模型** (Settings → Model) and add your model provider. OpenAI, Anthropic, Google, DeepSeek, OpenRouter, Ollama, and any OpenAI-compatible service work.
-3. Back in **对话** (Chat), send your first message. Try one from [Try these first](#try-these-first).
+2. Go to **Settings → Model** and add your model provider. OpenAI, Anthropic, Google, DeepSeek, OpenRouter, Ollama, and any OpenAI-compatible service work.
+3. Back in **Chat**, send your first message. Try one from [Try these first](#try-these-first).
 
 A machine with 4 CPU cores and 8 GB of memory is enough. For HTTPS without a public IP, running from source, upgrades, and backups, see the [self-hosting guide](docs/self-host.md).
 

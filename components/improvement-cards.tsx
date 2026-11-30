@@ -6,6 +6,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import type { CompanionMessage } from "@/db/schema"
+import { translateMessage, useLocale, useT } from "@/lib/i18n/client"
 
 async function post(path: string, body: unknown) {
   const response = await fetch(path, {
@@ -14,7 +15,8 @@ async function post(path: string, body: unknown) {
     body: JSON.stringify(body),
   })
   const result = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(result.error ?? `HTTP ${response.status}`)
+  if (!response.ok)
+    throw new Error(translateMessage(result.error ?? `HTTP ${response.status}`))
   return result
 }
 
@@ -32,6 +34,9 @@ export function ImprovementProposalCard({
   message: CompanionMessage
   onChanged: () => void
 }) {
+  const t = useT()
+  const locale = useLocale()
+
   const meta = (message.metadata ?? {}) as {
     proposal: Proposal
     status: string
@@ -61,16 +66,16 @@ export function ImprovementProposalCard({
   const budget = meta.proposal.budget
   return (
     <div className="space-y-2" data-testid="improvement-proposal">
-      <p className="text-xs font-medium text-primary">要我改进自己吗？</p>
+      <p className="text-xs font-medium text-primary">{t("要我改进自己吗？")}</p>
       <p className="font-medium">{meta.proposal.title}</p>
       <p>{meta.proposal.request}</p>
       <div className="space-y-1">
-        <p className="text-xs">改好后我会逐条亲手检查：</p>
+        <p className="text-xs">{t("改好后我会逐条亲手检查：")}</p>
         {items.map((item, index) =>
           pending ? (
             <div key={index} className="flex gap-1">
               <Textarea
-                aria-label={`验收项 ${index + 1}`}
+                aria-label={t("验收项 {0}", index + 1)}
                 rows={1}
                 value={item}
                 maxLength={300}
@@ -83,7 +88,7 @@ export function ImprovementProposalCard({
               <Button
                 size="sm"
                 variant="ghost"
-                aria-label={`删除验收项 ${index + 1}`}
+                aria-label={t("删除验收项 {0}", index + 1)}
                 onClick={() => setItems(items.filter((_, i) => i !== index))}
                 disabled={items.length <= 1}
               >
@@ -98,24 +103,25 @@ export function ImprovementProposalCard({
         )}
         {pending && items.length < 12 && (
           <Button size="sm" variant="ghost" onClick={() => setItems([...items, ""])}>
-            加一项
+            {t("加一项")}
           </Button>
         )}
       </div>
       <p className="text-xs text-faint">
         {[
           budget.maxCostMicros !== undefined &&
-            `花费上限 $${(budget.maxCostMicros / 1_000_000).toFixed(2)}`,
-          budget.maxRounds !== undefined && `最多 ${budget.maxRounds} 轮`,
-          budget.deadlineAt && `截止 ${new Date(budget.deadlineAt).toLocaleString()}`,
+            t("花费上限 ${0}", (budget.maxCostMicros / 1_000_000).toFixed(2)),
+          budget.maxRounds !== undefined && t("最多 {0} 轮", budget.maxRounds),
+          budget.deadlineAt &&
+            t("截止 {0}", new Date(budget.deadlineAt).toLocaleString(locale)),
         ]
           .filter(Boolean)
-          .join(" · ") || "没有上限（每月预算照常生效）"}
+          .join(" · ") || t("没有上限（每月预算照常生效）")}
       </p>
       {pending ? (
         <div className="flex flex-wrap gap-2">
           <Button size="sm" disabled={busy} onClick={() => act("confirm", true)}>
-            开始，通过后自动上线
+            {t("开始，通过后自动上线")}
           </Button>
           <Button
             size="sm"
@@ -123,19 +129,19 @@ export function ImprovementProposalCard({
             disabled={busy}
             onClick={() => act("confirm")}
           >
-            开始，上线前问我
+            {t("开始，上线前问我")}
           </Button>
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => act("cancel")}>
-            不用了
+            {t("不用了")}
           </Button>
         </div>
       ) : (
         <p className="text-xs text-faint">
           {meta.status === "cancelled" ? (
-            "已取消"
+            t("已取消")
           ) : (
             <a href="/improvements" className="underline underline-offset-4">
-              已开始，到自我改进页查看
+              {t("已开始，到自我改进页查看")}
             </a>
           )}
         </p>
@@ -160,6 +166,8 @@ export const stageNames: Record<string, string> = {
 }
 
 export function ImprovementReportCard({ message }: { message: CompanionMessage }) {
+  const t = useT()
+
   const meta = (message.metadata ?? {}) as {
     passed?: boolean
     summary?: string
@@ -169,7 +177,7 @@ export function ImprovementReportCard({ message }: { message: CompanionMessage }
   return (
     <div className="space-y-2" data-testid="improvement-report">
       <p className="text-xs text-faint">
-        {meta.passed ? "改好了，检查全部通过" : "还没通过，我继续改"}
+        {meta.passed ? t("改好了，检查全部通过") : t("还没通过，我继续改")}
       </p>
       <p className="font-medium">{message.content}</p>
       {meta.summary && <p>{meta.summary}</p>}
@@ -177,7 +185,7 @@ export function ImprovementReportCard({ message }: { message: CompanionMessage }
         {meta.stages?.map((stage) => (
           <li key={stage.name}>
             {stage.status === "pass" ? "✅" : stage.status === "skip" ? "➖" : "❌"}{" "}
-            {stageNames[stage.name] ?? stage.name}
+            {t(stageNames[stage.name] ?? stage.name)}
             {stage.counts ? ` ${stage.counts.passed}/${stage.counts.total}` : ""}
           </li>
         ))}
@@ -188,7 +196,7 @@ export function ImprovementReportCard({ message }: { message: CompanionMessage }
         ))}
       </ul>
       <a href="/improvements" className="text-xs underline underline-offset-4">
-        去自我改进页查看并上线
+        {t("去自我改进页查看并上线")}
       </a>
     </div>
   )

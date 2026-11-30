@@ -3,6 +3,7 @@
 // Standard Web Push (VAPID); the service worker in public/sw.js shows the notification.
 import { useCallback, useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { translateMessage, useT } from "@/lib/i18n/client"
 
 type Device = { id: string; endpoint: string; label: string; lastSentAt: string | null }
 type PushStatus = {
@@ -19,7 +20,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json", ...init?.headers },
   })
   const result = await response.json()
-  if (!response.ok) throw new Error(result.error)
+  if (!response.ok) throw new Error(translateMessage(result.error))
   return result
 }
 const post = <T,>(body: unknown) =>
@@ -84,6 +85,8 @@ export function PushSettings({
   preview: boolean
   onPreview: (value: boolean) => void
 }) {
+  const t = useT()
+
   const [status, setStatus] = useState<PushStatus | null>(null)
   const [here, setHere] = useState<string | null>(null)
   const [permission, setPermission] = useState<NotificationPermission | "none">("none")
@@ -117,7 +120,7 @@ export function PushSettings({
       // Must run from this click: iPhone and Safari refuse to ask otherwise
       const answer = await Notification.requestPermission()
       setPermission(answer)
-      if (answer !== "granted") throw new Error("没有允许通知")
+      if (answer !== "granted") throw new Error(t("没有允许通知"))
       const registration = await navigator.serviceWorker.ready
       const subscription =
         (await registration.pushManager.getSubscription()) ??
@@ -126,7 +129,7 @@ export function PushSettings({
           applicationServerKey: keyBytes(status.publicKey),
         }))
       await post({ action: "subscribe", subscription: subscription.toJSON() })
-      setMessage("通知开好了")
+      setMessage(t("通知开好了"))
       await load()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
@@ -144,7 +147,7 @@ export function PushSettings({
         await post({ action: "unsubscribe", endpoint: subscription.endpoint })
         await subscription.unsubscribe()
       }
-      setMessage("这台设备的通知已关闭")
+      setMessage(t("这台设备的通知已关闭"))
       await load()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
@@ -162,8 +165,8 @@ export function PushSettings({
       })
       setMessage(
         result.sent
-          ? `已发出（${result.sent} 台设备）`
-          : "没发出去，可能设备已失效，请关掉再重新打开通知"
+          ? t("已发出（{0} 台设备）", result.sent)
+          : t("没发出去，可能设备已失效，请关掉再重新打开通知")
       )
       await load()
     } catch (cause) {
@@ -177,34 +180,38 @@ export function PushSettings({
   return (
     <fieldset className="space-y-2 rounded-xl border border-border p-3">
       <legend className="px-1 text-sm">
-        手机 / 浏览器通知
+        {t("手机 / 浏览器通知")}
         <span className="ml-2 text-xs text-faint">
-          {on ? "这台设备已开" : "这台设备未开"}
+          {on ? t("这台设备已开") : t("这台设备未开")}
         </span>
       </legend>
       <p className="text-xs text-faint">
-        你没开着这个页面时，助手主动找你或有事要告诉你，会像微信一样弹一条通知，点一下直接进聊天。免打扰时段内不会弹，等结束后再弹。
+        {t(
+          "你没开着这个页面时，助手主动找你或有事要告诉你，会像微信一样弹一条通知，点一下直接进聊天。免打扰时段内不会弹，等结束后再弹。"
+        )}
       </p>
       {status && !status.configured && (
         <p className="text-xs text-destructive">
-          通知还没开通，请先按部署说明完成通知设置。
+          {t("通知还没开通，请先按部署说明完成通知设置。")}
         </p>
       )}
       {hint === "ios" && (
         <p className="text-xs">
-          iPhone / iPad 上要先用 Safari
-          打开这个网页，点“分享”→“添加到主屏幕”，再从主屏幕上的图标打开，才能开通知（需要
-          iOS 16.4 或更新）。
+          {t(
+            "iPhone / iPad 上要先用 Safari 打开这个网页，点“分享”→“添加到主屏幕”，再从主屏幕上的图标打开，才能开通知（需要 iOS 16.4 或更新）。"
+          )}
         </p>
       )}
       {hint === "unsupported" && (
         <p className="text-xs">
-          这个浏览器不支持网页通知，可以换 Chrome、Edge、Firefox 或 Safari。
+          {t("这个浏览器不支持网页通知，可以换 Chrome、Edge、Firefox 或 Safari。")}
         </p>
       )}
       {permission === "denied" && (
         <p className="text-xs">
-          浏览器里已经把通知设成了“禁止”，到浏览器的网站设置里改成“允许”后再点开启。
+          {t(
+            "浏览器里已经把通知设成了“禁止”，到浏览器的网站设置里改成“允许”后再点开启。"
+          )}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
@@ -217,7 +224,7 @@ export function PushSettings({
               disabled={busy}
               onClick={() => void disable()}
             >
-              关闭这台设备的通知
+              {t("关闭这台设备的通知")}
             </Button>
             <Button
               type="button"
@@ -226,7 +233,7 @@ export function PushSettings({
               disabled={busy}
               onClick={() => void test()}
             >
-              发一条测试通知
+              {t("发一条测试通知")}
             </Button>
           </>
         ) : (
@@ -239,7 +246,7 @@ export function PushSettings({
             }
             onClick={() => void enable()}
           >
-            开启通知
+            {t("开启通知")}
           </Button>
         )}
       </div>
@@ -249,11 +256,11 @@ export function PushSettings({
           checked={preview}
           onChange={(event) => onPreview(event.target.checked)}
         />
-        通知里显示助手说的那句话（关掉就只显示“发来一条消息”，锁屏更隐私）
+        {t("通知里显示助手说的那句话（关掉就只显示“发来一条消息”，锁屏更隐私）")}
       </label>
       {status && status.devices.length > 0 && (
         <p className="text-xs text-faint">
-          已开通：{status.devices.map((device) => device.label).join("、")}
+          {t("已开通：{0}", status.devices.map((device) => device.label).join("、"))}
         </p>
       )}
       {error && <p className="text-sm text-destructive">{error}</p>}

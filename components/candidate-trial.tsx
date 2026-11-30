@@ -6,6 +6,7 @@ import {
   type TrialCommand,
   type TrialFrame,
 } from "@/lib/evolution/trial-input"
+import { translateMessage, useT } from "@/lib/i18n/client"
 
 type Event = Extract<TrialCommand, { action: "input" }>["event"]
 export function CandidateTrial({
@@ -15,6 +16,8 @@ export function CandidateTrial({
   objectiveId: string
   versionId: string
 }) {
+  const t = useT()
+
   const [frame, setFrame] = useState<TrialFrame | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -44,17 +47,17 @@ export function CandidateTrial({
         const data = await res.json()
         if (!res.ok) {
           if (live.current && (res.status === 410 || res.status === 503)) setFrame(null)
-          throw new Error(data.error || "试用请求失败")
+          throw new Error(translateMessage(data.error || t("试用请求失败")))
         }
         if (live.current) setFrame(data.state === "closed" ? null : data)
       } catch (e) {
-        if (live.current) setError(e instanceof Error ? e.message : "试用请求失败")
+        if (live.current) setError(e instanceof Error ? e.message : t("试用请求失败"))
       } finally {
         flight.current = false
         if (live.current) setBusy(false)
       }
     },
-    [objectiveId]
+    [objectiveId, t]
   )
   const awaitingFrame = !!frame && !frame.image
   const session = frame?.session
@@ -71,7 +74,7 @@ export function CandidateTrial({
   return (
     <section
       className={frame ? "w-full basis-full space-y-2" : "contents"}
-      aria-label="候选试用"
+      aria-label={t("候选试用")}
     >
       {!frame ? (
         <Button
@@ -80,13 +83,15 @@ export function CandidateTrial({
           disabled={busy}
           onClick={() => void send({ action: "open", versionId })}
         >
-          试用这个版本
+          {t("试用这个版本")}
         </Button>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <strong>试用新版本</strong>
-            <span className="text-muted-foreground">用示例数据试用，不影响你的资料</span>
+            <strong>{t("试用新版本")}</strong>
+            <span className="text-muted-foreground">
+              {t("用示例数据试用，不影响你的资料")}
+            </span>
             <Button
               size="sm"
               variant="outline"
@@ -95,7 +100,7 @@ export function CandidateTrial({
                 void send({ action: "close", session: frame.session, versionId })
               }
             >
-              关闭试用
+              {t("关闭试用")}
             </Button>
           </div>
           {frame.image ? (
@@ -109,18 +114,18 @@ export function CandidateTrial({
               >
                 <input
                   className="grow rounded border px-2"
-                  aria-label="候选页面路径"
+                  aria-label={t("候选页面路径")}
                   value={path}
                   maxLength={500}
                   onChange={(e) => setPath(e.target.value)}
                 />
                 <Button type="submit" size="sm" disabled={busy || !path.startsWith("/")}>
-                  打开页面
+                  {t("打开页面")}
                 </Button>
               </form>
               <button
                 type="button"
-                aria-label="候选网页，点击页面或使用键盘"
+                aria-label={t("候选网页，点击页面或使用键盘")}
                 className="block w-full max-w-[1080px] overflow-hidden rounded border text-left"
                 onClick={(e) => {
                   if (!e.detail) return
@@ -175,7 +180,7 @@ export function CandidateTrial({
                 {/* eslint-disable-next-line @next/next/no-img-element -- a private, in-memory browser frame */}
                 <img
                   src={`data:image/jpeg;base64,${frame.image}`}
-                  alt={frame.title || "候选网页"}
+                  alt={frame.title || t("候选网页")}
                   width={trialViewport.width}
                   height={trialViewport.height}
                   draggable={false}
@@ -193,24 +198,24 @@ export function CandidateTrial({
                 }}
               >
                 <input
-                  aria-label="输入到选中的候选控件"
-                  placeholder="先点页面中的输入框，再在这里输入"
+                  aria-label={t("输入到选中的候选控件")}
+                  placeholder={t("先点页面中的输入框，再在这里输入")}
                   maxLength={2000}
                   className="grow rounded border px-2 py-1"
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                 />
                 <Button type="submit" size="sm" disabled={busy || !text}>
-                  输入
+                  {t("输入")}
                 </Button>
               </form>
               <div className="flex flex-wrap gap-2">
                 {(
                   [
-                    ["上一屏", { type: "scroll", y: -600 }],
-                    ["下一屏", { type: "scroll", y: 600 }],
-                    ["下个控件", { type: "key", key: "Tab" }],
-                    ["回车", { type: "key", key: "Enter" }],
+                    [t("上一屏"), { type: "scroll", y: -600 }],
+                    [t("下一屏"), { type: "scroll", y: 600 }],
+                    [t("下个控件"), { type: "key", key: "Tab" }],
+                    [t("回车"), { type: "key", key: "Enter" }],
                   ] as const
                 ).map(([label, event]) => (
                   <Button
@@ -231,12 +236,12 @@ export function CandidateTrial({
                     void send({ action: "view", session: frame.session, versionId })
                   }
                 >
-                  查看当前画面
+                  {t("查看当前画面")}
                 </Button>
               </div>
             </>
           ) : (
-            <p role="status">正在打开候选网页…</p>
+            <p role="status">{t("正在打开候选网页…")}</p>
           )}
         </>
       )}

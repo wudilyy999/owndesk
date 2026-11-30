@@ -2,6 +2,7 @@
 import { useId, useState } from "react"
 import { Paperclip } from "lucide-react"
 import type { UploadReference } from "@/lib/uploads"
+import { translateMessage, useT } from "@/lib/i18n/client"
 
 export function UploadPicker({
   agentId,
@@ -16,6 +17,8 @@ export function UploadPicker({
   disabled?: boolean
   onBusy?: (busy: boolean) => void
 }) {
+  const t = useT()
+
   const id = useId(),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("")
@@ -33,7 +36,7 @@ export function UploadPicker({
           const input = event.currentTarget,
             selected = Array.from(input.files ?? [])
           if (files.length + selected.length > 8) {
-            setError("每次最多 8 个附件")
+            setError(t("每次最多 8 个附件"))
             input.value = ""
             return
           }
@@ -50,7 +53,7 @@ export function UploadPicker({
                 { method: "POST", body: form }
               )
               const result = await response.json()
-              if (!response.ok) throw new Error(result.error)
+              if (!response.ok) throw new Error(translateMessage(result.error))
               uploaded.push(result)
               onChange([...uploaded])
             }
@@ -66,20 +69,20 @@ export function UploadPicker({
       <div className="flex flex-wrap items-center gap-2 peer-focus-visible:[&>label]:ring-2 peer-focus-visible:[&>label]:ring-ring peer-disabled:[&>label]:pointer-events-none peer-disabled:[&>label]:opacity-50">
         <label
           htmlFor={id}
-          title="PDF、Word、Excel、CSV、图片，最多 8 个"
+          title={t("PDF、Word、Excel、CSV、图片，最多 8 个")}
           className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-[0.8125rem] font-medium text-foreground/85 transition-colors hover:bg-elevated/80"
         >
           <Paperclip className="size-3.5" aria-hidden="true" />
-          添加文件
+          {t("添加文件")}
         </label>
         <span id={`${id}-formats`} className="sr-only">
-          PDF、Word、Excel、CSV、图片
+          {t("PDF、Word、Excel、CSV、图片")}
         </span>
         {files.length > 0 && (
-          <span className="text-muted-foreground">已添加 {files.length}/8</span>
+          <span className="text-muted-foreground">{t("已添加 {0}", files.length)}/8</span>
         )}
       </div>
-      {busy && <p role="status">正在上传…</p>}
+      {busy && <p role="status">{t("正在上传…")}</p>}
       {error && (
         <p role="alert" className="text-destructive">
           {error}
@@ -94,10 +97,10 @@ export function UploadPicker({
             type="button"
             disabled={disabled || busy}
             onClick={() => onChange(files.filter((item) => item.id !== file.id))}
-            aria-label={`移除 ${file.name}`}
+            aria-label={t("移除 {0}", file.name)}
             className="shrink-0"
           >
-            移除
+            {t("移除")}
           </button>
         </div>
       ))}

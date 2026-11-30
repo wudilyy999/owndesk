@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import type { VaultKind } from "@/lib/vault-schema"
 import { cn } from "@/lib/utils"
+import { useT } from "@/lib/i18n/client"
 
 // One form for everything the vault holds. Values go from here to the
 // server, are encrypted there and never come back to the browser.
@@ -128,7 +129,7 @@ export function VaultForm({
   initialLabel = "",
   saveOption = false,
   label: withLabel = true,
-  submitLabel = "保存凭据",
+  submitLabel,
   onSubmit,
   onCancel,
   compact = false,
@@ -147,6 +148,8 @@ export function VaultForm({
   onCancel?: () => void
   compact?: boolean
 }) {
+  const t = useT()
+
   const spec = VAULT_FORMS[kind]
   const [values, setValues] = React.useState<Record<string, string>>(() => ({
     ...defaults,
@@ -176,9 +179,9 @@ export function VaultForm({
     >
       <div className={cn("grid gap-2.5", !compact && "sm:grid-cols-2")}>
         <label className={cn("flex flex-col gap-1", !compact && "sm:col-span-2")}>
-          <span className="label-mono">目标站点（精确协议、主机和端口）</span>
+          <span className="label-mono">{t("目标站点（精确协议、主机和端口）")}</span>
           <Input
-            aria-label="凭据目标站点"
+            aria-label={t("凭据目标站点")}
             type="url"
             value={values.origin ?? ""}
             onChange={(event) =>
@@ -198,19 +201,19 @@ export function VaultForm({
             )}
           >
             <span className="label-mono">
-              {field.label}
+              {t(field.label)}
               {field.optional && (
-                <span className="ml-1 text-faint normal-case">可选</span>
+                <span className="ml-1 text-faint normal-case">{t("可选")}</span>
               )}
             </span>
             <Input
-              aria-label={field.label}
+              aria-label={t(field.label)}
               type={field.secret ? "password" : "text"}
               inputMode={field.numeric ? "numeric" : undefined}
               autoComplete={field.autoComplete ?? "off"}
               spellCheck={false}
               value={values[field.name] ?? ""}
-              placeholder={field.placeholder}
+              placeholder={field.placeholder && t(field.placeholder)}
               required={!field.optional && kind !== "identity"}
               onChange={(event) =>
                 setValues((current) => ({ ...current, [field.name]: event.target.value }))
@@ -222,10 +225,11 @@ export function VaultForm({
         {withLabel && kind !== "code" && (
           <label className={cn("flex flex-col gap-1", !compact && "sm:col-span-2")}>
             <span className="label-mono">
-              名称<span className="ml-1 text-faint normal-case">可选</span>
+              {t("名称")}
+              <span className="ml-1 text-faint normal-case">{t("可选")}</span>
             </span>
             <Input
-              aria-label="凭据名称"
+              aria-label={t("凭据名称")}
               value={label}
               placeholder={kind === "card" ? "e.g. HDFC credit card" : "e.g. Personal"}
               onChange={(event) => setLabel(event.target.value)}
@@ -237,7 +241,7 @@ export function VaultForm({
       {saveOption && kind !== "code" && (
         <label className="flex items-center gap-2 text-[12.5px]">
           <Checkbox checked={save} onCheckedChange={(checked) => setSave(checked)} />
-          保存到保险箱供以后使用；取消勾选则仅本任务有效
+          {t("保存到保险箱供以后使用；取消勾选则仅本任务有效")}
         </label>
       )}
 
@@ -254,16 +258,16 @@ export function VaultForm({
           ) : (
             <LockIcon data-icon="inline-start" />
           )}
-          {submitLabel}
+          {submitLabel ?? t("保存凭据")}
         </Button>
         {onCancel && (
           <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-            取消
+            {t("取消")}
           </Button>
         )}
         <span className="ml-auto flex items-center gap-1 font-mono text-[10px] text-faint">
           <LockIcon className="size-3" />
-          助手能看到名称和提示，看不到密码
+          {t("助手能看到名称和提示，看不到密码")}
         </span>
       </div>
     </form>

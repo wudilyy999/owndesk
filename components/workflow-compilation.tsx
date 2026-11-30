@@ -5,30 +5,33 @@ import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import type { CompletionContract } from "@/db/schema"
 import { workflowCompilationInputSchema } from "@/lib/workflow-schema"
+import { translateMessage, useT } from "@/lib/i18n/client"
 
 export function WorkflowCompilationForm({
   source,
 }: {
   source: { id: string; agentId: string; completionContract: CompletionContract }
 }) {
+  const t = useT()
+
   const tree = source.completionContract.directoryTree!
   const router = useRouter()
-  const [name, setName] = useState("创建并重命名目录")
+  const [name, setName] = useState(t("创建并重命名目录"))
   const [parameters, setParameters] = useState(
     [
       {
         name: "parentName",
-        label: "父目录名",
+        label: t("父目录名"),
         sourceValue: tree.root.split("/").at(-1)!,
       },
       ...tree.absent.map((value, index) => ({
         name: index ? `draftName${index}` : "draftName",
-        label: "初始目录名",
+        label: t("初始目录名"),
         sourceValue: value,
       })),
       ...tree.directories.map((value, index) => ({
         name: index ? `readyName${index}` : "readyName",
-        label: "最终目录名",
+        label: t("最终目录名"),
         sourceValue: value,
       })),
     ]
@@ -56,12 +59,12 @@ export function WorkflowCompilationForm({
         !("payload" in value) ||
         typeof value.payload !== "string"
       )
-        throw new Error("本地提交记录损坏，请清理本站会话存储后重试")
+        throw new Error(t("本地提交记录损坏，请清理本站会话存储后重试"))
       const compilation = workflowCompilationInputSchema.parse(
         JSON.parse(value.payload).workflowCompilation
       )
       if (compilation.sourceTaskId !== source.id)
-        throw new Error("本地提交记录与来源任务不符")
+        throw new Error(t("本地提交记录与来源任务不符"))
       pending.current = { key: value.key, payload: value.payload }
       setName(compilation.name)
       setParameters((all) =>
@@ -77,7 +80,7 @@ export function WorkflowCompilationForm({
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
     }
-  }, [source.id])
+  }, [source.id, t])
   return (
     <form
       className="space-y-5"
@@ -88,7 +91,7 @@ export function WorkflowCompilationForm({
         try {
           const payload = {
             agentId: source.agentId,
-            goal: `提炼流程：${name}`,
+            goal: t("提炼流程：{0}", name),
             workflowCompilation: {
               sourceTaskId: source.id,
               name,
@@ -112,7 +115,7 @@ export function WorkflowCompilationForm({
               !("payload" in value) ||
               typeof value.payload !== "string"
             )
-              throw new Error("本地提交记录损坏，请清理本站会话存储后重试")
+              throw new Error(t("本地提交记录损坏，请清理本站会话存储后重试"))
             if (value.payload === serialized)
               pending.current = { key: value.key, payload: value.payload }
           }
@@ -125,7 +128,7 @@ export function WorkflowCompilationForm({
             body: JSON.stringify({ ...payload, clientRequestId: pending.current.key }),
           })
           const result = await response.json()
-          if (!response.ok) throw new Error(result.error)
+          if (!response.ok) throw new Error(translateMessage(result.error))
           sessionStorage.removeItem(storageKey)
           router.push(`/?task=${encodeURIComponent(result.taskId)}`)
         } catch (cause) {
@@ -136,7 +139,7 @@ export function WorkflowCompilationForm({
       }}
     >
       <label className="block space-y-1">
-        流程名称
+        {t("流程名称")}
         <input
           required
           maxLength={100}
@@ -146,7 +149,7 @@ export function WorkflowCompilationForm({
         />
       </label>
       <fieldset className="space-y-3">
-        <legend className="mb-2 font-medium">可替换的目录名</legend>
+        <legend className="mb-2 font-medium">{t("可替换的目录名")}</legend>
         {parameters.map((parameter, index) => (
           <div key={parameter.sourceValue} className="flex flex-wrap items-center gap-3">
             <label className="flex min-w-32 items-center gap-2">
@@ -164,7 +167,7 @@ export function WorkflowCompilationForm({
               {parameter.label}
             </label>
             <input
-              aria-label={`${parameter.label}参数名`}
+              aria-label={t("{0}参数名", parameter.label)}
               required={parameter.enabled}
               disabled={!parameter.enabled}
               pattern="[a-z][a-zA-Z0-9]{0,39}"
@@ -179,20 +182,26 @@ export function WorkflowCompilationForm({
               }
             />
             <code className="w-full text-sm break-all sm:w-auto">
-              来源：{parameter.sourceValue}
+              {t("来源：{0}", parameter.sourceValue)}
             </code>
           </div>
         ))}
       </fieldset>
       <section className="space-y-2 border-l-2 pl-4">
-        <h3 className="font-medium">完成后检查</h3>
-        <p className="text-sm break-all">检查目录：{tree.root}</p>
+        <h3 className="font-medium">{t("完成后检查")}</h3>
+        <p className="text-sm break-all">{t("检查目录：{0}", tree.root)}</p>
         <p className="text-sm">
-          应存在：{tree.directories.join("、")}；应消失：{tree.absent.join("、") || "无"}
+          {t(
+            "应存在：{0}；应消失：{1}",
+            tree.directories.join("、"),
+            tree.absent.join("、") || t("无")
+          )}
         </p>
       </section>
       <p className="text-sm text-muted-foreground">
-        助手会根据这次的操作步骤生成流程，截图和你输入的私人内容不会用到。生成后要先试跑一次才能使用。
+        {t(
+          "助手会根据这次的操作步骤生成流程，截图和你输入的私人内容不会用到。生成后要先试跑一次才能使用。"
+        )}
       </p>
       {error && (
         <p role="alert" className="text-sm break-words text-destructive">
@@ -200,7 +209,7 @@ export function WorkflowCompilationForm({
         </p>
       )}
       <Button type="submit" disabled={busy || !parameters.some((p) => p.enabled)}>
-        {busy ? "正在生成…" : "生成流程"}
+        {busy ? t("正在生成…") : t("生成流程")}
       </Button>
     </form>
   )

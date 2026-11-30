@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog"
 import { Demonstration } from "@/components/demonstration"
 import { cn } from "@/lib/utils"
+import { useT } from "@/lib/i18n/client"
 
 export function Desktop({
   agentId,
@@ -29,6 +30,8 @@ export function Desktop({
   // A timed read-only look at her desktop; the server closes it when the time is up
   peekSeconds?: number
 }) {
+  const t = useT()
+
   const screen = useRef<HTMLDivElement | null>(null)
   const [panelSlot, setPanelSlot] = useState<HTMLDivElement | null>(null)
   const [overlaySlot, setOverlaySlot] = useState<HTMLDivElement | null>(null)
@@ -137,7 +140,7 @@ export function Desktop({
         setState("连接已关闭，请重新连接")
       })
       client.addEventListener("securityfailure", () => {
-        if (!disposed) setError("桌面认证失败，请重新获取连接")
+        if (!disposed) setError(t("桌面认证失败，请重新获取连接"))
       })
     })().catch((cause) => {
       if (!disposed) {
@@ -150,7 +153,7 @@ export function Desktop({
       clearTimeout(retryTimer)
       client?.disconnect()
     }
-  }, [agentId, epoch, takeover, enabled, requested, retry, peekSeconds])
+  }, [agentId, epoch, takeover, enabled, requested, retry, peekSeconds, t])
 
   function connect() {
     attempts.current = 0
@@ -162,17 +165,17 @@ export function Desktop({
       <div ref={setPanelSlot} className="absolute inset-0" />
       {expanded && (
         <div className="absolute inset-0 grid place-items-center text-sm text-[#e7e0d6]/80">
-          桌面已在大窗口中打开
+          {t("桌面已在大窗口中打开")}
         </div>
       )}
       {!expanded && state !== "已连接" && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-4 text-center text-sm text-[#f3ede4]/85">
           <MonitorIcon className="size-6 opacity-80" />
-          <p>{state}</p>
+          <p>{t(state)}</p>
           {error && <p role="alert">{error}</p>}
           {enabled && state !== "连接中" && (
             <Button variant="secondary" size="sm" onClick={connect}>
-              {state === "未连接" ? "连接桌面" : "重新连接"}
+              {state === "未连接" ? t("连接桌面") : t("重新连接")}
             </Button>
           )}
         </div>
@@ -181,7 +184,7 @@ export function Desktop({
   )
   return (
     <section
-      aria-label="工作站桌面"
+      aria-label={t("工作站桌面")}
       className="mt-5 space-y-3 rounded-xl border border-border bg-muted/40 p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -189,19 +192,19 @@ export function Desktop({
           className={cn("font-medium", takeover && "text-amber-800 dark:text-amber-300")}
         >
           {takeover
-            ? "你正在操作，助手已暂停"
+            ? t("你正在操作，助手已暂停")
             : peekSeconds
-              ? `只读查看${until ? `，还剩 ${left} 秒` : ""}`
-              : "只读观看"}
+              ? t("只读查看{0}", until ? t("，还剩 {0} 秒", left) : "")
+              : t("只读观看")}
         </p>
         <div className="flex items-center gap-1">
           <span className="mr-2 text-xs text-muted-foreground" role="status">
-            {state}
+            {t(state)}
           </span>
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="重新连接桌面"
+            aria-label={t("重新连接桌面")}
             disabled={!enabled}
             onClick={connect}
           >
@@ -210,7 +213,7 @@ export function Desktop({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="放大桌面"
+            aria-label={t("放大桌面")}
             disabled={!enabled}
             onClick={() => {
               setExpanded(true)
@@ -234,24 +237,24 @@ export function Desktop({
         >
           <DialogTitle>
             {takeover
-              ? "你拥有桌面控制权"
+              ? t("你拥有桌面控制权")
               : peekSeconds
-                ? "查看屏幕"
-                : "只读观看桌面"}
+                ? t("查看屏幕")
+                : t("只读观看桌面")}
           </DialogTitle>
           <DialogDescription>
             {takeover
-              ? "关掉这个窗口助手也会继续暂停，回到任务里点“交还给助手”。"
-              : "现在只能看，不能操作。"}
+              ? t("关掉这个窗口助手也会继续暂停，回到任务里点“交还给助手”。")
+              : t("现在只能看，不能操作。")}
           </DialogDescription>
           {takeover && <Demonstration agentId={agentId} screen={screen} />}
           <div ref={setOverlaySlot} className="relative min-h-0 flex-1 bg-[#1c1917]" />
           {state !== "已连接" && (
             <div className="flex items-center gap-3 text-sm">
-              <p role="status">{error || state}</p>
+              <p role="status">{error || t(state)}</p>
               {enabled && state !== "连接中" && (
                 <Button variant="secondary" size="sm" onClick={connect}>
-                  重新连接
+                  {t("重新连接")}
                 </Button>
               )}
             </div>

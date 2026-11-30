@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react"
 import QRCode from "qrcode"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { translateMessage, useT } from "@/lib/i18n/client"
 
 type Base = {
   linked: boolean
@@ -29,7 +30,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json", ...init?.headers },
   })
   const result = await response.json()
-  if (!response.ok) throw new Error(result.error)
+  if (!response.ok) throw new Error(translateMessage(result.error))
   return result
 }
 const post = (body: unknown) =>
@@ -53,17 +54,19 @@ function Card({
   base: Base
   children: React.ReactNode
 }) {
+  const t = useT()
+
   return (
     <fieldset className="space-y-2 rounded-xl border border-border p-3">
       <legend className="px-1 text-sm">
         {title}
         <span className="ml-2 text-xs text-faint">
-          {base.linked ? "已绑定" : "未绑定"}
+          {base.linked ? t("已绑定") : t("未绑定")}
         </span>
       </legend>
       <p className="text-xs text-faint">
-        {reach[base.proactive]}
-        {base.heldCount > 0 && `（现在有 ${base.heldCount} 条在等你）`}
+        {t(reach[base.proactive])}
+        {base.heldCount > 0 && t("（现在有 {0} 条在等你）", base.heldCount)}
       </p>
       {children}
     </fieldset>
@@ -71,6 +74,8 @@ function Card({
 }
 
 export function Channels() {
+  const t = useT()
+
   const [status, setStatus] = useState<Status | null>(null)
   const [error, setError] = useState("")
   const [message, setMessage] = useState("")
@@ -106,7 +111,7 @@ export function Channels() {
       <Input
         type={secret ? "password" : "text"}
         autoComplete="off"
-        placeholder={secret ? "已保存的内容不会显示；留空表示不改" : ""}
+        placeholder={secret ? t("已保存的内容不会显示；留空表示不改") : ""}
         value={secrets[name] ?? ""}
         onChange={(event) =>
           setSecrets((old) => ({ ...old, [name]: event.target.value }))
@@ -125,7 +130,7 @@ export function Channels() {
             .map((name) => [name, secrets[`${channel}.${name}`]])
         ),
       },
-      "已保存"
+      t("已保存")
     )
   const f = (channel: string, name: string, label: string, secret = false) =>
     field(`${channel}.${name}`, label, secret)
@@ -142,13 +147,13 @@ export function Channels() {
         }).catch(() => null)) as { status?: string } | null
         if (result?.status === "confirmed") {
           setQr(null)
-          setMessage("微信已连接")
+          setMessage(t("微信已连接"))
           await load()
           return
         }
         if (result?.status === "expired") {
           setQr(null)
-          setError("二维码过期了，请重新获取")
+          setError(t("二维码过期了，请重新获取"))
           return
         }
         await new Promise((resolve) => setTimeout(resolve, 1500))
@@ -157,65 +162,70 @@ export function Channels() {
     return () => {
       stop = true
     }
-  }, [qr, load])
+  }, [qr, load, t])
 
   if (!status) return <p className="text-sm text-faint">{error || "…"}</p>
   const { telegram, qq, wechat, wechat_oa } = status.channels
   const bindCode = (channel: "qq" | "wechat_oa") =>
     code?.channel === channel && (
       <p className="rounded-lg bg-muted p-2 text-sm">
-        在对应的聊天里发送：<b>绑定 {code.code}</b>（10 分钟内有效，只能用一次）
+        {t("在对应的聊天里发送：")}
+        <b>{t("绑定 {0}", code.code)}</b>
+        {t("（10 分钟内有效，只能用一次）")}
       </p>
     )
   return (
     <section className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-6">
       <p className="text-xs text-faint">
-        在这些软件里聊天的是同一个助手，记忆和聊天记录都相通。
+        {t("在这些软件里聊天的是同一个助手，记忆和聊天记录都相通。")}
       </p>
       <Card title="Telegram" base={telegram}>
         {!telegram.paired ? (
-          <p className="text-xs">先在上面配置并配对 Telegram 机器人。</p>
+          <p className="text-xs">{t("先在上面配置并配对 Telegram 机器人。")}</p>
         ) : telegram.linked ? (
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => void act({ action: "unbind", channel: "telegram" }, "已解除")}
+            onClick={() =>
+              void act({ action: "unbind", channel: "telegram" }, t("已解除"))
+            }
           >
-            解除（普通消息恢复为交办任务）
+            {t("解除（普通消息恢复为交办任务）")}
           </Button>
         ) : (
           <>
             <p className="text-xs text-faint">
-              绑定后，你在这个聊天里发的普通文字是和助手聊天；要它办事，它会发确认卡到网页。命令（/stop
-              等）不变。
+              {t(
+                "绑定后，你在这个聊天里发的普通文字是和助手聊天；要它办事，它会发确认卡到网页。命令（/stop 等）不变。"
+              )}
             </p>
             <Button
               size="sm"
-              onClick={() => void act({ action: "telegram-link" }, "已绑定")}
+              onClick={() => void act({ action: "telegram-link" }, t("已绑定"))}
             >
-              用这个 Telegram 和助手聊天
+              {t("用这个 Telegram 和助手聊天")}
             </Button>
           </>
         )}
       </Card>
 
-      <Card title="QQ（官方机器人）" base={qq}>
+      <Card title={t("QQ（官方机器人）")} base={qq}>
         <p className="text-xs text-faint">
-          回调地址：{qq.webhookUrl}（须为公网 https，端口 80/443/8080/8443）
+          {t("回调地址：{0}（须为公网 https，端口 80/443/8080/8443）", qq.webhookUrl)}
         </p>
         {f("qq", "appId", "AppID")}
         {f("qq", "appSecret", "AppSecret", true)}
         {f(
           "qq",
           "allowedUrlHosts",
-          "已在“消息URL配置”登记的域名（逗号分隔，没有就留空）"
+          t("已在“消息URL配置”登记的域名（逗号分隔，没有就留空）")
         )}
         <div className="flex gap-2">
           <Button
             size="sm"
             onClick={() => void save("qq", ["appId", "appSecret", "allowedUrlHosts"])}
           >
-            保存
+            {t("保存")}
           </Button>
           {qq.configured && !qq.linked && (
             <Button
@@ -227,45 +237,47 @@ export function Channels() {
                 if (result?.code) setCode({ channel: "qq", code: result.code })
               }}
             >
-              生成绑定码
+              {t("生成绑定码")}
             </Button>
           )}
           {qq.linked && (
             <Button
               size="sm"
               variant="ghost"
-              onClick={() => void act({ action: "unbind", channel: "qq" }, "已解除")}
+              onClick={() => void act({ action: "unbind", channel: "qq" }, t("已解除"))}
             >
-              解除绑定
+              {t("解除绑定")}
             </Button>
           )}
         </div>
         {bindCode("qq")}
       </Card>
 
-      <Card title="微信（ClawBot）" base={wechat}>
+      <Card title={t("微信（ClawBot）")} base={wechat}>
         {wechat.connected ? (
           <>
             <p className="text-xs">
-              状态：
-              {wechat.status === "ok"
-                ? "已连接"
-                : wechat.status === "expired"
-                  ? "登录已失效，请重新扫码"
-                  : (wechat.status ?? "未知")}
+              {t(
+                "状态：{0}",
+                wechat.status === "ok"
+                  ? t("已连接")
+                  : wechat.status === "expired"
+                    ? t("登录已失效，请重新扫码")
+                    : (wechat.status ?? t("未知"))
+              )}
             </p>
             <Button
               size="sm"
               variant="ghost"
-              onClick={() => void act({ action: "wechat-disconnect" }, "已断开")}
+              onClick={() => void act({ action: "wechat-disconnect" }, t("已断开"))}
             >
-              断开
+              {t("断开")}
             </Button>
           </>
         ) : (
           <>
             <p className="text-xs text-faint">
-              需要微信里的 ClawBot 插件；扫码的那个微信号就是唯一能和助手聊天的人。
+              {t("需要微信里的 ClawBot 插件；扫码的那个微信号就是唯一能和助手聊天的人。")}
             </p>
             <Button
               size="sm"
@@ -288,13 +300,13 @@ export function Channels() {
                 }
               }}
             >
-              获取二维码
+              {t("获取二维码")}
             </Button>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {}
             {qr && (
               <img
                 src={qr.image}
-                alt="微信扫码登录"
+                alt={t("微信扫码登录")}
                 width={220}
                 height={220}
                 className="rounded-lg bg-white p-1"
@@ -304,15 +316,18 @@ export function Channels() {
         )}
       </Card>
 
-      <Card title="微信公众号（备用）" base={wechat_oa}>
+      <Card title={t("微信公众号（备用）")} base={wechat_oa}>
         <p className="text-xs text-faint">
-          服务器地址：{wechat_oa.webhookUrl}。
-          {wechat_oa.encrypted ? "已设置加密密钥（安全模式）。" : ""}
+          {t(
+            "服务器地址：{0}。{1}",
+            wechat_oa.webhookUrl,
+            wechat_oa.encrypted ? t("已设置加密密钥（安全模式）。") : ""
+          )}
         </p>
         {f("wechat_oa", "appId", "AppID")}
         {f("wechat_oa", "appSecret", "AppSecret", true)}
         {f("wechat_oa", "token", "Token", true)}
-        {f("wechat_oa", "aesKey", "EncodingAESKey（明文模式留空）", true)}
+        {f("wechat_oa", "aesKey", t("EncodingAESKey（明文模式留空）"), true)}
         <div className="flex gap-2">
           <Button
             size="sm"
@@ -320,7 +335,7 @@ export function Channels() {
               void save("wechat_oa", ["appId", "appSecret", "token", "aesKey"])
             }
           >
-            保存
+            {t("保存")}
           </Button>
           {wechat_oa.configured && !wechat_oa.linked && (
             <Button
@@ -334,7 +349,7 @@ export function Channels() {
                 if (result?.code) setCode({ channel: "wechat_oa", code: result.code })
               }}
             >
-              生成绑定码
+              {t("生成绑定码")}
             </Button>
           )}
           {wechat_oa.linked && (
@@ -342,10 +357,10 @@ export function Channels() {
               size="sm"
               variant="ghost"
               onClick={() =>
-                void act({ action: "unbind", channel: "wechat_oa" }, "已解除")
+                void act({ action: "unbind", channel: "wechat_oa" }, t("已解除"))
               }
             >
-              解除绑定
+              {t("解除绑定")}
             </Button>
           )}
         </div>
@@ -354,16 +369,17 @@ export function Channels() {
 
       <fieldset className="space-y-2 rounded-xl border border-border p-3">
         <legend className="px-1 text-sm">
-          固定出口 IP 中转{status.relay.configured ? "（已配置）" : ""}
+          {t("固定出口 IP 中转{0}", status.relay.configured ? t("（已配置）") : "")}
         </legend>
         <p className="text-xs text-faint">
-          QQ 官方接口和公众号要求调用方 IP 在白名单里；这台机器没有固定公网 IP
-          时，填你自己服务器上的中转（见 docs/channels.md）。
+          {t(
+            "QQ 官方接口和公众号要求调用方 IP 在白名单里；这台机器没有固定公网 IP 时，填你自己服务器上的中转（见 docs/channels.md）。"
+          )}
         </p>
-        {f("relay", "url", "中转地址（https://…）")}
-        {f("relay", "key", "中转密钥", true)}
+        {f("relay", "url", t("中转地址（https://…）"))}
+        {f("relay", "key", t("中转密钥"), true)}
         <Button size="sm" onClick={() => void save("relay", ["url", "key"])}>
-          保存
+          {t("保存")}
         </Button>
       </fieldset>
       {error && <p className="text-sm text-destructive">{error}</p>}

@@ -1,4 +1,4 @@
-import { PageLayout } from "@/components/page-header"
+import { EmptyState, PageLayout } from "@/components/page-header"
 import { listDemonstrations } from "@/lib/demonstrations"
 import { headers } from "next/headers"
 import { notFound, redirect } from "next/navigation"
@@ -9,6 +9,7 @@ import { getTask } from "@/lib/tasks"
 import { listAgents } from "@/lib/agents"
 import { listManualDrafts, listManuals } from "@/lib/manuals"
 import { ManualActions, ManualDraftForm, ManualEditor } from "@/components/manuals"
+import { getT } from "@/lib/i18n/server"
 
 const verificationLabels: Record<string, string> = {
   human_demonstrated: "人工示范与用户审阅",
@@ -23,6 +24,8 @@ export default async function ManualsPage({
 }: {
   searchParams: Promise<{ source?: string | string[] }>
 }) {
+  const t = await getT()
+
   let owner
   try {
     owner = await requireOwner(await headers())
@@ -48,41 +51,46 @@ export default async function ManualsPage({
     .map(({ id, name }) => ({ id, name }))
   return (
     <PageLayout
-      title="操作手册"
-      description="从完成的任务或你的示范里整理出步骤，下次做同类事情时助手会照着做。"
+      title={t("操作手册")}
+      description={t(
+        "从完成的任务或你的示范里整理出步骤，下次做同类事情时助手会照着做。"
+      )}
     >
       {demonstrations
         .filter((row) => row.status === "draft")
         .map((row) => (
           <section key={row.id} className="card space-y-4">
-            <h2 className="font-medium">示范手册：{row.name}</h2>
+            <h2 className="font-medium">
+              {t("示范手册：")}
+              {row.name}
+            </h2>
             <ManualEditor id={row.id} draft={row.draft} demonstration />
           </section>
         ))}
       {source && (
         <section className="space-y-5 rounded-2xl border border-border bg-surface p-5 sm:p-6">
-          <h2 className="text-lg font-medium">从成功任务生成草稿</h2>
+          <h2 className="text-lg font-medium">{t("从成功任务生成草稿")}</h2>
           <Link
             className="block text-sm break-all underline"
             href={`/?task=${encodeURIComponent(source.id)}`}
           >
-            查看来源任务
+            {t("查看来源任务")}
           </Link>
           {eligible ? (
             <ManualDraftForm source={{ id: source.id, agentId: source.agentId }} />
           ) : (
             <p className="text-sm text-muted-foreground">
-              请选择已完成的电脑任务；手册草稿和流程编译任务不能作为操作来源。
+              {t("请选择已完成的电脑任务；手册草稿和流程编译任务不能作为操作来源。")}
             </p>
           )}
         </section>
       )}
       <section className="space-y-5">
-        <h2 className="text-lg font-medium">待审阅草稿</h2>
+        <h2 className="text-lg font-medium">{t("待审阅草稿")}</h2>
         {!drafts.some((draft) => !manuals.some((manual) => manual.id === draft.id)) && (
-          <p className="text-sm text-muted-foreground">
-            在已完成任务中选择“生成操作手册”，先审阅依据，再生成草稿。
-          </p>
+          <EmptyState title={t("没有待审阅的草稿")}>
+            {t("在已完成任务中选择“生成操作手册”，先审阅依据，再生成草稿。")}
+          </EmptyState>
         )}
         {drafts
           .filter((draft) => !manuals.some((manual) => manual.id === draft.id))
@@ -97,7 +105,7 @@ export default async function ManualsPage({
                   className="text-sm underline"
                   href={`/?task=${encodeURIComponent(draft.id)}`}
                 >
-                  查看生成任务与费用
+                  {t("查看生成任务与费用")}
                 </Link>
               </header>
               {draft.status === "completed" && draft.draft ? (
@@ -107,21 +115,21 @@ export default async function ManualsPage({
                   {["needs_review", "waiting_user", "waiting_human"].includes(
                     draft.status
                   )
-                    ? "生成已暂停，请在原任务中处理确认或复核。"
+                    ? t("生成已暂停，请在原任务中处理确认或复核。")
                     : ["failed", "cancelled"].includes(draft.status)
-                      ? "草稿尚未生成，原任务与费用记录已保留。"
-                      : "正在生成草稿，完成后刷新本页审阅。"}
+                      ? t("草稿尚未生成，原任务与费用记录已保留。")
+                      : t("正在生成草稿，完成后刷新本页审阅。")}
                 </p>
               )}
             </article>
           ))}
       </section>
       <section className="space-y-5">
-        <h2 className="text-lg font-medium">已保存手册</h2>
+        <h2 className="text-lg font-medium">{t("已保存手册")}</h2>
         {!manuals.length && (
-          <p className="text-sm text-muted-foreground">
-            还没有手册。任务完成后点“把这次做法存成手册”，或在上面录一段示范。
-          </p>
+          <EmptyState title={t("还没有手册")}>
+            {t("任务完成后点“把这次做法存成手册”，或在上面录一段示范。")}
+          </EmptyState>
         )}
         {manuals.map((manual) => (
           <article
@@ -131,16 +139,18 @@ export default async function ManualsPage({
             <header className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="font-medium">{manual.name}</h3>
               <span className="text-sm text-muted-foreground">
-                {manual.enabled ? "可按需参考" : "已停用"}
+                {manual.enabled ? t("可按需参考") : t("已停用")}
               </span>
             </header>
             <p className="text-sm leading-6">{manual.description}</p>
             <p className="text-xs text-muted-foreground">
-              用户已审阅；跨任务执行效果尚未认证。来源检查等级：
-              {verificationLabels[manual.sourceVerification]}
-              {manual.humanInvolvement
-                ? "。来源包含人工接管，新的私有准备需重新确认。"
-                : "。"}
+              {t(
+                "用户已审阅；跨任务执行效果尚未认证。来源检查等级：{0}{1}",
+                t(verificationLabels[manual.sourceVerification]),
+                manual.humanInvolvement
+                  ? t("。来源包含人工接管，新的私有准备需重新确认。")
+                  : "。"
+              )}
             </p>
             <Link
               href={
@@ -150,10 +160,12 @@ export default async function ManualsPage({
               }
               className="text-sm underline"
             >
-              {manual.sourceKind === "demonstration" ? "人工示范来源" : "查看原始任务"}
+              {manual.sourceKind === "demonstration"
+                ? t("人工示范来源")
+                : t("查看原始任务")}
             </Link>
             <details>
-              <summary className="cursor-pointer text-sm">查看操作步骤</summary>
+              <summary className="cursor-pointer text-sm">{t("查看操作步骤")}</summary>
               <pre className="mt-3 max-h-96 overflow-auto rounded bg-muted p-4 font-sans text-sm leading-7 break-words whitespace-pre-wrap">
                 {manual.body}
               </pre>

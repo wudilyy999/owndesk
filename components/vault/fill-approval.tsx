@@ -2,6 +2,7 @@
 import { Button } from "@/components/ui/button"
 import type { PendingRequest } from "@/components/task-request"
 import type { VaultGrant } from "@/lib/vault-schema"
+import { useT } from "@/lib/i18n/client"
 
 export const VAULT_FIELD_LABELS: Record<VaultGrant["fields"][number]["field"], string> = {
   username: "用户名",
@@ -33,54 +34,60 @@ export function VaultFillApproval({
   busy: boolean
   onRespond: (decision: string, response: Record<string, unknown>) => void
 }) {
+  const t = useT()
+
   const grant = request.payload as VaultGrant
   const waiting = request.status === "decided"
   return (
     <section
-      aria-label="待处理请求"
+      aria-label={t("待处理请求")}
       className="mt-5 space-y-4 rounded-lg border border-amber-500/35 p-4 text-sm"
     >
-      <h4 className="font-medium">授权一次凭据填写</h4>
+      <h4 className="font-medium">{t("授权一次凭据填写")}</h4>
       <dl className="space-y-2 break-words">
         <div>
-          <dt className="text-xs text-muted-foreground">目标站点</dt>
+          <dt className="text-xs text-muted-foreground">{t("目标站点")}</dt>
           <dd className="mt-1 font-medium break-all">{grant.origin}</dd>
         </div>
         <div>
-          <dt className="text-xs text-muted-foreground">使用条目</dt>
+          <dt className="text-xs text-muted-foreground">{t("使用条目")}</dt>
           <dd className="mt-1">
-            {grant.label} · {grant.hint} · 版本 {grant.revision}
+            {t("{0} · {1} · 版本 {2}", grant.label, grant.hint, grant.revision)}
           </dd>
         </div>
       </dl>
       {grant.payment && (
         <p className="rounded border p-3 leading-6">
-          支付准备：{grant.payment.merchant} / {grant.payment.amount}。网页原文：
-          {grant.payment.evidence.merchant.text} / {grant.payment.evidence.amount.text}
-          。本次仅填入所列字段，不提交付款。
+          {t(
+            "支付准备：{0} / {1}。网页原文：{2} / {3}。本次仅填入所列字段，不提交付款。",
+            grant.payment.merchant,
+            grant.payment.amount,
+            grant.payment.evidence.merchant.text,
+            grant.payment.evidence.amount.text
+          )}
         </p>
       )}
-      <ul aria-label="本次填写字段" className="space-y-2 rounded border p-3">
+      <ul aria-label={t("本次填写字段")} className="space-y-2 rounded border p-3">
         {grant.fields.map((binding) => (
           <li key={binding.field}>
             <strong>
               {binding.field === "name" && grant.kind === "card"
-                ? "持卡人"
-                : VAULT_FIELD_LABELS[binding.field]}
+                ? t("持卡人")
+                : t(VAULT_FIELD_LABELS[binding.field])}
             </strong>
-            ：填写到 {binding.descriptor.name || binding.ref}
+            {t("：填写到 {0}", binding.descriptor.name || binding.ref)}
           </li>
         ))}
       </ul>
       <p className="text-xs leading-5 text-muted-foreground">
-        只对这一页这一次有效，五分钟内有效，截止{" "}
+        {t("只对这一页这一次有效，五分钟内有效，截止 ")}
         <time dateTime={grant.expiresAt}>
           {grant.expiresAt.replace("T", " ").slice(0, 19)} UTC
         </time>
         。
       </p>
       <p className="text-xs leading-5 text-muted-foreground">
-        助手只会填写，不会替你点提交或付款。
+        {t("助手只会填写，不会替你点提交或付款。")}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button
@@ -88,7 +95,7 @@ export function VaultFillApproval({
           disabled={busy || waiting}
           onClick={() => onRespond("approve", {})}
         >
-          {waiting ? "正在处理填写决定…" : "同意本次填写"}
+          {waiting ? t("正在处理填写决定…") : t("同意本次填写")}
         </Button>
         <Button
           type="button"
@@ -96,7 +103,7 @@ export function VaultFillApproval({
           disabled={busy || waiting}
           onClick={() => onRespond("decline", {})}
         >
-          不填写，重新考虑
+          {t("不填写，重新考虑")}
         </Button>
         <Button
           type="button"
@@ -104,7 +111,7 @@ export function VaultFillApproval({
           disabled={busy || waiting}
           onClick={() => onRespond("cancel", {})}
         >
-          取消这项任务
+          {t("取消这项任务")}
         </Button>
       </div>
     </section>

@@ -1,8 +1,11 @@
 "use client"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
+import { useT } from "@/lib/i18n/client"
 type Row = { text: string; old: number | null; next: number | null }
 export function SourceReview({ id, roundNo }: { id: string; roundNo: number }) {
+  const t = useT()
+
   const [files, setFiles] = useState<string[]>([]),
     [file, setFile] = useState(""),
     [lines, setLines] = useState<Row[]>([]),
@@ -36,7 +39,7 @@ export function SourceReview({ id, roundNo }: { id: string; roundNo: number }) {
       if (!r.ok) throw Error(v.error)
       if (action === "files") {
         setFiles(v.files.map((f: { path: string }) => f.path))
-        if (!v.files.length) setInfo("本轮没有文件变更。")
+        if (!v.files.length) setInfo(t("本轮没有文件变更。"))
       } else if (action === "diff") {
         setFile(path)
         setHead(v.head)
@@ -44,7 +47,7 @@ export function SourceReview({ id, roundNo }: { id: string; roundNo: number }) {
         setTotal(v.total)
         if (!offset) select(null)
       } else {
-        setInfo("已从此轮创建修改提案：" + v.objectiveId)
+        setInfo(t("已从此轮创建修改提案：") + v.objectiveId)
         select(null)
         setNote("")
       }
@@ -55,14 +58,14 @@ export function SourceReview({ id, roundNo }: { id: string; roundNo: number }) {
     }
   }
   return (
-    <section aria-label="源码审查" className="space-y-2">
+    <section aria-label={t("源码审查")} className="space-y-2">
       <Button
         size="sm"
         variant="outline"
         disabled={busy}
         onClick={() => void run("files")}
       >
-        逐文件审查
+        {t("逐文件审查")}
       </Button>
       {files.map((f) => (
         <button
@@ -93,16 +96,18 @@ export function SourceReview({ id, roundNo }: { id: string; roundNo: number }) {
           ))}
           {lines.length < total && (
             <button disabled={busy} onClick={() => void run("diff", file, lines.length)}>
-              更多行
+              {t("更多行")}
             </button>
           )}
         </div>
       )}
       {selected && (
         <label className="block">
-          {file} 第 {selected.next ?? selected.old} 行
+          {t("{0} 第 ", file)}
+          {selected.next ?? selected.old}
+          {t(" 行")}
           <textarea
-            aria-label="行内反馈"
+            aria-label={t("行内反馈")}
             value={note}
             onChange={(e) => {
               setNote(e.target.value)
@@ -110,7 +115,7 @@ export function SourceReview({ id, roundNo }: { id: string; roundNo: number }) {
             }}
           />
           <Button disabled={busy || !note.trim()} onClick={() => void run("comment")}>
-            按这条反馈从此版继续改
+            {t("按这条反馈从此版继续改")}
           </Button>
         </label>
       )}

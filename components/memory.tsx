@@ -5,9 +5,12 @@ import { useEffect, useState } from "react"
 import { formatDistanceToNowStrict } from "date-fns"
 import { PlusIcon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { translateMessage, useT } from "@/lib/i18n/client"
 
 type Note = { id: string; content: string; createdAt: string }
 export function MemoryPanel({ agentId }: { agentId: string }) {
+  const t = useT()
+
   const [notes, setNotes] = useState<Note[] | null>(null)
   const [draft, setDraft] = useState(""),
     [saving, setSaving] = useState(false)
@@ -21,7 +24,7 @@ export function MemoryPanel({ agentId }: { agentId: string }) {
           cache: "no-store",
         })
         const result = await response.json()
-        if (!response.ok) throw new Error(result.error)
+        if (!response.ok) throw new Error(translateMessage(result.error))
         if (live) setNotes(result)
       } catch (cause) {
         if (live) setError(cause instanceof Error ? cause.message : String(cause))
@@ -44,7 +47,7 @@ export function MemoryPanel({ agentId }: { agentId: string }) {
         body: JSON.stringify(body),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error)
+      if (!response.ok) throw new Error(translateMessage(result.error))
       if (method === "POST") {
         setNotes((previous) => [result, ...previous!])
         setDraft("")
@@ -59,7 +62,7 @@ export function MemoryPanel({ agentId }: { agentId: string }) {
     <section className="card space-y-4" aria-labelledby="memory-heading">
       <div className="flex items-center justify-between gap-3">
         <h2 id="memory-heading" className="text-lg font-medium">
-          这个助手的工作规则
+          {t("这个助手的工作规则")}
         </h2>
         <Button
           type="button"
@@ -72,11 +75,13 @@ export function MemoryPanel({ agentId }: { agentId: string }) {
             setRefresh((previous) => previous + 1)
           }}
         >
-          刷新
+          {t("刷新")}
         </Button>
       </div>
       <p className="text-xs leading-5 text-muted-foreground">
-        这个助手做任务时会遵守的习惯，例如报告格式或常用来源。密码请存到“账号与付款”。
+        {t(
+          "这个助手做任务时会遵守的习惯，例如报告格式或常用来源。密码请存到“账号与付款”。"
+        )}
       </p>
       {error && (
         <p role="alert" className="text-sm text-destructive">
@@ -91,10 +96,10 @@ export function MemoryPanel({ agentId }: { agentId: string }) {
         }}
       >
         <input
-          aria-label="新增规则"
+          aria-label={t("新增规则")}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder="例如：周报默认使用三条中文要点"
+          placeholder={t("例如：周报默认使用三条中文要点")}
           maxLength={2000}
           className="min-w-0 flex-1 rounded border border-input px-3 py-2 text-sm focus-visible:outline-ring"
         />
@@ -102,17 +107,17 @@ export function MemoryPanel({ agentId }: { agentId: string }) {
           type="submit"
           variant="outline"
           disabled={!draft.trim() || saving || notes === null}
-          aria-label="保存规则"
+          aria-label={t("保存规则")}
         >
           <PlusIcon />
-          保存
+          {t("保存")}
         </Button>
       </form>
       {notes === null ? (
-        <p className="text-xs text-muted-foreground">正在读取记忆…</p>
+        <p className="text-xs text-muted-foreground">{t("正在读取记忆…")}</p>
       ) : !notes.length ? (
         <p className="text-xs text-muted-foreground">
-          还没有规则。可以在这里添加，也可以在对话里让助手记住。
+          {t("还没有规则。可以在这里添加，也可以在对话里让助手记住。")}
         </p>
       ) : (
         <ul className="divide-y">
@@ -131,7 +136,7 @@ export function MemoryPanel({ agentId }: { agentId: string }) {
                 variant="ghost"
                 size="sm"
                 disabled={saving}
-                aria-label={`忘记：${note.content}`}
+                aria-label={t("忘记：{0}", note.content)}
                 onClick={() => mutate("DELETE", { id: note.id })}
               >
                 <XIcon />

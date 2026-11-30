@@ -22,6 +22,7 @@ import {
   type Summary,
   type TaskEvent,
 } from "@/components/workspace/task-detail"
+import { translateMessage, useLocale, useT } from "@/lib/i18n/client"
 
 export function Workspace({
   agents,
@@ -36,6 +37,9 @@ export function Workspace({
   initialSelected?: string
   maxSteps: number | null
 }) {
+  const t = useT()
+  const locale = useLocale()
+
   const sortThreads = (list: ThreadSummary[]) =>
     [...list].sort(
       (a, b) =>
@@ -128,7 +132,7 @@ export function Workspace({
       const response = await fetch(`/api/tasks/${selected}`, {
         signal: controller.signal,
       })
-      if (!response.ok) throw new Error(`读取任务失败 (${response.status})`)
+      if (!response.ok) throw new Error(t("读取任务失败 ({0})", response.status))
       const task: Detail = await response.json()
       if (requestNumber === latestRefresh && !controller.signal.aborted) {
         setDetail(task)
@@ -191,7 +195,7 @@ export function Workspace({
       stream.close()
       refreshRef.current = async () => {}
     }
-  }, [selected])
+  }, [selected, t])
 
   async function controlAction(url: string, body: Record<string, unknown> = {}) {
     setControlBusy(true)
@@ -203,7 +207,7 @@ export function Workspace({
         body: JSON.stringify(body),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error)
+      if (!response.ok) throw new Error(translateMessage(result.error))
       await refreshRef.current()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
@@ -227,9 +231,9 @@ export function Workspace({
   const navigation = (
     <>
       <div className="mx-3 mt-3 shrink-0 rounded-xl border border-border/80 bg-surface p-3 shadow-2xs">
-        <p className="text-xs font-medium text-muted-foreground">交给哪个助手</p>
+        <p className="text-xs font-medium text-muted-foreground">{t("交给哪个助手")}</p>
         <select
-          aria-label="选择助手"
+          aria-label={t("选择助手")}
           value={agentId}
           onChange={(e) => {
             setAgentId(e.target.value)
@@ -254,17 +258,17 @@ export function Workspace({
           disabled={busy}
           onClick={() => selectTask("")}
         >
-          新任务
+          {t("新任务")}
         </Button>
       </div>
       <div
-        aria-label="会话列表"
+        aria-label={t("会话列表")}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
       >
         <div className="mt-4 px-5 pb-1.5 text-[11px] font-medium tracking-wider text-muted-foreground">
-          最近任务
+          {t("最近任务")}
         </div>
-        <nav aria-label="最近任务对话" className="px-3 pb-3">
+        <nav aria-label={t("最近任务对话")} className="px-3 pb-3">
           {threads.map((thread) => {
             const isSelected =
               conversationId === thread.id || selected === thread.latestTaskId
@@ -290,13 +294,17 @@ export function Workspace({
                 <span className="block truncate text-sm">{thread.title}</span>
                 <span className="mt-0.5 flex items-center justify-between gap-2 text-xs text-muted-foreground">
                   <span>
-                    {thread.turnCount} 轮 · {labels[thread.status] ?? thread.status}
+                    {t(
+                      "{0} 轮 · {1}",
+                      thread.turnCount,
+                      t(labels[thread.status] ?? thread.status)
+                    )}
                   </span>
                   <time
                     dateTime={thread.activeAt}
                     className="shrink-0 font-mono text-[11px]"
                   >
-                    {new Date(thread.activeAt).toLocaleString("zh-CN", {
+                    {new Date(thread.activeAt).toLocaleString(locale, {
                       month: "2-digit",
                       day: "2-digit",
                       hour: "2-digit",
@@ -310,16 +318,16 @@ export function Workspace({
           })}
           {threads.length === 0 && (
             <p className="px-2.5 py-1 text-xs leading-6 text-muted-foreground">
-              还没有任务。在右边写下要做的事就能开始。
+              {t("还没有任务。在右边写下要做的事就能开始。")}
             </p>
           )}
         </nav>
         {(tasks.some((task) => !task.threadId) || tasks.length === 0) && (
           <div className="px-5 pb-1.5 text-[11px] font-medium tracking-wider text-muted-foreground">
-            单次任务
+            {t("单次任务")}
           </div>
         )}
-        <nav aria-label="单次任务" className="px-3 pb-4">
+        <nav aria-label={t("单次任务")} className="px-3 pb-4">
           {tasks
             .filter((task) => !task.threadId)
             .map((task) => {
@@ -345,7 +353,7 @@ export function Workspace({
                   )}
                   <span className="block truncate text-sm">{task.goal}</span>
                   <span className="mt-0.5 block text-xs text-muted-foreground">
-                    {labels[task.status] ?? task.status}
+                    {t(labels[task.status] ?? task.status)}
                   </span>
                 </button>
               )
@@ -358,7 +366,7 @@ export function Workspace({
   return (
     <main className="flex h-full flex-col overflow-hidden lg:flex-row">
       <aside
-        aria-label="任务列表"
+        aria-label={t("任务列表")}
         className="hidden h-full w-72 shrink-0 flex-col overflow-y-auto border-r border-border bg-muted/30 pt-3 lg:flex"
       >
         {navigation}
@@ -367,31 +375,33 @@ export function Workspace({
         <Dialog open={navigationOpen} onOpenChange={setNavigationOpen}>
           <DialogTrigger render={<Button variant="ghost" size="sm" />}>
             <MenuIcon className="size-4" />
-            任务列表
+            {t("任务列表")}
           </DialogTrigger>
           <DialogContent className="top-0 left-0 flex h-dvh w-72 max-w-[calc(100%-2rem)] translate-x-0 translate-y-0 flex-col gap-0 overflow-y-auto rounded-none bg-background p-0 pt-3 sm:max-w-72">
-            <DialogTitle className="sr-only">任务列表</DialogTitle>
+            <DialogTitle className="sr-only">{t("任务列表")}</DialogTitle>
             {navigation}
           </DialogContent>
         </Dialog>
       </div>
       <section
-        aria-label="任务内容"
+        aria-label={t("任务内容")}
         className="mx-auto min-h-0 w-full max-w-3xl min-w-0 flex-1 space-y-7 overflow-y-auto overscroll-contain px-4 py-5 sm:px-8 md:py-7"
       >
         {!conversationId && (
           <header className="space-y-1 border-b border-hairline pb-4">
-            <h1 className="text-2xl font-semibold tracking-tight">新任务</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">{t("新任务")}</h1>
             {agentId ? (
               <p className="text-sm text-muted-foreground">
-                写下要在电脑上完成的事。可以随时看屏幕、接管操作，完成后在这里下载文件。
+                {t(
+                  "写下要在电脑上完成的事。可以随时看屏幕、接管操作，完成后在这里下载文件。"
+                )}
               </p>
             ) : (
               <p className="text-sm text-muted-foreground">
                 <Link href="/settings" className="underline underline-offset-4">
-                  先连接模型并创建助手
+                  {t("先连接模型并创建助手")}
                 </Link>
-                ，然后就能交办任务。
+                {t("，然后就能交办任务。")}
               </p>
             )}
           </header>
@@ -416,7 +426,7 @@ export function Workspace({
         {error && (
           <p
             role="alert"
-            aria-label="任务错误"
+            aria-label={t("任务错误")}
             className="rounded border border-destructive/30 p-3 text-sm text-destructive"
           >
             {error}
@@ -439,7 +449,8 @@ export function Workspace({
         <Composer
           key={draftKey}
           draftKey={draftKey}
-          label={conversationId ? "继续这个任务" : "要做什么"}
+          label={conversationId ? t("继续这个任务") : t("要做什么")}
+          continuing={!!conversationId}
           busy={!!conversationActive}
           allowSupplement={detail?.canSupplement === true}
           sending={busy || controlBusy || uploading}
@@ -484,7 +495,7 @@ export function Workspace({
                   body: JSON.stringify(payload),
                 })
                 const result = await response.json()
-                if (!response.ok) throw new Error(result.error)
+                if (!response.ok) throw new Error(translateMessage(result.error))
                 sessionStorage.removeItem(storageKey)
                 await refreshRef.current()
                 setAttachments([])
@@ -542,7 +553,7 @@ export function Workspace({
                   !("payload" in candidate) ||
                   typeof candidate.payload !== "string"
                 )
-                  throw new Error("本地待提交记录损坏，请清理此站点的会话存储后重试")
+                  throw new Error(t("本地待提交记录损坏，请清理此站点的会话存储后重试"))
                 if (candidate.payload === serialized)
                   pendingRequest.current = {
                     key: candidate.key,
@@ -562,7 +573,7 @@ export function Workspace({
                 body: JSON.stringify({ ...payload, clientRequestId }),
               })
               const result = await response.json()
-              if (!response.ok) throw new Error(result.error)
+              if (!response.ok) throw new Error(translateMessage(result.error))
               pendingRequest.current = null
               setTasks((previous) =>
                 previous.some((task) => task.id === result.taskId)
@@ -590,7 +601,10 @@ export function Workspace({
                 sessionStorage.removeItem(storageKey)
               } catch (cause) {
                 setError(
-                  `任务已受理，本地待提交记录清理失败：${cause instanceof Error ? cause.message : String(cause)}`
+                  t(
+                    "任务已受理，本地待提交记录清理失败：{0}",
+                    cause instanceof Error ? cause.message : String(cause)
+                  )
                 )
               }
               return true
@@ -611,16 +625,16 @@ export function Workspace({
           />
           <details className="rounded-xl border border-border/80 bg-surface/80 px-4 py-3 text-sm shadow-2xs open:space-y-3">
             <summary className="cursor-pointer font-medium">
-              可以请哪些助手帮忙（可选）
+              {t("可以请哪些助手帮忙（可选）")}
             </summary>
             <p className="text-xs text-muted-foreground">
-              勾选后，主助手可以把剩下的工作交给它们。
+              {t("勾选后，主助手可以把剩下的工作交给它们。")}
             </p>
             {agents.map((agent) => (
               <label key={agent.id} className="flex items-center gap-2">
                 <input
                   type="checkbox"
-                  aria-label={`可以交给 ${agent.name}`}
+                  aria-label={t("可以交给 {0}", agent.name)}
                   checked={delegateAgentIds.includes(agent.id)}
                   onChange={(event) =>
                     setDelegateAgentIds((previous) =>

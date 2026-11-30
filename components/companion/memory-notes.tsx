@@ -5,7 +5,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { api, send, when, type Change, type Note } from "./shared"
+import { useT } from "@/lib/i18n/client"
 export function Notes({ zone }: { zone: string }) {
+  const t = useT()
+
   const [notes, setNotes] = useState<Note[] | null>(null)
   const [changes, setChanges] = useState<Change[]>([])
   const [draft, setDraft] = useState(""),
@@ -35,7 +38,7 @@ export function Notes({ zone }: { zone: string }) {
   return (
     <section className="min-h-0 flex-1 space-y-3 overflow-y-auto">
       <p className="text-xs text-faint">
-        删除的记忆不会再被用到，聊天记录本身不受影响。
+        {t("删除的记忆不会再被用到，聊天记录本身不受影响。")}
       </p>
       <form
         className="flex gap-2"
@@ -51,16 +54,16 @@ export function Notes({ zone }: { zone: string }) {
         <Input
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder="让它记住一件事"
+          placeholder={t("让它记住一件事")}
           maxLength={500}
         />
         <Button type="submit" disabled={!draft.trim()}>
-          添加
+          {t("添加")}
         </Button>
       </form>
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-faint">
-          助手会定期把零碎的记忆整理成“关于你”的主题，你也可以现在整理。
+          {t("助手会定期把零碎的记忆整理成“关于你”的主题，你也可以现在整理。")}
         </p>
         <Button
           size="sm"
@@ -77,22 +80,25 @@ export function Notes({ zone }: { zone: string }) {
               )
               setOrganized(
                 result.changes
-                  ? `整理好了，动了 ${result.changes} 处，可以在下面“助手的改动”里撤销。`
+                  ? t(
+                      "整理好了，动了 {0} 处，可以在下面“助手的改动”里撤销。",
+                      result.changes
+                    )
                   : result.failedPages
-                    ? "这次没整理成，什么都没动，稍后再试。"
-                    : "现在这样挺清楚的，没有要动的。"
+                    ? t("这次没整理成，什么都没动，稍后再试。")
+                    : t("现在这样挺清楚的，没有要动的。")
               )
               await load()
             }).finally(() => setOrganizing(false))
           }}
         >
-          {organizing ? "整理中…" : "整理一下"}
+          {organizing ? t("整理中…") : t("整理一下")}
         </Button>
       </div>
       {organized && <p className="text-xs text-faint">{organized}</p>}
       {error && <p className="text-sm text-destructive">{error}</p>}
       {notes?.some((note) => note.kind === "summary") && (
-        <h2 className="pt-1 text-xs font-medium text-faint">关于你</h2>
+        <h2 className="pt-1 text-xs font-medium text-faint">{t("关于你")}</h2>
       )}
       {notes
         ?.filter((note) => note.kind === "summary")
@@ -115,8 +121,11 @@ export function Notes({ zone }: { zone: string }) {
                 <p className="font-medium">{note.topic}</p>
                 <p>{note.content}</p>
                 <p className="text-xs text-faint">
-                  {notes.filter((item) => item.summaryId === note.id).length} 条细节 ·{" "}
-                  {when(note.createdAt, zone)}
+                  {t(
+                    "{0} 条细节 · {1}",
+                    notes.filter((item) => item.summaryId === note.id).length,
+                    when(note.createdAt, zone)
+                  )}
                 </p>
               </div>
             )}
@@ -135,7 +144,7 @@ export function Notes({ zone }: { zone: string }) {
                     })
                   }
                 >
-                  保存
+                  {t("保存")}
                 </Button>
               ) : (
                 <Button
@@ -143,7 +152,7 @@ export function Notes({ zone }: { zone: string }) {
                   variant="ghost"
                   onClick={() => setEditing({ id: note.id, content: note.content })}
                 >
-                  编辑
+                  {t("编辑")}
                 </Button>
               )}
               <Button
@@ -156,14 +165,14 @@ export function Notes({ zone }: { zone: string }) {
                   })
                 }
               >
-                删除
+                {t("删除")}
               </Button>
             </div>
           </article>
         ))}
       {notes?.some((note) => note.status === "candidate") && (
         <h2 className="pt-1 text-xs font-medium text-faint">
-          等你确认（确认前它不会用）
+          {t("等你确认（确认前它不会用）")}
         </h2>
       )}
       {notes
@@ -190,14 +199,14 @@ export function Notes({ zone }: { zone: string }) {
                     })
                   }
                 >
-                  {action === "accept" ? "记住" : "不用记"}
+                  {action === "accept" ? t("记住") : t("不用记")}
                 </Button>
               ))}
             </div>
           </article>
         ))}
       {notes?.some((note) => note.kind === "note" && note.status === "active") && (
-        <h2 className="pt-1 text-xs font-medium text-faint">细节</h2>
+        <h2 className="pt-1 text-xs font-medium text-faint">{t("细节")}</h2>
       )}
       {notes
         ?.filter((note) => note.kind === "note" && note.status === "active")
@@ -218,10 +227,13 @@ export function Notes({ zone }: { zone: string }) {
               <div>
                 <p>{note.content}</p>
                 <p className="text-xs text-faint">
-                  {note.source === "agent" ? "助手记的" : "你加的"} ·{" "}
+                  {note.source === "agent" ? t("助手记的") : t("你加的")} ·{" "}
                   {when(note.createdAt, zone)}
                   {note.summaryId &&
-                    ` · 归在“${notes.find((item) => item.id === note.summaryId)?.topic ?? ""}”`}
+                    t(
+                      " · 归在“{0}”",
+                      notes.find((item) => item.id === note.summaryId)?.topic ?? ""
+                    )}
                 </p>
               </div>
             )}
@@ -240,7 +252,7 @@ export function Notes({ zone }: { zone: string }) {
                     })
                   }
                 >
-                  保存
+                  {t("保存")}
                 </Button>
               ) : (
                 <Button
@@ -248,7 +260,7 @@ export function Notes({ zone }: { zone: string }) {
                   variant="ghost"
                   onClick={() => setEditing({ id: note.id, content: note.content })}
                 >
-                  编辑
+                  {t("编辑")}
                 </Button>
               )}
               <Button
@@ -261,12 +273,14 @@ export function Notes({ zone }: { zone: string }) {
                   })
                 }
               >
-                删除
+                {t("删除")}
               </Button>
             </div>
           </article>
         ))}
-      {notes?.length === 0 && <p className="text-sm text-faint">还没有记下什么。</p>}
+      {notes?.length === 0 && (
+        <p className="text-sm text-faint">{t("还没有记下什么。")}</p>
+      )}
       <ChangeLog
         changes={changes}
         zone={zone}
@@ -311,12 +325,16 @@ function ChangeLog({
   zone: string
   onUndo: (id: string) => void
 }) {
+  const t = useT()
+
   if (!changes.length) return null
   return (
     <div className="space-y-2 pt-2" data-testid="change-log">
-      <h2 className="text-xs font-medium text-faint">助手的改动</h2>
+      <h2 className="text-xs font-medium text-faint">{t("助手的改动")}</h2>
       <p className="text-xs text-faint">
-        助手自己记、改、删、整理的笔记都会留在这里，点“撤销”就能恢复成改之前的样子。一次整理或合并的改动会一起撤销。
+        {t(
+          "助手自己记、改、删、整理的笔记都会留在这里，点“撤销”就能恢复成改之前的样子。一次整理或合并的改动会一起撤销。"
+        )}
       </p>
       {groupChanges(changes).map((group) => {
         const change = group[0]
@@ -337,19 +355,19 @@ function ChangeLog({
             <div className="flex items-start justify-between gap-2">
               <div className="space-y-2">
                 <p className="text-xs text-faint">
-                  {change.actor === "model" ? "助手" : "你"}
+                  {change.actor === "model" ? t("助手") : t("你")}
                   {change.origin === "organize"
-                    ? `整理了记忆（${group.length} 处）`
+                    ? t("整理了记忆（{0} 处）", group.length)
                     : group.length > 1
-                      ? `一次改了 ${group.length} 处`
-                      : (isSummary(change) ? SUMMARY_OPS : OPS)[change.op]}{" "}
+                      ? t("一次改了 {0} 处", group.length)
+                      : t((isSummary(change) ? SUMMARY_OPS : OPS)[change.op])}{" "}
                   · {when(change.createdAt, zone)}
                 </p>
                 {group.map((item) => (
                   <div key={item.id} className="space-y-1">
                     {group.length > 1 && (
                       <p className="text-xs text-faint">
-                        {(isSummary(item) ? SUMMARY_OPS : OPS)[item.op]}
+                        {t((isSummary(item) ? SUMMARY_OPS : OPS)[item.op])}
                         {isSummary(item) && (item.after ?? item.before)?.topic
                           ? `：${(item.after ?? item.before)?.topic}`
                           : ""}
@@ -369,13 +387,13 @@ function ChangeLog({
                       </p>
                     )}
                     {item.reason && (
-                      <p className="text-xs text-faint">原因：{item.reason}</p>
+                      <p className="text-xs text-faint">{t("原因：{0}", item.reason)}</p>
                     )}
                   </div>
                 ))}
               </div>
               {undone ? (
-                <span className="shrink-0 text-xs text-faint">已撤销</span>
+                <span className="shrink-0 text-xs text-faint">{t("已撤销")}</span>
               ) : (
                 <Button
                   size="sm"
@@ -383,7 +401,7 @@ function ChangeLog({
                   className="shrink-0"
                   onClick={() => onUndo(change.id)}
                 >
-                  撤销
+                  {t("撤销")}
                 </Button>
               )}
             </div>

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { VaultForm, VAULT_FORMS } from "@/components/vault/vault-form"
 import type { PendingRequest } from "@/components/task-request"
 import type { VaultItemView, VaultKind } from "@/lib/vault-schema"
+import { translateMessage, useT } from "@/lib/i18n/client"
 
 export function VaultRequest({
   request,
@@ -14,6 +15,8 @@ export function VaultRequest({
   busy: boolean
   onRespond: (decision: string, response: Record<string, unknown>) => void
 }) {
+  const t = useT()
+
   const kind = request.payload.secretKind as VaultKind
   const origin = String(request.payload.origin)
   const [items, setItems] = useState<VaultItemView[]>([])
@@ -27,7 +30,7 @@ export function VaultRequest({
       try {
         const response = await fetch("/api/vault")
         const data = await response.json()
-        if (!response.ok) throw new Error(data.error)
+        if (!response.ok) throw new Error(translateMessage(data.error))
         setItems(
           data.filter(
             (item: VaultItemView) => item.kind === kind && item.origin === origin
@@ -45,20 +48,23 @@ export function VaultRequest({
       body: JSON.stringify({ payloadVersion: request.payloadVersion, ...body }),
     })
     const data = await response.json()
-    if (!response.ok) throw new Error(data.error)
+    if (!response.ok) throw new Error(translateMessage(data.error))
   }
   return (
     <section
-      aria-label="待处理请求"
+      aria-label={t("待处理请求")}
       className="mt-5 space-y-4 rounded-lg border border-amber-500/35 p-4 text-sm"
     >
-      <h4 className="font-medium">安全提供{VAULT_FORMS[kind].title}</h4>
+      <h4 className="font-medium">{t("安全提供{0}", t(VAULT_FORMS[kind].title))}</h4>
       <p className="leading-6 break-words">{String(request.payload.reason)}</p>
       <p className="break-all">
-        指定站点：<strong>{origin}</strong>
+        {t("指定站点：")}
+        <strong>{origin}</strong>
       </p>
       <p className="text-xs leading-5 text-muted-foreground">
-        保存凭据后，网页填写和付款仍需单独确认。临时凭据仅限本任务使用，10 分钟后过期。
+        {t(
+          "保存凭据后，网页填写和付款仍需单独确认。临时凭据仅限本任务使用，10 分钟后过期。"
+        )}
       </p>
       {error && (
         <p role="alert" className="text-destructive">
@@ -66,20 +72,20 @@ export function VaultRequest({
         </p>
       )}
       {waiting ? (
-        <p role="status">凭据决定已保存，正在继续任务…</p>
+        <p role="status">{t("凭据决定已保存，正在继续任务…")}</p>
       ) : (
         <>
           {!!items.length && (
             <div className="space-y-2">
               <label className="block space-y-2">
-                选择这个站点的已有条目
+                {t("选择这个站点的已有条目")}
                 <select
-                  aria-label="选择已有凭据"
+                  aria-label={t("选择已有凭据")}
                   className="block w-full rounded border border-input bg-background px-3 py-2"
                   value={selected}
                   onChange={(event) => setSelected(event.target.value)}
                 >
-                  <option value="">提供新资料</option>
+                  <option value="">{t("提供新资料")}</option>
                   {items.map((item) => (
                     <option key={item.id} value={item.id}>
                       {item.label} — {item.hint}
@@ -108,7 +114,7 @@ export function VaultRequest({
                     }
                   }}
                 >
-                  使用这个条目的引用
+                  {t("使用这个条目的引用")}
                 </Button>
               )}
             </div>
@@ -118,7 +124,7 @@ export function VaultRequest({
               kind={kind}
               defaults={{ origin }}
               saveOption
-              submitLabel="安全提供并继续"
+              submitLabel={t("安全提供并继续")}
               onSubmit={async (data, options) => {
                 const { origin: target, ...fields } = data
                 try {
@@ -149,7 +155,7 @@ export function VaultRequest({
           disabled={busy || waiting}
           onClick={() => onRespond("decline", {})}
         >
-          不提供，重新考虑
+          {t("不提供，重新考虑")}
         </Button>
         <Button
           type="button"
@@ -157,7 +163,7 @@ export function VaultRequest({
           disabled={busy || waiting}
           onClick={() => onRespond("cancel", {})}
         >
-          取消这项任务
+          {t("取消这项任务")}
         </Button>
       </div>
     </section>

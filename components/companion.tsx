@@ -5,17 +5,26 @@ import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import { Coffee } from "lucide-react"
 import { Chat } from "@/components/companion/chat"
-import { api, type View } from "@/components/companion/shared"
+import { api, errorCode, NO_AGENT, type View } from "@/components/companion/shared"
 import { usePresence } from "@/components/companion-push"
+import { useT } from "@/lib/i18n/client"
 
 export function Companion() {
+  const t = useT()
+
   const [view, setView] = useState<View | null>(null)
   const [error, setError] = useState("")
   const load = useCallback(async () => {
     try {
       setView(await api<View>("/api/companion"))
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause))
+      setError(
+        errorCode(cause) === NO_AGENT
+          ? NO_AGENT
+          : cause instanceof Error
+            ? cause.message
+            : String(cause)
+      )
     }
   }, [])
   useEffect(() => {
@@ -27,21 +36,21 @@ export function Companion() {
     <main className="mx-auto flex h-full max-w-3xl flex-col px-4 py-4 sm:px-6">
       <header className="flex items-center justify-between gap-3 pb-3">
         <h1 className="min-w-0 truncate font-sans text-sm font-medium text-muted-foreground">
-          {view?.name ?? "对话"}
+          {view?.name ?? t("对话")}
         </h1>
         <Link
           href="/room"
           className="inline-flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
         >
           <Coffee className="size-4" aria-hidden="true" />
-          动态
+          {t("动态")}
         </Link>
       </header>
       {error && (
         <p className="pb-2 text-sm text-destructive">
-          {error === "Create an agent first" ? (
+          {error === NO_AGENT ? (
             <Link href="/settings" className="underline">
-              先在设置里连接模型并创建一个助手
+              {t("先在设置里连接模型并创建一个助手")}
             </Link>
           ) : (
             error
