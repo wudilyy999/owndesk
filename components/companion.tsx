@@ -34,7 +34,7 @@ export function Companion() {
           className="inline-flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
         >
           <Coffee className="size-4" aria-hidden="true" />
-          看看她在做什么
+          动态
         </Link>
       </header>
       {error && (

@@ -195,7 +195,7 @@ try {
   // 4. preview off in the settings page: only the plain notice
   const page2 = await context.newPage()
   await page2.goto(`${origin}/settings?section=assistant`)
-  await page2.getByLabel(/通知里显示她说的那句话/).uncheck()
+  await page2.getByLabel(/通知里显示助手说的那句话/).uncheck()
   await page2.waitForFunction(
     async () => (await (await fetch("/api/companion")).json()).pushPreview === false
   )

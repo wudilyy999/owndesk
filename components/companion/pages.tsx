@@ -19,8 +19,8 @@ export function RoomPage() {
   const { view, error } = useCompanionView()
   return (
     <PageLayout
-      title="她的房间"
-      description="助手空闲时读过的东西、写的日记和收藏。也可以看一眼她现在的屏幕。"
+      title="动态"
+      description="助手空闲时读过的东西、写的日记和收藏，也可以看看它现在的屏幕。"
     >
       {error && <Missing error={error} />}
       {view && <Room agentId={view.agentId} zone={view.timeZone} />}
@@ -33,7 +33,7 @@ export function MemoryPage() {
   return (
     <PageLayout
       title="记忆"
-      description="助手记住的关于你的事。聊天和任务都会用到，你可以随时修改、删除或撤销她的改动。"
+      description="助手记住的关于你的事。聊天和任务都会用到，你可以随时修改、删除或撤销它的改动。"
     >
       {error && <Missing error={error} />}
       {view && <Notes zone={view.timeZone} />}

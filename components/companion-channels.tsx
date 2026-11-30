@@ -39,9 +39,9 @@ const post = (body: unknown) =>
   })
 
 const reach = {
-  free: "她可以主动找你",
-  limited: "她只能在你说话后回复；每个时段另有一条召回消息",
-  never: "她只能在你说话后回复；你不在时想说的话会等你下次来时一起说",
+  free: "助手可以主动找你",
+  limited: "助手只能在你说话后回复；每个时段另有一条召回消息",
+  never: "助手只能在你说话后回复；你不在时想说的话会等你下次来时一起说",
 } as const
 
 function Card({
@@ -186,14 +186,14 @@ export function Channels() {
         ) : (
           <>
             <p className="text-xs text-faint">
-              绑定后，你在这个聊天里发的普通文字是和她聊天；要她办事，她会发确认卡到网页。命令（/stop
+              绑定后，你在这个聊天里发的普通文字是和助手聊天；要它办事，它会发确认卡到网页。命令（/stop
               等）不变。
             </p>
             <Button
               size="sm"
               onClick={() => void act({ action: "telegram-link" }, "已绑定")}
             >
-              用这个 Telegram 和她聊天
+              用这个 Telegram 和助手聊天
             </Button>
           </>
         )}
@@ -265,7 +265,7 @@ export function Channels() {
         ) : (
           <>
             <p className="text-xs text-faint">
-              需要微信里的 ClawBot 插件；扫码的那个微信号就是唯一能和她聊的人。
+              需要微信里的 ClawBot 插件；扫码的那个微信号就是唯一能和助手聊天的人。
             </p>
             <Button
               size="sm"

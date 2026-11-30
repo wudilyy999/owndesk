@@ -114,8 +114,8 @@ export function Room({ agentId, zone }: { agentId: string; zone: string }) {
     days.set(key, [...(days.get(key) ?? []), activity])
   }
   const empty = {
-    timeline: "最近 7 天她还没有记录过什么。在设置里打开“自己的生活”。",
-    diary: "她还没有写过日记。",
+    timeline: "最近 7 天还没有动态。在设置里打开“空闲活动”。",
+    diary: "还没有日记。",
     favorites: "还没有收藏。点条目右上角的星标，可以把它留在这里。",
   }[section]
 
@@ -134,7 +134,7 @@ export function Room({ agentId, zone }: { agentId: string; zone: string }) {
             disabled={!life.peek.live || peeking}
             onClick={() => setPeeking(true)}
           >
-            偷看一下
+            查看屏幕
           </Button>
         </div>
         {peeking && (

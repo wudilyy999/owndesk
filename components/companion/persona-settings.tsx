@@ -67,9 +67,9 @@ function RhythmFields({
 }) {
   return (
     <fieldset className="space-y-2 rounded-xl border border-border p-3">
-      <legend className="px-1 text-sm">她的作息（按她的时区）</legend>
+      <legend className="px-1 text-sm">作息（按助手的时区）</legend>
       <p className="text-xs text-faint">
-        睡觉、午休和外出时，她仍会回复你，但回得短、带着状态；不会自己上网，也不会主动发消息。
+        睡觉、午休和外出时，它仍会回复你，但回得短、带着状态；不会自己上网，也不会主动发消息。
       </p>
       <p className="text-xs">睡觉</p>
       <BlockRow
@@ -267,14 +267,14 @@ export function SettingsForm({
       </label>
       <RhythmFields rhythm={form.rhythm} onChange={(rhythm) => set("rhythm", rhythm)} />
       <fieldset className="space-y-2 rounded-xl border border-border p-3">
-        <legend className="px-1 text-sm">她自己的生活</legend>
+        <legend className="px-1 text-sm">空闲活动</legend>
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
             checked={form.lifeEnabled}
             onChange={(event) => set("lifeEnabled", event.target.checked)}
           />
-          没有任务时，让她按作息自己上网、读东西、写日记（会产生模型费用）
+          没有任务时，让它按作息自己上网、读东西、写日记（会产生模型费用）
         </label>
         <label className={field}>
           每天几点开始（最多 4 个，逗号分隔，如 10:30, 20:30）

@@ -35,7 +35,7 @@ export function Notes({ zone }: { zone: string }) {
   return (
     <section className="min-h-0 flex-1 space-y-3 overflow-y-auto">
       <p className="text-xs text-faint">
-        删除一条记忆后她就不会再用到它，聊天记录本身不受影响。
+        删除的记忆不会再被用到，聊天记录本身不受影响。
       </p>
       <form
         className="flex gap-2"
@@ -51,7 +51,7 @@ export function Notes({ zone }: { zone: string }) {
         <Input
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder="让她记住一件事"
+          placeholder="让它记住一件事"
           maxLength={500}
         />
         <Button type="submit" disabled={!draft.trim()}>
@@ -60,7 +60,7 @@ export function Notes({ zone }: { zone: string }) {
       </form>
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-faint">
-          她会自己定期把零碎的记忆整理成“关于你”的主题，你也可以现在让她整理。
+          助手会定期把零碎的记忆整理成“关于你”的主题，你也可以现在整理。
         </p>
         <Button
           size="sm"
@@ -77,7 +77,7 @@ export function Notes({ zone }: { zone: string }) {
               )
               setOrganized(
                 result.changes
-                  ? `整理好了，动了 ${result.changes} 处，可以在下面“她改过什么”里撤销。`
+                  ? `整理好了，动了 ${result.changes} 处，可以在下面“助手的改动”里撤销。`
                   : result.failedPages
                     ? "这次没整理成，什么都没动，稍后再试。"
                     : "现在这样挺清楚的，没有要动的。"
@@ -163,7 +163,7 @@ export function Notes({ zone }: { zone: string }) {
         ))}
       {notes?.some((note) => note.status === "candidate") && (
         <h2 className="pt-1 text-xs font-medium text-faint">
-          等你确认（确认前她不会用）
+          等你确认（确认前它不会用）
         </h2>
       )}
       {notes
@@ -218,7 +218,7 @@ export function Notes({ zone }: { zone: string }) {
               <div>
                 <p>{note.content}</p>
                 <p className="text-xs text-faint">
-                  {note.source === "agent" ? "她记的" : "你加的"} ·{" "}
+                  {note.source === "agent" ? "助手记的" : "你加的"} ·{" "}
                   {when(note.createdAt, zone)}
                   {note.summaryId &&
                     ` · 归在“${notes.find((item) => item.id === note.summaryId)?.topic ?? ""}”`}
@@ -314,9 +314,9 @@ function ChangeLog({
   if (!changes.length) return null
   return (
     <div className="space-y-2 pt-2" data-testid="change-log">
-      <h2 className="text-xs font-medium text-faint">她改过什么</h2>
+      <h2 className="text-xs font-medium text-faint">助手的改动</h2>
       <p className="text-xs text-faint">
-        她自己记、改、删、整理的笔记都会留在这里，点“撤销”就能恢复成改之前的样子。一次整理或合并的改动会一起撤销。
+        助手自己记、改、删、整理的笔记都会留在这里，点“撤销”就能恢复成改之前的样子。一次整理或合并的改动会一起撤销。
       </p>
       {groupChanges(changes).map((group) => {
         const change = group[0]
@@ -337,7 +337,7 @@ function ChangeLog({
             <div className="flex items-start justify-between gap-2">
               <div className="space-y-2">
                 <p className="text-xs text-faint">
-                  {change.actor === "model" ? "她" : "你"}
+                  {change.actor === "model" ? "助手" : "你"}
                   {change.origin === "organize"
                     ? `整理了记忆（${group.length} 处）`
                     : group.length > 1

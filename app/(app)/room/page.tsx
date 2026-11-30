@@ -5,7 +5,7 @@ import { requireOwner } from "@/lib/auth"
 import { HttpError } from "@/lib/errors"
 import { RoomPage } from "@/components/companion/pages"
 
-export const metadata: Metadata = { title: "她的房间" }
+export const metadata: Metadata = { title: "动态" }
 
 export default async function Page() {
   try {

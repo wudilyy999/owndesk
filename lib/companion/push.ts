@@ -480,5 +480,5 @@ async function agentName(agentId: string) {
     .select({ name: agents.name })
     .from(agents)
     .where(eq(agents.id, agentId))
-  return row?.name ?? "她"
+  return row?.name ?? "助手"
 }

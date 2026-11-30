@@ -27,7 +27,7 @@ export function parseSeen(options: {
 }): Seen {
   const system = options.prompt.find((m) => m.role === "system")
   const user = textOf(options.prompt.at(-1)?.content)
-  const call = /在替“她”整理/.test(textOf(system?.content)) ? "organize" : "remember"
+  const call = /在替助手整理/.test(textOf(system?.content)) ? "organize" : "remember"
   const lines = (title: RegExp, pattern: RegExp) => {
     const block = new RegExp(`${title.source}[^\\n]*\\n([\\s\\S]*?)(?:\\n\\n|$)`).exec(
       user
@@ -36,7 +36,7 @@ export function parseSeen(options: {
   }
   return {
     call,
-    fact: /她想记的新信息：(.*)$/m.exec(user)?.[1] ?? "",
+    fact: /助手想记的新信息：(.*)$/m.exec(user)?.[1] ?? "",
     summaries: lines(/已有总结：/, /^S\d+\. (.*)$/gm),
     notes: lines(
       /(?:全部笔记|相关笔记|这一页笔记)[^\n]*：/,

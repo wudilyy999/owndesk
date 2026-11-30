@@ -183,7 +183,7 @@ export function PushSettings({
         </span>
       </legend>
       <p className="text-xs text-faint">
-        你没开着这个页面时，她主动找你或有事要告诉你，会像微信一样弹一条通知，点一下直接进聊天。免打扰时段内不会弹，等结束后再弹。
+        你没开着这个页面时，助手主动找你或有事要告诉你，会像微信一样弹一条通知，点一下直接进聊天。免打扰时段内不会弹，等结束后再弹。
       </p>
       {status && !status.configured && (
         <p className="text-xs text-destructive">
@@ -249,7 +249,7 @@ export function PushSettings({
           checked={preview}
           onChange={(event) => onPreview(event.target.checked)}
         />
-        通知里显示她说的那句话（关掉就只显示“发来一条消息”，锁屏更隐私）
+        通知里显示助手说的那句话（关掉就只显示“发来一条消息”，锁屏更隐私）
       </label>
       {status && status.devices.length > 0 && (
         <p className="text-xs text-faint">

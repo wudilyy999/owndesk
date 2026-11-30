@@ -191,7 +191,7 @@ export function Desktop({
           {takeover
             ? "你正在操作，助手已暂停"
             : peekSeconds
-              ? `只读偷看${until ? `，还剩 ${left} 秒` : ""}`
+              ? `只读查看${until ? `，还剩 ${left} 秒` : ""}`
               : "只读观看"}
         </p>
         <div className="flex items-center gap-1">
@@ -236,7 +236,7 @@ export function Desktop({
             {takeover
               ? "你拥有桌面控制权"
               : peekSeconds
-                ? "偷看她的电脑"
+                ? "查看屏幕"
                 : "只读观看桌面"}
           </DialogTitle>
           <DialogDescription>
