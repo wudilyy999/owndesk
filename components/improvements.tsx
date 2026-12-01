@@ -180,10 +180,7 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
       )}
       <ol className="grid gap-3 sm:grid-cols-4" aria-label={t("自我改进怎么用")}>
         {steps.map(({ icon: Icon, title, text }, index) => (
-          <li
-            key={title}
-            className="rounded-2xl border border-border bg-surface p-4 shadow-2xs"
-          >
+          <li key={title} className="tile p-4">
             <div className="flex items-center gap-2 text-sm font-medium">
               <span className="flex size-7 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <Icon className="size-3.5" aria-hidden="true" />
@@ -196,7 +193,7 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
       </ol>
       <section
         aria-label={t("开关")}
-        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-5 shadow-2xs"
+        className="card flex flex-wrap items-center justify-between gap-3"
       >
         <div className="text-sm">
           <p className="font-medium">
@@ -248,7 +245,7 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
             className="card space-y-4"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-lg font-medium">{item.title}</h2>
+              <h2 className="text-[17px] font-semibold">{item.title}</h2>
               <span
                 className={cn(
                   "rounded-full px-2.5 py-0.5 text-xs font-medium",

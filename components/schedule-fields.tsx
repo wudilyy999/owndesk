@@ -3,7 +3,7 @@ import { Input } from "@/components/ui/input"
 import { WEEKDAYS } from "@/lib/schedule"
 import type { ObjectiveSchedule, RoutineSchedule } from "@/db/schema"
 import { useT } from "@/lib/i18n/client"
-const selectClass = "h-9 w-full rounded-md border bg-transparent px-2 text-sm"
+const selectClass = "field h-9 px-2"
 export function ScheduleFields({
   draft,
   set,

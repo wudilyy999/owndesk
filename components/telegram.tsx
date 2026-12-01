@@ -73,7 +73,7 @@ export function TelegramPanel({
   return (
     <section aria-label={t("Telegram 远程入口")} className="card space-y-5">
       <div>
-        <h2 className="text-lg font-medium">Telegram</h2>
+        <h2 className="text-[17px] font-semibold">Telegram</h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
           {t("在手机上和助手聊天、交办任务、收到结果。")}
         </p>
@@ -208,7 +208,7 @@ export function TelegramPanel({
             </select>
           </label>
           <form
-            className="space-y-3 rounded-lg border p-3"
+            className="panel space-y-3 p-3"
             aria-label={t("Telegram 交接权限")}
             onSubmit={(event) => {
               event.preventDefault()

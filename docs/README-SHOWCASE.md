@@ -7,6 +7,7 @@ Updated / 更新：2026-12-01
 - **Files / 文件**: `docs/media/owndesk-demo.mp4` (full quality, about 22 seconds) and `docs/media/owndesk-demo.webp` (animated preview shown at the top of the README).
 - **How it was made / 制作方式**: the running OwnDesk web app was opened in Chromium at 1280×800 and walked through chat → task → activity → memory → routines → long-term goals → self-improvement → versions. Frames were captured from the real interface and joined with ffmpeg; the video is sped up and has captions added below the frame. 用真实运行的 OwnDesk 网页逐页截取画面，用 ffmpeg 合成加速视频并在画面下方加字幕。
 - **Languages / 语言**: the Chinese README uses screenshots of the Chinese interface; the English README uses `companion-en.webp` and `improvement-report-en.webp`, taken with the interface switched to English. Sample content stays in Chinese. 中文 README 用中文界面截图，英文 README 的两张主图用英文界面截取，示例内容保持中文。
+- **Interface screenshots / 界面截图**: retaken on 2026-12-01 after the panel depth update, at the same 1280×800 framing (390×844 for the phone). The demo video was recorded before that update. 2026-12-01 面板质感更新后，按原来的 1280×800（手机 390×844）重新截取；演示视频录制于更新之前。
 - **Desktop image / 桌面图**: `docs/images/desktop.webp` is a screenshot from a real desktop session recorded during an earlier test run. 桌面截图来自此前一次真实测试中的桌面画面。
 
 ## Self-improvement hero / 自我改进首图

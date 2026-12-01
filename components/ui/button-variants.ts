@@ -7,11 +7,11 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-2xs hover:bg-[color-mix(in_oklch,var(--primary),black_8%)]",
+          "border-[color-mix(in_oklch,var(--primary),black_14%)] bg-primary bg-linear-to-b from-white/12 to-transparent text-primary-foreground shadow-[inset_0_1px_0_oklch(1_0_0/0.22),0_1px_2px_oklch(0.4_0.1_43/0.28),0_4px_12px_-4px_oklch(0.55_0.14_43/0.45)] hover:bg-[color-mix(in_oklch,var(--primary),black_7%)] active:shadow-[inset_0_1px_2px_oklch(0.3_0.1_43/0.35)]",
         outline:
-          "border-border bg-surface text-foreground shadow-2xs hover:bg-elevated/80 hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "border-edge [border-bottom-color:var(--edge-strong)] bg-surface bg-linear-to-b from-white/70 to-transparent text-foreground shadow-tile hover:border-edge-strong hover:bg-elevated/70 hover:text-foreground active:shadow-recess aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
-          "border-border/60 bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_6%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
+          "border-edge bg-secondary text-secondary-foreground shadow-[inset_0_1px_0_oklch(1_0_0/0.55),0_1px_1px_oklch(0.3_0.04_55/0.05)] hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_6%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
           "text-foreground/85 hover:bg-elevated/80 hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
         destructive:

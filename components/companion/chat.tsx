@@ -94,10 +94,10 @@ function Bubble({
         className={cn(
           "max-w-[85%] px-3.5 py-2.5 text-[14.5px] leading-relaxed break-words whitespace-pre-wrap",
           mine
-            ? "rounded-2xl rounded-br-md bg-primary text-primary-foreground shadow-2xs"
+            ? "rounded-2xl rounded-br-md bg-primary bg-linear-to-b from-white/10 to-transparent text-primary-foreground shadow-[inset_0_1px_0_oklch(1_0_0/0.2),0_2px_8px_-3px_oklch(0.5_0.13_43/0.45)]"
             : message.kind === "chat"
-              ? "rounded-2xl rounded-bl-md border border-border/60 bg-surface shadow-2xs"
-              : "w-full max-w-md rounded-2xl border border-primary/25 bg-surface p-4 shadow-[0_8px_24px_-14px_oklch(0.55_0.14_43/0.35)]"
+              ? "rounded-2xl rounded-bl-md border border-edge bg-surface shadow-tile"
+              : "w-full max-w-md rounded-2xl border border-primary/25 bg-surface bg-linear-to-b from-primary/[0.045] to-transparent p-4 shadow-[inset_0_1px_0_oklch(1_0_0/0.85),0_2px_6px_-2px_oklch(0.5_0.1_43/0.16),0_16px_32px_-18px_oklch(0.55_0.14_43/0.45)]"
         )}
       >
         {message.kind === "errand_proposal" ? (
@@ -530,7 +530,7 @@ export function Chat({
                 <button
                   key={title}
                   type="button"
-                  className="group rounded-xl border border-border bg-surface p-3.5 text-sm shadow-2xs transition-all hover:-translate-y-px hover:border-primary/35 hover:shadow-xs"
+                  className="group tile tile-interactive p-3.5 text-sm"
                   onClick={() => setText(t(prompt))}
                 >
                   <Icon className="mb-2 size-4 text-primary" aria-hidden="true" />
@@ -678,7 +678,7 @@ export function Chat({
         </div>
       )}
       <form
-        className="space-y-2 rounded-2xl border border-border bg-surface p-2 shadow-xs transition-shadow focus-within:border-primary/40 focus-within:ring-3 focus-within:ring-ring/15"
+        className="space-y-2 rounded-2xl border border-edge bg-surface p-2 shadow-raised transition-shadow focus-within:border-primary/40 focus-within:ring-3 focus-within:ring-ring/15"
         onSubmit={(event) => {
           event.preventDefault()
           void submit()

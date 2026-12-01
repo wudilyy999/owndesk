@@ -10,9 +10,9 @@ export function ReportComparison({ result }: { result: ComparisonResult }) {
   return (
     <section
       aria-label={t("和上周比较")}
-      className="mt-5 space-y-3 rounded-md border p-4 text-sm leading-6"
+      className="panel mt-5 space-y-3 p-4 text-sm leading-6"
     >
-      <h2 className="font-medium">{t("和上周比较")}</h2>
+      <h2 className="font-semibold">{t("和上周比较")}</h2>
       <p>{comparisonSummary(result)}</p>
       <p className="text-muted-foreground">
         {t(

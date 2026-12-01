@@ -112,7 +112,7 @@ export function Demonstration({
     }
   }, [screen])
   return (
-    <section aria-label={t("示范教学")} className="space-y-2 rounded border p-2 text-xs">
+    <section aria-label={t("示范教学")} className="panel space-y-2 p-2.5 text-xs">
       <p>{t("示范教学 · 记录动作和应用名称，输入字符保留为保护步骤。")}</p>
       {error && (
         <p role="alert" className="text-destructive">

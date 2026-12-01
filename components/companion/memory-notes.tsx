@@ -106,7 +106,7 @@ export function Notes({ zone }: { zone: string }) {
           <article
             key={note.id}
             data-testid="summary"
-            className="flex items-start justify-between gap-2 rounded-xl border border-border bg-surface p-3 text-sm"
+            className="tile flex items-start justify-between gap-2 p-3.5 text-sm"
           >
             {editing?.id === note.id ? (
               <Input
@@ -213,7 +213,7 @@ export function Notes({ zone }: { zone: string }) {
         .map((note) => (
           <article
             key={note.id}
-            className="flex items-start justify-between gap-2 rounded-xl border border-border bg-surface p-3 text-sm"
+            className="tile flex items-start justify-between gap-2 p-3.5 text-sm"
           >
             {editing?.id === note.id ? (
               <Input
@@ -347,10 +347,7 @@ function ChangeLog({
             data-actor={change.actor}
             data-size={group.length}
             data-origin={change.origin}
-            className={cn(
-              "space-y-1 rounded-xl border border-border bg-surface p-3 text-sm",
-              undone && "opacity-60"
-            )}
+            className={cn("tile space-y-1 p-3.5 text-sm", undone && "opacity-60")}
           >
             <div className="flex items-start justify-between gap-2">
               <div className="space-y-2">

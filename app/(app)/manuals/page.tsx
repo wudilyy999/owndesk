@@ -60,7 +60,7 @@ export default async function ManualsPage({
         .filter((row) => row.status === "draft")
         .map((row) => (
           <section key={row.id} className="card space-y-4">
-            <h2 className="font-medium">
+            <h2 className="font-semibold">
               {t("示范手册：")}
               {row.name}
             </h2>
@@ -68,8 +68,8 @@ export default async function ManualsPage({
           </section>
         ))}
       {source && (
-        <section className="space-y-5 rounded-2xl border border-border bg-surface p-5 sm:p-6">
-          <h2 className="text-lg font-medium">{t("从成功任务生成草稿")}</h2>
+        <section className="card space-y-5">
+          <h2 className="text-[17px] font-semibold">{t("从成功任务生成草稿")}</h2>
           <Link
             className="block text-sm break-all underline"
             href={`/?task=${encodeURIComponent(source.id)}`}
@@ -86,7 +86,7 @@ export default async function ManualsPage({
         </section>
       )}
       <section className="space-y-5">
-        <h2 className="text-lg font-medium">{t("待审阅草稿")}</h2>
+        <h2 className="text-[17px] font-semibold">{t("待审阅草稿")}</h2>
         {!drafts.some((draft) => !manuals.some((manual) => manual.id === draft.id)) && (
           <EmptyState title={t("没有待审阅的草稿")}>
             {t("在已完成任务中选择“生成操作手册”，先审阅依据，再生成草稿。")}
@@ -95,10 +95,7 @@ export default async function ManualsPage({
         {drafts
           .filter((draft) => !manuals.some((manual) => manual.id === draft.id))
           .map((draft) => (
-            <article
-              key={draft.id}
-              className="space-y-4 rounded-2xl border border-border bg-surface p-5 sm:p-6"
-            >
+            <article key={draft.id} className="card space-y-4">
               <header className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="font-medium">{draft.name}</h3>
                 <Link
@@ -125,17 +122,14 @@ export default async function ManualsPage({
           ))}
       </section>
       <section className="space-y-5">
-        <h2 className="text-lg font-medium">{t("已保存手册")}</h2>
+        <h2 className="text-[17px] font-semibold">{t("已保存手册")}</h2>
         {!manuals.length && (
           <EmptyState title={t("还没有手册")}>
             {t("任务完成后点“把这次做法存成手册”，或在上面录一段示范。")}
           </EmptyState>
         )}
         {manuals.map((manual) => (
-          <article
-            key={manual.id}
-            className="space-y-4 rounded-2xl border border-border bg-surface p-5 sm:p-6"
-          >
+          <article key={manual.id} className="card space-y-4">
             <header className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="font-medium">{manual.name}</h3>
               <span className="text-sm text-muted-foreground">

@@ -74,10 +74,7 @@ export function Transcript({
     return () => controller.abort()
   }, [threadId, refreshKey])
   return (
-    <section
-      aria-label={t("对话记录")}
-      className="space-y-5 rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6"
-    >
+    <section aria-label={t("对话记录")} className="card space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-4">
         <h1 className="min-w-0 text-xl font-medium break-words">
           {title || t("正在读取对话…")}
@@ -187,7 +184,7 @@ export function Transcript({
               className="space-y-4"
             >
               <div className="flex justify-end">
-                <div className="max-w-[88%] rounded-2xl rounded-br-sm border border-border/80 bg-elevated px-4 py-2.5 text-[14.5px] leading-relaxed break-words whitespace-pre-wrap shadow-2xs">
+                <div className="max-w-[88%] rounded-2xl rounded-br-sm border border-edge bg-elevated px-4 py-2.5 text-[14.5px] leading-relaxed break-words whitespace-pre-wrap shadow-tile">
                   {turn.goal}
                   {turn.attachments?.map((file) => (
                     <a
@@ -202,7 +199,7 @@ export function Transcript({
               </div>
               {(turn.supplements ?? []).map((supplement) => (
                 <div key={supplement.seq} className="flex justify-end">
-                  <div className="max-w-[88%] rounded-2xl border border-border bg-elevated px-4 py-2 text-sm whitespace-pre-wrap">
+                  <div className="max-w-[88%] rounded-2xl border border-edge bg-elevated px-4 py-2 text-sm whitespace-pre-wrap shadow-tile">
                     <span className="mb-1 block text-xs text-muted-foreground">
                       {t("补充指令")}
                     </span>
@@ -238,7 +235,7 @@ export function Transcript({
                   </button>
                 </div>
                 {turn.tools.length > 0 && (
-                  <details className="rounded-xl border border-border/70 bg-muted/45 px-3.5 py-2 text-xs text-muted-foreground">
+                  <details className="panel px-3.5 py-2 text-xs text-muted-foreground">
                     <summary className="cursor-pointer font-medium">
                       {t("电脑上的操作（{0}", turn.tools.length)}）
                     </summary>
@@ -285,10 +282,7 @@ export function Transcript({
                 {turn.artifacts.length > 0 && (
                   <ul className="space-y-1.5 pt-1 text-xs">
                     {turn.artifacts.map((file) => (
-                      <li
-                        key={file.id}
-                        className="rounded-lg border border-border/70 bg-muted/35 px-3 py-2"
-                      >
+                      <li key={file.id} className="panel px-3 py-2">
                         <a
                           aria-label={t("历史成果：{0}", file.name)}
                           className="font-medium break-all text-primary underline underline-offset-4"

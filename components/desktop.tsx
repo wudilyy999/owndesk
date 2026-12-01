@@ -183,10 +183,7 @@ export function Desktop({
     </div>
   )
   return (
-    <section
-      aria-label={t("工作站桌面")}
-      className="mt-5 space-y-3 rounded-xl border border-border bg-muted/40 p-4"
-    >
+    <section aria-label={t("工作站桌面")} className="panel mt-5 space-y-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <p
           className={cn("font-medium", takeover && "text-amber-800 dark:text-amber-300")}

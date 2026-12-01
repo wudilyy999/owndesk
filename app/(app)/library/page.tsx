@@ -319,7 +319,7 @@ export default async function LibraryPage({
           {entry?.kind !== "note" && (
             <details
               open={entry?.kind === "followup" || !!followup}
-              className="rounded-xl border border-border/80 px-4 py-3 text-sm open:space-y-3"
+              className="panel px-4 py-3 text-sm open:space-y-3"
             >
               <summary className="font-medium">
                 {t("待跟进：设置到期日期与聊天提醒")}
@@ -458,7 +458,7 @@ export default async function LibraryPage({
       <section className={panel}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className={heading}>{t("我的条目")}</h2>
-          <nav className="flex gap-1 rounded-lg bg-elevated/60 p-1 text-sm">
+          <nav className="flex gap-1 rounded-xl border border-edge bg-elevated/70 p-1 text-sm shadow-recess">
             {[
               ["all", t("全部")],
               ["open", t("待跟进")],
@@ -467,7 +467,7 @@ export default async function LibraryPage({
               <Link
                 key={k}
                 aria-current={(view || "all") === k ? "page" : undefined}
-                className="rounded-md px-3 py-1 text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:bg-surface aria-[current=page]:font-medium aria-[current=page]:text-foreground aria-[current=page]:shadow-2xs"
+                className="rounded-md px-3 py-1 text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:bg-surface aria-[current=page]:font-medium aria-[current=page]:text-foreground aria-[current=page]:shadow-tile aria-[current=page]:ring-1 aria-[current=page]:ring-edge"
                 href={"/library?view=" + k + "&q=" + encodeURIComponent(q)}
               >
                 {v}

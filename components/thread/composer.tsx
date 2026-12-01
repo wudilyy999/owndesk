@@ -101,7 +101,7 @@ export function Composer({
       <label htmlFor={inputId} className="block text-sm font-medium text-foreground/90">
         {label}
       </label>
-      <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-xs transition-all focus-within:border-primary/45 focus-within:ring-3 focus-within:ring-ring/15">
+      <div className="overflow-hidden rounded-2xl border border-edge bg-surface shadow-raised transition-all focus-within:border-primary/45 focus-within:ring-3 focus-within:ring-ring/15">
         <textarea
           id={inputId}
           value={text}

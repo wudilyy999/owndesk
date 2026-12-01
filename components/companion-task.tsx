@@ -94,10 +94,7 @@ export function CompanionTask({ taskId }: { taskId: string }) {
           ? "bg-amber-500/10 text-amber-700 dark:text-amber-300"
           : "bg-primary/10 text-primary"
   return (
-    <section
-      aria-label={t("聊天任务")}
-      className="mt-3 space-y-3 rounded-xl border border-border bg-background/60 p-3"
-    >
+    <section aria-label={t("聊天任务")} className="panel mt-3 space-y-3 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span
           className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${tone}`}
