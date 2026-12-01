@@ -101,7 +101,7 @@ export function MemoryPanel({ agentId }: { agentId: string }) {
           onChange={(event) => setDraft(event.target.value)}
           placeholder={t("例如：周报默认使用三条中文要点")}
           maxLength={2000}
-          className="min-w-0 flex-1 rounded border border-input px-3 py-2 text-sm focus-visible:outline-ring"
+          className="field min-w-0 flex-1 py-2"
         />
         <Button
           type="submit"

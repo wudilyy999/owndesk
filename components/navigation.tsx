@@ -67,7 +67,7 @@ const FOOTER_ITEMS: NavItem[] = [
   { href: "/settings", label: "设置", icon: Settings },
 ]
 
-const sidebarTone = "bg-[oklch(0.958_0.014_76)]"
+const sidebarTone = "bg-sidebar"
 
 function isActive(pathname: string, href: string) {
   const path = pathname === "/companion" ? "/" : pathname
@@ -93,8 +93,7 @@ function NavLink({
       aria-current={active ? "page" : undefined}
       className={cn(
         "group relative flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13.5px] text-foreground/70 transition-colors hover:bg-foreground/[0.045] hover:text-foreground",
-        active &&
-          "bg-surface font-medium text-foreground shadow-[0_1px_2px_oklch(0.3_0.03_58/0.07)] ring-1 ring-border/60"
+        active && "bg-surface font-medium text-foreground shadow-tile ring-1 ring-edge"
       )}
     >
       {active && (
@@ -211,11 +210,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const t = useT()
   const [open, setOpen] = useState(false)
   return (
-    <div className="flex h-dvh flex-col md:flex-row">
+    <div className="app-canvas flex h-dvh flex-col md:flex-row">
       <aside
         aria-label={t("侧边栏")}
         className={cn(
-          "hidden w-60 shrink-0 border-r border-hairline md:block",
+          "relative z-10 hidden w-60 shrink-0 border-r border-edge shadow-[1px_0_0_oklch(1_0_0/0.55),6px_0_18px_-14px_oklch(0.3_0.05_50/0.25)] md:block",
           sidebarTone
         )}
       >
@@ -223,7 +222,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
       <header
         className={cn(
-          "flex shrink-0 items-center gap-2 border-b border-hairline px-3 py-2 md:hidden",
+          "flex shrink-0 items-center gap-2 border-b border-edge px-3 py-2 shadow-xs md:hidden",
           sidebarTone
         )}
       >

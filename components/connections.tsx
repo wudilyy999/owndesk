@@ -77,7 +77,7 @@ export function Connections() {
   }
   return (
     <section id="connections" className="card space-y-4">
-      <h2 className="text-lg font-medium">{t("应用连接")}</h2>
+      <h2 className="text-[17px] font-semibold">{t("应用连接")}</h2>
       <p className="text-sm text-muted-foreground">
         {t("连上 Gmail、日历或其他应用后，助手就能在任务里读写它们。")}
       </p>

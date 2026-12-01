@@ -15,8 +15,8 @@ type Agent = { id: string; name: string }
 type Item = ObjectiveOverview[number]
 type Data = { objectives: Item[]; agents: Agent[] }
 
-const selectClass = "h-9 w-full rounded-md border bg-transparent px-2 text-sm"
-const area = "min-h-20 w-full rounded-md border bg-transparent px-3 py-2 text-sm"
+const selectClass = "field h-9 px-2"
+const area = "field min-h-20 py-2"
 export const objectiveStatusLabels: Record<string, string> = {
   active: "进行中",
   paused: "已暂停",
@@ -187,8 +187,11 @@ export function Objectives({ initial }: { initial: Data }) {
               className="card space-y-3"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="font-medium">{item.title}</h2>
-                <span data-testid="objective-status" className="text-sm">
+                <h2 className="font-semibold">{item.title}</h2>
+                <span
+                  data-testid="objective-status"
+                  className="rounded-full bg-elevated px-2.5 py-0.5 text-xs font-medium text-muted-foreground ring-1 ring-edge"
+                >
                   {t(objectiveStatusLabels[item.status] ?? item.status)}
                   {item.statusReason ? t("：{0}", t(item.statusReason)) : ""}
                 </span>
@@ -314,7 +317,7 @@ export function Objectives({ initial }: { initial: Data }) {
               {item.rounds.length > 0 && (
                 <ol className="space-y-2 text-sm">
                   {item.rounds.map((round) => (
-                    <li key={round.roundNo} className="rounded border p-2">
+                    <li key={round.roundNo} className="panel px-3.5 py-2.5">
                       <span className="font-medium">{t("第 {0} 轮", round.roundNo)}</span>{" "}
                       ·{" "}
                       {round.verdict
@@ -361,7 +364,7 @@ export function Objectives({ initial }: { initial: Data }) {
       <section className="card space-y-4" aria-label={t("新建长期目标")}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-medium">{t("新目标")}</h2>
+            <h2 className="font-semibold">{t("新目标")}</h2>
             <p className="text-sm text-muted-foreground">
               {t("写下要达成什么，助手会一轮一轮推进。")}
             </p>

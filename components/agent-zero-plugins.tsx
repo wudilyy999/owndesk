@@ -263,10 +263,7 @@ export function AgentZeroPlugins() {
           )
         )}
         {installed.map((item) => (
-          <article
-            key={`${item.id}:${item.commit}`}
-            className="space-y-3 rounded-xl border border-border bg-background/60 p-4"
-          >
+          <article key={`${item.id}:${item.commit}`} className="panel space-y-3 p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
                 <h4 className="text-sm font-medium">{displayText(item.title)}</h4>

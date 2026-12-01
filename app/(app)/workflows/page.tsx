@@ -53,7 +53,7 @@ export default async function WorkflowsPage({
       <WorkflowImport />
       {source && (
         <section className="card space-y-5">
-          <h2 className="text-lg font-medium">{t("保存为流程")}</h2>
+          <h2 className="text-[17px] font-semibold">{t("保存为流程")}</h2>
           <Link
             className="block text-sm break-all underline"
             href={`/?task=${encodeURIComponent(source.id)}`}
@@ -74,7 +74,7 @@ export default async function WorkflowsPage({
         </section>
       )}
       <section className="space-y-6">
-        <h2 className="text-lg font-medium">{t("已保存的版本")}</h2>
+        <h2 className="text-[17px] font-semibold">{t("已保存的版本")}</h2>
         {!versions.length && (
           <p className="text-sm text-muted-foreground">
             {t("还没有流程。从已完成的目录整理任务中选择“保存为流程”。")}

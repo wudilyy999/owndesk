@@ -13,7 +13,7 @@ import {
 } from "@/lib/manual-schema"
 import { translateMessage, useT } from "@/lib/i18n/client"
 
-const field = "block w-full rounded-lg border border-input bg-background p-2.5 text-sm"
+const field = "field block p-2.5"
 async function api(path: string, body: unknown, method = "POST") {
   const response = await fetch(path, {
     method,

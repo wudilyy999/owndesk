@@ -33,7 +33,7 @@ export function VaultPanel() {
   }, [])
   return (
     <section aria-label={t("凭据保险箱")} className="card space-y-4">
-      <h2 className="flex items-center gap-2 text-lg font-medium">
+      <h2 className="flex items-center gap-2 text-[17px] font-semibold">
         <LockIcon className="size-4" />
         {t("账号与付款")}
       </h2>
@@ -157,7 +157,7 @@ export function VaultPanel() {
         </ul>
       )}
       {form && (
-        <div className="space-y-4 rounded-lg border p-4">
+        <div className="panel space-y-4 p-4">
           <h3 className="text-sm font-medium">
             {form.item
               ? t("重新输入全部资料以替换条目；旧授权会失效")

@@ -16,7 +16,7 @@ export function LanguageSwitch({ compact = false }: { compact?: boolean }) {
         "flex items-center gap-1 rounded-lg",
         compact
           ? "text-xs"
-          : "w-fit border border-border bg-surface p-1 text-sm shadow-2xs"
+          : "w-fit border border-edge bg-elevated/70 p-1 text-sm shadow-recess"
       )}
     >
       <Languages
@@ -35,7 +35,8 @@ export function LanguageSwitch({ compact = false }: { compact?: boolean }) {
           onClick={() => option !== locale && setLocale(option)}
           className={cn(
             "rounded-md px-2 py-1 text-muted-foreground transition-colors hover:text-foreground",
-            option === locale && "bg-foreground/[0.06] font-medium text-foreground"
+            option === locale &&
+              "bg-surface font-medium text-foreground shadow-tile ring-1 ring-edge"
           )}
         >
           {LOCALE_NAMES[option]}

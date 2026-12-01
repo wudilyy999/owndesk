@@ -198,15 +198,15 @@ export function Settings({
       )}
       <nav
         aria-label={t("设置分类")}
-        className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1"
+        className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl border border-edge bg-elevated/70 p-1 shadow-recess"
       >
         {sections.map(([id, label]) => (
           <Button
             key={id}
             size="sm"
-            variant={section === id ? "secondary" : "ghost"}
+            variant="ghost"
             aria-current={section === id ? "page" : undefined}
-            className="shrink-0"
+            className="shrink-0 aria-[current=page]:bg-surface aria-[current=page]:text-foreground aria-[current=page]:shadow-tile aria-[current=page]:ring-1 aria-[current=page]:ring-edge"
             onClick={() => router.replace(`/settings?section=${id}`, { scroll: false })}
           >
             {t(label)}
@@ -217,15 +217,15 @@ export function Settings({
         <>
           <section className="card space-y-3">
             <div className="space-y-1">
-              <h2 className="text-lg font-medium">{t("界面语言")}</h2>
+              <h2 className="text-[17px] font-semibold">{t("界面语言")}</h2>
               <p className="text-sm text-muted-foreground">
                 {t("只影响网页上的文字；助手回复用的语言跟着你说的话走。")}
               </p>
             </div>
             <LanguageSwitch />
           </section>
-          <section className="space-y-2 rounded-2xl border border-border bg-surface p-5">
-            <h2 className="text-lg font-medium">{t("权限")}</h2>
+          <section className="card space-y-2">
+            <h2 className="text-[17px] font-semibold">{t("权限")}</h2>
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
@@ -260,7 +260,7 @@ export function Settings({
               ])
             }}
           >
-            <h2 className="text-lg font-medium">{t("模型服务")}</h2>
+            <h2 className="text-[17px] font-semibold">{t("模型服务")}</h2>
             <fieldset disabled={busy} className="space-y-4">
               <label className="block space-y-2 text-sm">
                 {t("服务商")}
@@ -332,7 +332,7 @@ export function Settings({
               ])
             }}
           >
-            <h2 className="text-lg font-medium">{t("默认模型")}</h2>
+            <h2 className="text-[17px] font-semibold">{t("默认模型")}</h2>
             <label className="block space-y-2 text-sm">
               {t("默认模型")}
               <Input
@@ -370,7 +370,7 @@ export function Settings({
         <>
           {companion.view && (
             <section className="card space-y-4">
-              <h2 className="text-lg font-medium">{t("性格与作息")}</h2>
+              <h2 className="text-[17px] font-semibold">{t("性格与作息")}</h2>
               <PersonaSettings view={companion.view} onSaved={companion.setView} />
             </section>
           )}
@@ -412,7 +412,7 @@ export function Settings({
               }
             }}
           >
-            <h2 className="text-lg font-medium">{t("助手和专用模型")}</h2>
+            <h2 className="text-[17px] font-semibold">{t("助手和专用模型")}</h2>
             <p className="text-xs leading-5 text-muted-foreground">
               {t(
                 "可以再建几个分工不同的助手，比如专门写报告的，任务里可以把一部分工作交给它。"
@@ -499,7 +499,7 @@ export function Settings({
         <>
           <TelegramPanel agents={agentRows} />
           <section className="card space-y-4">
-            <h2 className="text-lg font-medium">{t("QQ 和微信")}</h2>
+            <h2 className="text-[17px] font-semibold">{t("QQ 和微信")}</h2>
             <Channels />
           </section>
         </>

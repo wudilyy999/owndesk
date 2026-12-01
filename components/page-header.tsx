@@ -41,7 +41,7 @@ export function EmptyState({
   action?: ReactNode
 }) {
   return (
-    <div className="space-y-2 rounded-2xl border border-dashed border-border bg-surface/50 px-5 py-10 text-center">
+    <div className="space-y-2 rounded-2xl border border-dashed border-edge-strong bg-surface/60 px-5 py-10 text-center shadow-recess">
       <p className="font-medium">{title}</p>
       {children && (
         <p className="mx-auto max-w-md text-sm leading-6 text-muted-foreground">

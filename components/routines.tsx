@@ -13,7 +13,7 @@ import { ReportComparison } from "@/components/report-comparison"
 import { translateMessage, useLocale, useT } from "@/lib/i18n/client"
 
 type Overview = Awaited<ReturnType<typeof routineOverview>>
-const selectClass = "h-9 w-full rounded-md border bg-transparent px-2 text-sm"
+const selectClass = "field h-9 px-2"
 const statusLabels: Record<string, string> = {
   queued: "已排队",
   running: "执行中",
@@ -88,7 +88,7 @@ export function Routines({ initial }: { initial: Overview }) {
       )}
     >
       {webhook && (
-        <div role="status" className="space-y-2 rounded border p-3 text-xs">
+        <div role="status" className="panel space-y-2 p-3 text-xs">
           <p>{t("Webhook 地址：{0}", webhook.url)}</p>
           <p className="break-all">Bearer token：{webhook.token}</p>
           <p>{t("事件内容：{ id: 唯一事件编号, data: 事件内容 }")}</p>
@@ -125,7 +125,7 @@ export function Routines({ initial }: { initial: Overview }) {
           }
         }}
       >
-        <h2 className="font-medium">{editing ? t("编辑计划") : t("新建计划")}</h2>
+        <h2 className="font-semibold">{editing ? t("编辑计划") : t("新建计划")}</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="space-y-2 text-sm">
             {t("名称")}
@@ -156,7 +156,7 @@ export function Routines({ initial }: { initial: Overview }) {
             </select>
           </label>
         </div>
-        <fieldset className="space-y-2 rounded-lg border p-3 text-sm">
+        <fieldset className="panel space-y-2 p-3 text-sm">
           <legend className="px-1">{t("可以请哪些助手帮忙（可选）")}</legend>
           <div className="flex flex-wrap gap-x-5 gap-y-2">
             {[
@@ -188,7 +188,7 @@ export function Routines({ initial }: { initial: Overview }) {
           <textarea
             required
             maxLength={4000}
-            className="min-h-24 w-full rounded-md border bg-transparent p-3"
+            className="field min-h-24 p-3"
             value={draft.prompt}
             onChange={(e) => set("prompt", e.target.value)}
             placeholder={t("下载上一完整自然周报表，检查日期和字段，汇总变化。")}
@@ -541,14 +541,14 @@ export function Routines({ initial }: { initial: Overview }) {
         )}
       </form>
       <section aria-label={t("已保存计划")} className="card space-y-4">
-        <h2 className="font-medium">{t("已保存计划")}</h2>
+        <h2 className="font-semibold">{t("已保存计划")}</h2>
         {!data.routines.length && (
           <p className="text-sm text-muted-foreground">
             {t("还没有例程，创建一条计划开始重复工作。")}
           </p>
         )}
         {data.routines.map((routine) => (
-          <article key={routine.id} className="space-y-3 border-b pb-5">
+          <article key={routine.id} className="tile space-y-3 p-4">
             <h3 className="font-medium">
               {routine.name}
               <span className="ml-3 text-xs text-muted-foreground">
@@ -684,7 +684,7 @@ export function Routines({ initial }: { initial: Overview }) {
       </section>
       <section aria-label={t("运行历史")} className="card space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-medium">{t("最近 50 次运行")}</h2>
+          <h2 className="font-semibold">{t("最近 50 次运行")}</h2>
           <Button
             variant="outline"
             size="sm"
@@ -713,7 +713,7 @@ export function Routines({ initial }: { initial: Overview }) {
           </p>
         )}
         {data.runs.map((run) => (
-          <article key={run.id} className="space-y-2 border-b pb-4 text-sm">
+          <article key={run.id} className="tile space-y-2 p-3.5 text-sm">
             <div className="flex flex-wrap justify-between gap-2">
               <p>
                 {run.name} · v{run.plan_version ?? t("旧版")} ·{" "}

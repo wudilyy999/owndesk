@@ -67,7 +67,7 @@ export function Usage({ initial }: { initial: Overview }) {
       )}
       <section aria-label={t("本月用量")} className="card space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-medium">
+          <h2 className="font-semibold">
             {data.month.month} · {data.month.timeZone}
           </h2>
           <p className="font-mono text-sm tabular-nums">
@@ -133,7 +133,7 @@ export function Usage({ initial }: { initial: Overview }) {
         </p>
       </section>
       <section className="card space-y-4">
-        <h2 className="text-lg font-medium">{t("自定义模型单价")}</h2>
+        <h2 className="text-[17px] font-semibold">{t("自定义模型单价")}</h2>
         <form
           className="space-y-3"
           onSubmit={(event) => {
@@ -209,7 +209,7 @@ export function Usage({ initial }: { initial: Overview }) {
         ))}
       </section>
       <section className="card space-y-4">
-        <h2 className="text-lg font-medium">{t("本月按模型汇总")}</h2>
+        <h2 className="text-[17px] font-semibold">{t("本月按模型汇总")}</h2>
         {data.models.length ? (
           data.models.map((row) => (
             <div key={row.model} className="flex flex-wrap justify-between gap-2 text-sm">
@@ -226,7 +226,7 @@ export function Usage({ initial }: { initial: Overview }) {
         )}
       </section>
       <section className="card space-y-4">
-        <h2 className="text-lg font-medium">{t("请求明细")}</h2>
+        <h2 className="text-[17px] font-semibold">{t("请求明细")}</h2>
         {!data.attempts.length && (
           <p className="text-sm text-muted-foreground">{t("还没有请求记录。")}</p>
         )}
@@ -234,7 +234,7 @@ export function Usage({ initial }: { initial: Overview }) {
           <article
             key={attempt.id}
             aria-label={t("请求 {0}", attempt.id)}
-            className="space-y-2 border-b pb-4 text-sm"
+            className="tile space-y-2 p-3.5 text-sm"
           >
             <div className="flex flex-wrap justify-between gap-2">
               <Link

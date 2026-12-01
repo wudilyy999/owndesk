@@ -26,7 +26,7 @@ export function CrossAppWorkflow({ agents }: { agents: { id: string; name: strin
   }
   return (
     <section aria-label={t("跨应用流程")} className="space-y-3 rounded border p-4">
-      <h2 className="font-medium">{t("创建跨应用流程")}</h2>
+      <h2 className="font-semibold">{t("创建跨应用流程")}</h2>
       <p className="text-xs">
         {t(
           "选择工作站生成模板，按当前软件语言填写准确窗口标题、步骤和 CSV 验收条件。验证三个不同参数样例后即可复用。"
@@ -84,7 +84,7 @@ export function CrossAppWorkflow({ agents }: { agents: { id: string; name: strin
               setReviewed(false)
             }}
             rows={18}
-            className="w-full rounded border p-2 font-mono text-xs"
+            className="field p-2 font-mono text-xs"
           />
           <label className="flex gap-2 text-sm">
             <input

@@ -230,7 +230,7 @@ export function Workspace({
 
   const navigation = (
     <>
-      <div className="mx-3 mt-3 shrink-0 rounded-xl border border-border/80 bg-surface p-3 shadow-2xs">
+      <div className="tile mx-3 mt-3 shrink-0 p-3">
         <p className="text-xs font-medium text-muted-foreground">{t("交给哪个助手")}</p>
         <select
           aria-label={t("选择助手")}
@@ -240,7 +240,7 @@ export function Workspace({
             selectTask("")
           }}
           disabled={busy}
-          className="mt-2 w-full rounded-lg border border-input bg-background px-2.5 py-2 text-sm font-medium"
+          className="field mt-2 py-2 font-medium"
         >
           {agents.map((a) => (
             <option key={a.id} value={a.id}>
@@ -282,7 +282,7 @@ export function Workspace({
                 className={cn(
                   "relative mb-1.5 w-full rounded-xl border border-transparent px-3.5 py-2.5 text-left transition-all hover:bg-elevated/80 focus-visible:outline-2 focus-visible:outline-ring",
                   isSelected &&
-                    "border-primary/45 bg-surface font-medium text-foreground shadow-xs ring-1 ring-primary/15"
+                    "border-edge [border-bottom-color:var(--edge-strong)] bg-surface font-medium text-foreground shadow-tile"
                 )}
               >
                 {isSelected && (
@@ -342,7 +342,7 @@ export function Workspace({
                   className={cn(
                     "relative mb-1.5 w-full rounded-xl border border-transparent px-3.5 py-2.5 text-left transition-all hover:bg-elevated/80 focus-visible:outline-2 focus-visible:outline-ring",
                     isSelected &&
-                      "border-primary/45 bg-surface font-medium text-foreground shadow-xs ring-1 ring-primary/15"
+                      "border-edge [border-bottom-color:var(--edge-strong)] bg-surface font-medium text-foreground shadow-tile"
                   )}
                 >
                   {isSelected && (
@@ -367,7 +367,7 @@ export function Workspace({
     <main className="flex h-full flex-col overflow-hidden lg:flex-row">
       <aside
         aria-label={t("任务列表")}
-        className="hidden h-full w-72 shrink-0 flex-col overflow-y-auto border-r border-border bg-muted/30 pt-3 lg:flex"
+        className="hidden h-full w-72 shrink-0 flex-col overflow-y-auto border-r border-edge bg-sidebar/60 pt-3 lg:flex"
       >
         {navigation}
       </aside>
@@ -427,7 +427,7 @@ export function Workspace({
           <p
             role="alert"
             aria-label={t("任务错误")}
-            className="rounded border border-destructive/30 p-3 text-sm text-destructive"
+            className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
           >
             {error}
           </p>
@@ -623,7 +623,7 @@ export function Workspace({
             disabled={busy || controlBusy}
             onBusy={setUploading}
           />
-          <details className="rounded-xl border border-border/80 bg-surface/80 px-4 py-3 text-sm shadow-2xs open:space-y-3">
+          <details className="panel px-4 py-3 text-sm open:space-y-3">
             <summary className="cursor-pointer font-medium">
               {t("可以请哪些助手帮忙（可选）")}
             </summary>

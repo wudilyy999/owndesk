@@ -151,10 +151,10 @@ export function TaskDetail({
     <section
       aria-label={t("任务详情")}
       data-task-id={detail.id}
-      className="space-y-5 rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6"
+      className="card space-y-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3.5">
-        <h2 className="text-lg font-semibold">
+        <h2 className="text-[17px] font-semibold">
           {t(labels[detail.status] ?? detail.status)}
         </h2>
         {streamState === "连接中断，自动续接" && (
@@ -165,10 +165,7 @@ export function TaskDetail({
       </div>
       <p className="text-sm break-words">{detail.goal}</p>
       {detail.segments.length > 1 && (
-        <section
-          aria-label={t("助手交接记录")}
-          className="mt-4 rounded border border-border p-3 text-sm"
-        >
+        <section aria-label={t("助手交接记录")} className="panel mt-4 p-3.5 text-sm">
           <h4 className="font-medium">{t("参与的助手")}</h4>
           <ol className="mt-2 space-y-3">
             {detail.segments.map((segment) => (
@@ -248,7 +245,7 @@ export function TaskDetail({
         </div>
       )}
       {!active && detail.configSnapshot.runtime !== "fixture" && (
-        <details className="mt-4 rounded-xl border border-border bg-background/60 p-3 open:space-y-3">
+        <details className="panel mt-4 p-3 open:space-y-3">
           <summary className="cursor-pointer text-sm font-medium">
             {t("查看电脑屏幕")}
           </summary>
@@ -310,7 +307,7 @@ export function TaskDetail({
       {!inConversation && typeof detail.result?.summary === "string" && (
         <article
           aria-label={t("交付结果")}
-          className="mt-5 rounded-xl border border-border bg-elevated/55 p-4 text-[14.5px] leading-7 break-words whitespace-pre-wrap sm:p-5"
+          className="panel mt-5 p-4 text-[14.5px] leading-7 break-words whitespace-pre-wrap sm:p-5"
         >
           {detail.result.summary}
         </article>
@@ -409,7 +406,7 @@ export function TaskDetail({
               failed: t("失败"),
             }
             return (
-              <details key={e.seq} className="rounded-lg border p-2 text-sm">
+              <details key={e.seq} className="panel p-2.5 text-sm">
                 <summary className="cursor-pointer">
                   {t(labels[state] ?? state)} · {String(e.payload.brief)}
                 </summary>

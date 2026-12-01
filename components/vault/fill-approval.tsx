@@ -57,7 +57,7 @@ export function VaultFillApproval({
         </div>
       </dl>
       {grant.payment && (
-        <p className="rounded border p-3 leading-6">
+        <p className="panel p-3 leading-6">
           {t(
             "支付准备：{0} / {1}。网页原文：{2} / {3}。本次仅填入所列字段，不提交付款。",
             grant.payment.merchant,
@@ -67,7 +67,7 @@ export function VaultFillApproval({
           )}
         </p>
       )}
-      <ul aria-label={t("本次填写字段")} className="space-y-2 rounded border p-3">
+      <ul aria-label={t("本次填写字段")} className="panel space-y-2 p-3">
         {grant.fields.map((binding) => (
           <li key={binding.field}>
             <strong>

@@ -113,7 +113,7 @@ export function WorkflowImport() {
   return (
     <form
       aria-label={t("导入流程包")}
-      className="space-y-4 rounded-2xl border border-border bg-surface p-5 text-sm shadow-2xs sm:p-6"
+      className="card space-y-4 text-sm"
       onSubmit={async (event) => {
         event.preventDefault()
         setBusy(true)
@@ -157,7 +157,7 @@ export function WorkflowImport() {
         }
       }}
     >
-      <h2 className="font-medium">{t("导入别人分享的流程")}</h2>
+      <h2 className="font-semibold">{t("导入别人分享的流程")}</h2>
       <p className="text-sm text-muted-foreground">
         {t("导入后先存为草稿，在你的电脑上试跑通过后才能使用。")}
       </p>

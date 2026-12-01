@@ -122,7 +122,7 @@ export function Versions({ initial }: { initial: VersionsOverview }) {
         </p>
       )}
       {running && (
-        <p role="status" className="rounded-xl border border-border p-4 text-sm">
+        <p role="status" className="panel p-4 text-sm">
           {t(
             "正在{0}到 {1}",
             t(actionLabels[running.action]),
@@ -133,12 +133,15 @@ export function Versions({ initial }: { initial: VersionsOverview }) {
       )}
       <section
         aria-label={t("当前版本")}
-        className="rounded-2xl border border-border bg-surface p-5 shadow-2xs"
+        className="card relative overflow-hidden border-l-[3px] border-l-primary"
       >
-        <h2 className="font-medium">{t("当前版本")}</h2>
+        <div className="flex items-center gap-2">
+          <span className="size-2 rounded-full bg-ok shadow-[0_0_0_3px_color-mix(in_oklch,var(--ok)_18%,transparent)]" />
+          <h2 className="font-semibold">{t("当前版本")}</h2>
+        </div>
         {active ? (
           <p className="mt-2 text-sm" data-testid="active-version">
-            {active.label}
+            <span className="text-base font-semibold">{active.label}</span>
             <span className="text-muted-foreground">
               {t(" · {0} 起使用", date(active.promotedAt))}
             </span>
@@ -148,11 +151,8 @@ export function Versions({ initial }: { initial: VersionsOverview }) {
         )}
       </section>
       {active?.kind === "local" && data.enabled && (
-        <section
-          className="space-y-3 rounded-2xl border border-border bg-surface p-5 shadow-2xs"
-          aria-label={t("官方升级")}
-        >
-          <h2 className="font-medium">{t("官方更新")}</h2>
+        <section className="card space-y-3" aria-label={t("官方升级")}>
+          <h2 className="font-semibold">{t("官方更新")}</h2>
           {data.officialOffer?.fromId === active.id ? (
             <p className="text-sm text-muted-foreground">
               {t(
@@ -206,7 +206,7 @@ export function Versions({ initial }: { initial: VersionsOverview }) {
         </section>
       )}
       <section aria-label={t("保留的版本")} className="space-y-3">
-        <h2 className="font-medium">{t("保留的版本")}</h2>
+        <h2 className="font-semibold">{t("保留的版本")}</h2>
         {data.enabled && kept.length > 0 && (
           <p className="text-sm text-muted-foreground">
             {t("切换版本会短暂中断服务，任务和文件会保留。")}
@@ -219,7 +219,7 @@ export function Versions({ initial }: { initial: VersionsOverview }) {
           <article
             key={version.id}
             aria-label={t("版本 {0}", version.label)}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4 shadow-2xs"
+            className="tile flex flex-wrap items-center justify-between gap-3 p-4"
           >
             <div className="text-sm">
               {version.label}
@@ -269,11 +269,7 @@ export function Versions({ initial }: { initial: VersionsOverview }) {
             (v) => v.gitCommit === c.parent || v.sourceRevision === c.parent
           )
           return (
-            <article
-              key={id}
-              id={`round-${id}`}
-              className="space-y-2 rounded-xl border border-border bg-surface p-3 text-sm"
-            >
+            <article key={id} id={`round-${id}`} className="tile space-y-2 p-3.5 text-sm">
               <strong>{t("{0} · 第 {1} 轮", c.title, c.roundNo)}</strong>
               <p>{c.request}</p>
               <p className="text-muted-foreground">
@@ -343,7 +339,7 @@ export function Versions({ initial }: { initial: VersionsOverview }) {
                   <label className="block">
                     {t("想怎么改")}
                     <textarea
-                      className="block w-full rounded border p-2"
+                      className="field block py-2"
                       required
                       maxLength={4000}
                       value={fork.note}
@@ -368,13 +364,13 @@ export function Versions({ initial }: { initial: VersionsOverview }) {
         )}
       </details>
       <section aria-label={t("切换记录")} className="space-y-2">
-        <h2 className="font-medium">{t("切换记录")}</h2>
+        <h2 className="font-semibold">{t("切换记录")}</h2>
         {data.deployments.length === 0 && (
           <p className="text-sm text-muted-foreground">{t("还没有切换过。")}</p>
         )}
         <ul className="space-y-2 text-sm">
           {data.deployments.map((item) => (
-            <li key={item.id} className="rounded-xl border border-border p-3">
+            <li key={item.id} className="tile p-3.5">
               <span>
                 {date(item.startedAt)} · {t(actionLabels[item.action])}：
                 {label(item.fromVersionId)} → {label(item.toVersionId)} ·{" "}

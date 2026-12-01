@@ -27,7 +27,7 @@ export function DeliveryOptions({
   const t = useT()
 
   return (
-    <details className="rounded-xl border border-border/80 bg-surface/80 px-4 py-3 text-sm shadow-2xs open:space-y-3">
+    <details className="panel px-4 py-3 text-sm open:space-y-3">
       <summary className="cursor-pointer font-medium">
         {t("结果检查和步数（可选）")}
       </summary>

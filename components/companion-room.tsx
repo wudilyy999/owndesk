@@ -125,7 +125,7 @@ export function Room({ agentId, zone }: { agentId: string; zone: string }) {
 
   return (
     <section className="min-h-0 flex-1 space-y-3 overflow-y-auto pb-6">
-      <div className="space-y-2 rounded-xl border border-border bg-surface p-3 text-sm">
+      <div className="tile space-y-2 p-3.5 text-sm">
         <div className="flex items-center justify-between gap-2">
           <p>
             <span className="font-medium">{t(stateLabels[life.rhythm.state])}</span>
@@ -157,16 +157,20 @@ export function Room({ agentId, zone }: { agentId: string; zone: string }) {
         )}
       </div>
       <nav className="flex items-center gap-1">
-        {sections.map(([id, label]) => (
-          <Button
-            key={id}
-            size="sm"
-            variant={section === id ? "secondary" : "ghost"}
-            onClick={() => setSection(id)}
-          >
-            {t(label)}
-          </Button>
-        ))}
+        <div className="flex gap-1 rounded-xl border border-edge bg-elevated/70 p-1 shadow-recess">
+          {sections.map(([id, label]) => (
+            <Button
+              key={id}
+              size="sm"
+              variant="ghost"
+              aria-pressed={section === id}
+              className="aria-pressed:bg-surface aria-pressed:text-foreground aria-pressed:shadow-tile aria-pressed:ring-1 aria-pressed:ring-edge"
+              onClick={() => setSection(id)}
+            >
+              {t(label)}
+            </Button>
+          ))}
+        </div>
         <span className="ml-auto text-xs text-faint">
           {t("今天已用 ${0}", (life.spentTodayMicros / 1e6).toFixed(4))}
           {life.dailyBudgetMicros !== null &&
@@ -189,10 +193,7 @@ export function Room({ agentId, zone }: { agentId: string; zone: string }) {
             const share = shares.get(activity.id)
             const url = safeUrl(activity.url)
             return (
-              <article
-                key={activity.id}
-                className="space-y-1 rounded-xl border border-border bg-surface p-3 text-sm"
-              >
+              <article key={activity.id} className="tile space-y-1 p-3.5 text-sm">
                 <div className="flex items-center justify-between text-xs text-faint">
                   <span>
                     {t(kindLabels[activity.kind])} · {clock(activity.createdAt, zone)}
