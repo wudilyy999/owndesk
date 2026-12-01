@@ -1,0 +1,451 @@
+<!doctype html>
+<!-- README hero for self-improvement. Open with ?lang=en|zh&theme=light|dark and capture .scene at 2x. Sample content. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      :root {
+        --bg: #f6f0e6;
+        --surface: #fdfaf4;
+        --fg: #2e241b;
+        --muted: #75685b;
+        --faint: #a39484;
+        --line: rgba(74, 52, 30, 0.13);
+        --hair: rgba(74, 52, 30, 0.07);
+        --primary: #b4532a;
+        --primary-soft: rgba(180, 83, 42, 0.11);
+        --ok: #3d7a50;
+        --ok-soft: rgba(61, 122, 80, 0.12);
+        --warn: #b0761f;
+        --warn-soft: rgba(176, 118, 31, 0.13);
+        --bad: #b23a2b;
+        --bad-soft: rgba(178, 58, 43, 0.11);
+        --shadow:
+          0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 18px 40px -24px rgba(70, 40, 15, 0.35);
+      }
+      .dark {
+        --bg: #17120f;
+        --surface: #211b16;
+        --fg: #f0e7da;
+        --muted: #ab9d8d;
+        --faint: #7c6f62;
+        --line: rgba(255, 236, 214, 0.11);
+        --hair: rgba(255, 236, 214, 0.06);
+        --primary: #e2804f;
+        --primary-soft: rgba(226, 128, 79, 0.14);
+        --ok: #74c08c;
+        --ok-soft: rgba(116, 192, 140, 0.13);
+        --warn: #e3ab52;
+        --warn-soft: rgba(227, 171, 82, 0.14);
+        --bad: #ec7b66;
+        --bad-soft: rgba(236, 123, 102, 0.13);
+        --shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.8);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--bg);
+      }
+      body {
+        font-family:
+          "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+        color: var(--fg);
+        -webkit-font-smoothing: antialiased;
+      }
+      .frame {
+        width: 1200px;
+        padding: 36px 40px 40px;
+        background: var(--bg);
+      }
+      .scene {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        padding: 26px 30px 0;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--hair);
+      }
+      .title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 20px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+      .mark {
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
+      }
+      .sub {
+        color: var(--muted);
+        font-weight: 450;
+        font-size: 15px;
+        margin-left: 4px;
+      }
+      .tag {
+        font-size: 13px;
+        color: var(--muted);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 4px 12px;
+      }
+      .phase {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 18px 0 4px 88px;
+        color: var(--faint);
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+      .phase::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--hair);
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 58px 30px 200px 1fr auto;
+        align-items: center;
+        min-height: 50px;
+        position: relative;
+      }
+      .time {
+        font:
+          500 13px/1 "Cascadia Mono",
+          "Consolas",
+          monospace;
+        color: var(--faint);
+      }
+      .rail {
+        position: relative;
+        height: 100%;
+        display: grid;
+        place-items: center;
+      }
+      .rail::before {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        margin-left: -1px;
+        background: var(--hair);
+      }
+      .dot {
+        position: relative;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--surface);
+        border: 2.5px solid var(--faint);
+      }
+      .you .dot {
+        border-color: var(--primary);
+        background: var(--primary);
+      }
+      .it .dot {
+        border-color: var(--muted);
+      }
+      .ok .dot {
+        border-color: var(--ok);
+        background: var(--ok);
+      }
+      .warn .dot {
+        border-color: var(--bad);
+        background: var(--bad);
+      }
+      .label {
+        font-size: 16px;
+        font-weight: 650;
+        padding-left: 8px;
+      }
+      .label small {
+        display: block;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--faint);
+        margin-top: 3px;
+      }
+      .detail {
+        font-size: 15.5px;
+        color: var(--muted);
+      }
+      .detail b {
+        color: var(--fg);
+        font-weight: 600;
+      }
+      .quote {
+        color: var(--fg);
+      }
+      .chip {
+        font-size: 12.5px;
+        font-weight: 650;
+        border-radius: 999px;
+        padding: 5px 11px;
+        white-space: nowrap;
+      }
+      .c-ok {
+        color: var(--ok);
+        background: var(--ok-soft);
+      }
+      .c-warn {
+        color: var(--bad);
+        background: var(--bad-soft);
+      }
+      .c-pri {
+        color: var(--primary);
+        background: var(--primary-soft);
+      }
+      .c-mut {
+        color: var(--muted);
+        background: var(--hair);
+      }
+      .checks {
+        display: inline-flex;
+        gap: 8px;
+      }
+      .checks span {
+        color: var(--fg);
+        background: var(--ok-soft);
+        border-radius: 7px;
+        padding: 3px 8px;
+        font-size: 13.5px;
+      }
+      .checks span::before {
+        content: "✓ ";
+        color: var(--ok);
+        font-weight: 700;
+      }
+      footer {
+        margin: 18px -30px 0;
+        padding: 16px 30px;
+        border-top: 1px solid var(--hair);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        color: var(--faint);
+        font-size: 13.5px;
+      }
+      .formula {
+        font:
+          500 14px/1 "Cascadia Mono",
+          "Consolas",
+          monospace;
+        color: var(--muted);
+      }
+      .formula em {
+        font-style: normal;
+        color: var(--primary);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame"><div class="scene" id="scene"></div></div>
+    <script>
+      const q = new URLSearchParams(location.search)
+      const en = q.get("lang") === "en"
+      if (q.get("theme") === "dark") document.documentElement.classList.add("dark")
+      document.documentElement.lang = en ? "en" : "zh-CN"
+      const T = en
+        ? {
+            title: "One self-improvement",
+            sub: "from a sentence in chat to a version you can always undo",
+            tag: "Sample",
+            phases: [
+              "In chat",
+              "In an isolated copy · no internet · none of your secrets · sample data only",
+              "On your machine",
+            ],
+            rows: [
+              [
+                "21:02",
+                "you",
+                "You ask",
+                "",
+                '<span class="quote">“Add a date filter to the diary page.”</span>',
+                "",
+              ],
+              [
+                "21:03",
+                "you",
+                "You confirm",
+                "",
+                "2 acceptance items · <b>go live once every check passes</b>",
+                "",
+              ],
+              [
+                "21:04",
+                "it",
+                "Edits its own code",
+                "OwnDesk",
+                "Changes the diary page and its search",
+                '<span class="chip c-mut">working</span>',
+              ],
+              [
+                "21:19",
+                "it",
+                "Tries it itself",
+                "OwnDesk",
+                "Opens a preview, filters two sample entries, fixes one bug",
+                '<span class="chip c-mut">2 tries</span>',
+              ],
+              [
+                "21:26",
+                "ok",
+                "Independent checks",
+                "checker",
+                '<span class="checks"><span>Existing features 205/205</span><span>Actual actions 3/3</span><span>Your list 2/2</span></span>',
+                '<span class="chip c-ok">passed</span>',
+              ],
+              [
+                "21:41",
+                "ok",
+                "Goes live",
+                "updater",
+                "Saves a database snapshot, then switches · the old version is kept",
+                '<span class="chip c-pri">live</span>',
+              ],
+              [
+                "23:10",
+                "warn",
+                "Stops responding",
+                "health check",
+                "<b>3 health checks in a row</b> get no answer",
+                '<span class="chip c-warn">3 failed</span>',
+              ],
+              [
+                "23:11",
+                "ok",
+                "Rolls back by itself",
+                "updater",
+                "Back on the previous version · <b>tasks and files are all there</b>",
+                '<span class="chip c-ok">restored</span>',
+              ],
+              [
+                "23:12",
+                "it",
+                "Debugs in the copy",
+                "OwnDesk",
+                "Reproduces the failure, fixes it, sends it through every check again",
+                '<span class="chip c-mut">new round</span>',
+              ],
+            ],
+            caption: "Sample timeline · it changes itself and can always change back",
+            formula:
+              "go live = <em>every check passed</em> · roll back = <em>3 failed health checks</em>",
+          }
+        : {
+            title: "一次自我改进",
+            sub: "从对话里的一句话，到一个随时能退回的新版本",
+            tag: "示例",
+            phases: [
+              "在对话里",
+              "在隔离副本里 · 不能上网 · 没有你的密钥 · 只有示例数据",
+              "在你的机器上",
+            ],
+            rows: [
+              [
+                "21:02",
+                "you",
+                "你提需求",
+                "",
+                '<span class="quote">「日记页加一个按日期筛选。」</span>',
+                "",
+              ],
+              [
+                "21:03",
+                "you",
+                "你确认卡片",
+                "",
+                "验收清单 2 项 · <b>全部检查通过后自动上线</b>",
+                "",
+              ],
+              [
+                "21:04",
+                "it",
+                "改自己的代码",
+                "OwnDesk",
+                "修改日记页和日记搜索",
+                '<span class="chip c-mut">进行中</span>',
+              ],
+              [
+                "21:19",
+                "it",
+                "自己先试用",
+                "OwnDesk",
+                "打开预览，用两条示例日记试筛选，顺手修好一个问题",
+                '<span class="chip c-mut">试了 2 次</span>',
+              ],
+              [
+                "21:26",
+                "ok",
+                "独立检查",
+                "检查程序",
+                '<span class="checks"><span>原有功能 205/205</span><span>实际操作 3/3</span><span>你的要求 2/2</span></span>',
+                '<span class="chip c-ok">通过</span>',
+              ],
+              [
+                "21:41",
+                "ok",
+                "上线",
+                "更新器",
+                "先保存数据库快照，再切到新版本 · 旧版本保留",
+                '<span class="chip c-pri">已上线</span>',
+              ],
+              [
+                "23:10",
+                "warn",
+                "新版本没有响应",
+                "健康检查",
+                "<b>连续 3 次</b>健康检查没有回应",
+                '<span class="chip c-warn">3 次失败</span>',
+              ],
+              [
+                "23:11",
+                "ok",
+                "自动退回",
+                "更新器",
+                "回到上一个版本 · <b>任务和文件都在</b>",
+                '<span class="chip c-ok">已恢复</span>',
+              ],
+              [
+                "23:12",
+                "it",
+                "回副本里修",
+                "OwnDesk",
+                "复现问题、修好，再把全部检查重跑一遍",
+                '<span class="chip c-mut">新一轮</span>',
+              ],
+            ],
+            caption: "示例时间线 · 它能改自己，也总能退回去",
+            formula:
+              "能上线 = <em>全部检查通过</em> · 会退回 = <em>连续 3 次健康检查失败</em>",
+          }
+      const row = ([time, tone, label, who, detail, chip]) =>
+        `<div class="row ${tone}"><div class="time">${time}</div><div class="rail"><span class="dot"></span></div>` +
+        `<div class="label">${label}${who ? `<small>${who}</small>` : ""}</div><div class="detail">${detail}</div><div>${chip}</div></div>`
+      const r = T.rows
+      document.getElementById("scene").innerHTML =
+        `<header><div class="title"><img class="mark" src="../../public/icons/icon-192.png" alt="">${T.title}<span class="sub">${T.sub}</span></div><span class="tag">${T.tag}</span></header>` +
+        `<div class="phase">${T.phases[0]}</div>${r.slice(0, 2).map(row).join("")}` +
+        `<div class="phase">${T.phases[1]}</div>${r.slice(2, 5).map(row).join("")}` +
+        `<div class="phase">${T.phases[2]}</div>${r.slice(5).map(row).join("")}` +
+        `<footer><span>${T.caption}</span><span class="formula">${T.formula}</span></footer>`
+    </script>
+  </body>
+</html>
