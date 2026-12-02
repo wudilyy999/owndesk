@@ -1,74 +1,98 @@
 # Agent Zero 插件兼容
 
-更新：2026-12-02。实现接入现有单 Agent 的任务、配置快照、模型工具、Shell 动作回执、取消/接管、未知效果复核和上下文压缩链。
+更新：2026-12-02。OwnDesk 提供共享的 Agent Zero Python 工具运行层，复用现有任务快照、Shell 动作、执行回执、取消/接管和上下文管理。
 
 ## 使用
 
-1. 打开设置页的「Agent Zero 社区插件」。点击「浏览官方索引」，按名称/用途搜索；也可输入公开 GitHub 插件仓库及分支、标签或提交。
-2. 安装会解析根目录 `plugin.yaml`、保存固定提交的源码、读取 `default_config.yaml` 与工具提示词。安装不会执行插件、`hooks.py`、`execute.py` 或安装依赖。
-3. 检查插件卡片的 Python 工具、技能说明和未接入部分，再点击「启用插件」。旧安装可以从官方目录重新安装同一提交，以刷新卡片。配置编辑器接收普通 JSON 参数。插件密钥自动释放尚未接入，不能在配置中存放秘密。
-4. 新建任务。例如启用 `todo_list` 后，让助手「用 Todo List 插件创建一个名为周报的待办，再列出待办」。工具通过 `agent_zero_call` 调用；无需修改原插件 Python 源码。
-5. 对 `rg` 等依赖程序的插件，先在该 Agent 的容器中安装相应依赖。例如明确要求助手通过 Shell 安装 `ripgrep` 和 `tree`。容器系统层的软件在冷重建后需要重新准备；源码、home 内的数据与回执保留。
+1. 打开设置页的「Agent Zero 社区插件」，浏览官方索引或输入公开 GitHub 仓库与版本。安装会保存固定提交的源码、默认配置、工具目录和依赖要求。
+2. 查看插件卡片，填写普通 JSON 配置并启用。卡片列出首次调用需要准备的 Python 包，以及仍需宿主适配的部分。旧安装可以重新安装同一提交，刷新运行层元数据。
+3. 在对话中要求使用该插件。例如启用 `todo_list` 后，要求创建并列出待办；工具通过 `agent_zero_call` 在该 Agent 的 Linux 工作站执行原 Python 源码。
+4. 新任务首次调用时自动准备普通 PyPI 依赖。`rg` 所需的 `ripgrep`、`tree` 等系统程序仍通过工作站 Shell 安装；`execute.py`、本地路径依赖和 `pyproject.toml` 的构建环境需要单独准备。
 
-插件启停和配置影响后续任务。已受理任务保留原插件提交、工具列表、提示词和配置；停用不取消已有任务。需要停止在途执行时使用原任务取消按钮。
+安装动作只读取源码。插件启停和配置影响后续任务；已受理任务固定原提交、配置、工具目录和依赖要求。需要停止在途操作时使用任务取消按钮。
 
-## 已对接的合同
+## 当前运行层
 
-| 原生态入口                          | 本工程行为                                                                                          |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------- |
-| 官方 `a0-plugins` 生成索引          | 读取官方 release 的 `index.json`，搜索元数据并使用索引提交安装；无提交的条目显示原因并禁用索引安装  |
-| `plugin.yaml`                       | 读取 name/title/description/version，区分社区插件名及保留名                                         |
-| `tools/<name>.py`                   | 以模块名发现工具；调用时加载唯一的本模块 `Tool` 子类                                                |
-| `helpers.tool.Tool/Response`        | 支持原构造参数、before/execute/after、日志和进度、Response.message/additional/break_loop            |
-| `usr.plugins.<name>...`             | 在容器中提供原插件的模块命名空间，保留插件内部 helpers 导入                                         |
-| `helpers.plugins.get_plugin_config` | 返回本任务冻结的该插件配置，拒绝跨插件取配置                                                        |
-| `helpers.strings.sanitize_string`   | 文本接口兼容；实际展示由本工程现有工具消息处理                                                      |
-| Agent 基本状态                      | 支持 agent_name、context.id、context.log、get_data/set_data、工具结果记录；状态按任务保存在 home 中 |
-| `prompts/agent.system.tool.*.md`    | 作为第三方工具参考加入本任务系统上下文，说明原调用格式到 wrapper 的映射                             |
+| 原插件接口                                                   | OwnDesk 的实际行为                                                          |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `plugin.yaml`、官方索引                                      | 解析元数据，按提交安装；索引中缺少提交的条目显示原因                        |
+| `tools/<name>.py`                                            | 加载具体 `Tool` 子类，支持继承类和导入的工具入口                            |
+| `Tool` / `Response`                                          | 原构造参数、before/execute/after、日志、进度、message/additional/break_loop |
+| `usr.plugins.<name>.*`                                       | 保留原插件内部模块与文件目录                                                |
+| `helpers.files/strings/errors/dirty_json/modules/defer/yaml` | 复用固定上游 MIT 辅助代码，文件基目录指向当前插件目录                       |
+| `helpers.plugins` 配置与文件入口                             | 返回本任务冻结配置；配置写入保存为当前任务覆盖；查找当前插件资产            |
+| `Agent` / 当前 `AgentContext`                                | Agent 数据和 Context 数据跨 Python 进程保留；日志进入原 Shell 输出          |
+| `read_prompt` / `parse_prompt`                               | 从原插件 `prompts/` 读取、解析提示文件                                      |
+| `requirements.txt`                                           | 自动安装普通 PyPI 要求；保留版本约束和环境标记，报告未支持的依赖形式        |
+| Agent Zero 基础 Python 包                                    | 从源码识别明确的常用依赖；插件声明的版本优先                                |
+| 原工具说明                                                   | 短说明随任务固定；长说明先列目录，用 `read_plugin_tool` 分页读取全文        |
 
-`break_loop` 返回为 `breakLoopRequested`，不会绕过本工程的 `complete_task` 和成果检查。插件异常退出后按原动作链进入效果复核，不自动重复执行。
+`break_loop` 保存为 `breakLoopRequested`；任务完成仍通过 OwnDesk 的成果检查。工具异常退出走原效果复核流程，避免自动重复产生副作用。
 
-## 本轮范围
+宿主模型调用、记忆、其他会话、密钥服务、子代理、生命周期钩子、Alpine 全局状态、专属 API 与后台服务留在下一阶段。当前 Context 是本任务的插件状态；文件路径使用工作站 `/home/agent` 及插件目录。依赖这些宿主能力的原插件会给出真实错误，完整兼容范围按实际操作逐项确认。
 
-- 原生 Python **工具合同的子集兼容**。依赖 Agent Zero 其他 helpers、完整 Agent 对象、模型/记忆/项目管理 API 的工具需要进一步适配。
-- Agent Zero 的前端、Alpine store、API handler、Python 生命周期钩子、隐式函数 hooks、子 Agent 配置未接入。卡片逐项标注，不自动加载。
-- `hooks.py` 和 `execute.py` 不自动执行。安装包要求公开 GitHub 仓库根目录有 `plugin.yaml`，最多 500 个选中的普通文件、合计 4 MiB；所选文件不接受符号链接或子模块。没有顶层 Python 工具的技能包只下载清单、默认配置、技能正文与根目录许可声明。大插件、ZIP、本地目录、私有仓库与自动依赖管理暂未支持。
-- 插件仍具有该桌面容器内普通 Agent 的代码执行能力。本轮不提供额外的逐插件权限沙盒，不把插件目录隔离当作系统权限边界。
-- 启用上限 12 个；工具说明合计超过 48,000 字符时明确拒绝新任务，避免静默丢失文档。最终仍走原上下文预算。
+## 依赖准备与恢复
 
-## 数据和恢复
+新任务使用运行层协议 `runtime: 2`。第一次调用按 Python 主次版本和冻结要求，在插件目录的 `.pa-python/` 建立 venv；工作站的系统基础包可见。并发初始化使用文件锁，成功后保存 `ready.json` 的实际安装版本和 `install.log`。准备失败返回 `ok: false`、`phase: prepare`、`rejectedBeforeEffect: true`，工具尚未导入。
 
-复用 PostgreSQL `settings`：`plugins.agentZero.registry` 保存当前安装及启用配置；`plugins.agentZero.package.<name>.<commit>` 保存不可覆盖的源码包。旧版本保留供已受理任务恢复。未新增 SQL 迁移或 guest 协议。
+同一 home 中后续调用复用准备结果；容器重启后可继续离线执行已准备的依赖。首次安装需要可达的 PyPI。插件额外下载的解析器、模型文件或外部程序由该插件自己的机制管理。版本范围和传递依赖在全新 home 上会重新解析，`ready.json` 记录本次实际结果。
 
-任务/执行段 `configSnapshot.agentZeroPlugins` 固定元数据和普通配置。实际调用前通过受信任的 Docker stdio bootstrap 将该包及本工程桥脚本复制到容器 home；复制阶段不导入第三方代码。随后仍使用 `executeAction(..., "shell", ...)` 的原派发 ID 执行 Python 工具。源码准备只发生在原 authorizer 派发边界；已有成功动作复用回执。
+旧任务没有 `runtime` 字段，保留原 Shell 输入和 120 秒超时；新任务的依赖要求随快照固定，准备加执行的超时为 600 秒。重新安装同一插件提交只更新安装注册表元数据，不覆盖已有固定源码包。
 
-容器路径：`/home/agent/.local/share/personal-agent/agent-zero/<name>/<commit>`。插件自己的数据保存在这个版本目录；更新到新提交不会自动迁移旧数据。桥的结果文件使用原 `PA_ACTION_ID`，在 Shell 日志裁剪之外保留完整 JSON；读取后继续原工具结果裁剪/上下文策略。
+## 数据与安装边界
 
-数据库备份包含安装注册表和所有固定源码包；home 快照包含插件数据和执行回执，复用现有一致备份流程。跨版本自动数据迁移、插件卸载与旧包清理尚未提供。
+- PostgreSQL `settings` 保存安装注册表及不可覆盖的固定源码包；不新增数据库迁移。
+- 源码、插件数据、配置覆盖、Python 环境和结果文件保存在 `/home/agent/.local/share/personal-agent/agent-zero/<name>/<commit>`。
+- 结果文件按原 `PA_ACTION_ID` 保存完整 JSON，读取后继续原工具输出裁剪与上下文策略。成功动作恢复使用原回执。
+- 数据库备份包含安装注册表和源码；home 快照包含插件数据、环境和回执。更新到另一提交时，插件数据不自动迁移。
+- 安装最多 500 个普通文件、合计 8 MiB；启用上限仍为 12 个；任务工具说明合计上限仍为 48,000 字符。工具和技能文档每页最多 8,000 个 UTF-16 单元。
+- 安装支持公开 GitHub 仓库根目录的 `plugin.yaml`。ZIP、本地/私有仓库、跨插件依赖、卸载清理及完整后台服务管理尚待实现。
 
-## 插件自带的技能说明
+插件自带的 `skills/**/SKILL.md` 仍可用 `read_plugin_skill` 读取固定版本正文；这是已有的文档入口，Python 工具验证另行记录。
 
-在设置启用插件后，新任务会看到固定提交下的 `skills/**/SKILL.md` 路径。需要某项技能时，`read_plugin_skill` 每次最多读 8,000 个 UTF-16 单元，返回下一页位置；只读正文，不执行附带脚本或加载引用附件。停用影响新任务，旧任务仍能用原版本。Python 工具与技能阅读入口分别按能力开放。无须数据库迁移。
+## 原插件操作验证
 
-## 2026-12-02 社区索引实测
+本轮在一次性 Linux 工作站中，通过实际 `prepareAgentZeroPackage` 和 `agentZeroShellInput` 执行固定提交的原源码：
 
-官方索引快照含 249 项，取得 245 个包。101 个包的 `tools/` 下有 458 个候选入口；在无网络工作站 0.7.0 中，198 个可导入并实例化，44 个包的全部候选入口都通过。部分 `.py` 只是辅助脚本。另用原版 `caveman/compress_text` 执行 `estimate`，29 字符样本的回执为长度 29、估算 7 token。
+| 插件          | 验读结果                                                      |
+| ------------- | ------------------------------------------------------------- |
+| `rg`          | 原搜索返回文件中的 `needle original plugin`                   |
+| `todo_list`   | 两个 Python 进程创建和读取同一个待办 ID，列表只有一项         |
+| `caveman`     | 原压缩操作实际缩短文本，估算从 310 降到 249 token             |
+| `tree_sitter` | 读取 `add` 函数；重启并断网后仍能索引、搜索；依赖准备记录不变 |
+| `archify`     | 原流程图生成 828,788 字节 HTML，验读 SVG 和示例标题           |
 
-51 个包共有 259 份技能正文。对固定提交的文件树运行安装筛选、源码检查和分页读取，48 个包的 221 份文档（266 页）与原文逐一一致；含全部 21 个有技能、无顶层 Python 工具的包。`google` 的提示词超过 24,000 字符，`openrct2`、`strudel_studio` 超出包限制。逐包版本和结果见 `evidence/agent-zero-skills-survey.json`。
+Tree-sitter 首次通过原插件下载官方解析器资源发生超时；实测使用预先下载的官方 `v1.15.8` Python 解析器缓存，并修正 Windows 复制后的目录权限。该结果验证原工具与缓存复用。
 
-另外通过实际 GitHub 下载和隔离 PostgreSQL 运行 `superpowers` 的安装、启用、任务快照、停用，再用旧快照取回全部 14 份正文（24 页）。不涉及真实账号或云模型。原有 WebUI、生命周期、API 和自动依赖安装范围不变。
+还验证了依赖安装失败时插件不会导入，以及原任务输入/回执恢复的 Worker 合同。测试使用合成文件和本地调用，云模型请求为零。结果、固定提交及早期失败见 [本轮证据](evidence/agent-zero-runtime.json)。
 
-## 定向验证
+## 官方目录对照
 
-`npx tsx --test tests/agent-zero.test.ts` 覆盖索引的缺版本/null 标签、源码检查不执行代码、外部路径/仓库/YAML、冻结工具名单、桌面专用通道、提示词、原始 Tool/Response/模块导入、跨进程状态和长返回。
+官方快照含 249 项，取得 245 个包；101 个包有 458 个候选 Python 文件，部分只是辅助脚本。相同工作站基础环境、无网络导入与实例化：旧桥通过 198 个入口，共享辅助运行层通过 210 个，全部入口可加载的包从 44 增至 50，原可加载入口无回退。这里的统计用于定位下一项缺失的模块或接口。
 
-`npx tsx tests/agent-zero-plugins.ts` 创建隔离数据库、新拥有者和独立桌面，使用生产 Web/worker 与本地固定模型响应。通过拥有者 API 安装两个原社区插件、测试索引与同源边界，在原任务链执行搜索和待办创建/读取，再检查同逻辑动作回放和停用后的旧任务配置冻结。真实云模型调用数为零。结果与失败保留在 `docs/evidence/agent-zero-plugins.json` 和其引用的隔离实验目录。
+另在共享运行层真实准备 12 项基础 Python 依赖后，断开网络再跑同一批原源码，351 个入口可导入并实例化，65 个包的全部候选入口可加载。这一轮没有补齐每个插件的额外依赖和宿主服务，操作验证仍以逐项结果为准。
 
-这项验证不代表整个官方插件目录均可运行，也不评价真实模型选择插件的准确率。
+2026-12-02 前一轮的技能文档读取和 `superpowers` 安装/启停记录保留在 [技能调查](evidence/agent-zero-skills-survey.json)。
+
+## 自测入口
+
+```sh
+# 普通单元与宿主回执合同
+npm run test:agent-zero
+npm run test:agent-zero:worker
+
+# 指向固定官方索引与原源码缓存；可选参数是预取的官方解析器缓存
+A0_PLUGIN_SOURCE_DIR=/path/to/a0-compat \
+A0_EVIDENCE_DIR=/path/to/evidence \
+A0_PARSER_CACHE_DIR=/path/to/parser-cache \
+npm run test:agent-zero:runtime
+```
+
+原插件运行套件需要 Docker 和 `owndesk-workstation:0.7.0`，结束后移除测试容器。历史完整 Web/Worker 任务链和同动作回放记录见 [原任务链证据](evidence/agent-zero-plugins.json)；本轮按改动做定向复验。
 
 ## 参考源与许可
 
-- Agent Zero 框架参考提交：`ff2a5b9c9c4e490ba38dd7c313e779510bb2071a`；合同来自 `plugins/AGENTS.md`、`helpers/tool.py`、插件安装器的官方索引地址。MIT；版权归 Agent Zero, s.r.o。
-- Ripgrep Search 原仓库：`linkliti/a0-plugin-rg`，验证提交 `66e6d6ddf6ef115985ac60a2c1f79bb56c36b010`。
-- Todo List 原仓库：`Reaperrhs/agent-zero-todo-list`，验证提交 `888b8c36327972c41a86e9a68a685f6f7c525ded`。
-- 第三方包保留各自仓库的 LICENSE 和源码；本工程没有将参考 checkout 的代码全量迁入交付仓库。Python 桥为本工程的合同适配实现。
+- 辅助模块：[`agent0ai/agent-zero`](https://github.com/agent0ai/agent-zero/tree/a6e41ca5330af21371f15fc62798f09f0393eedb)，固定提交 `a6e41ca5330af21371f15fc62798f09f0393eedb`，MIT。许可保留于 `scripts/agent-zero-compat/LICENSE`。
+- 原工具合同参考提交：`ff2a5b9c9c4e490ba38dd7c313e779510bb2071a`，MIT。
+- 原插件源码与 LICENSE 保留在数据库的固定源码包中；本轮验证的各提交见证据。
+- 后续设计：[底层适配计划](design/agent-zero-runtime-plan.md)。

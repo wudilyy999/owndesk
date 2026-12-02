@@ -575,6 +575,16 @@
       "path": "workstation/controller/atspi_core.py",
       "mode": "selectively-adapted",
       "scope": "34 named reader/window-ID/matching/scoring/tag helpers adapted or retained; local GI, X11/action identity and effect handling"
+    },
+    {
+      "repository": "https://github.com/agent0ai/agent-zero",
+      "commit": "a6e41ca5330af21371f15fc62798f09f0393eedb",
+      "license": "MIT",
+      "notice": "scripts/agent-zero-compat/LICENSE",
+      "sourcePath": "helpers/{files,strings,errors,dirty_json,modules,defer,yaml}.py",
+      "path": "scripts/agent-zero-compat/helpers",
+      "mode": "selectively-adapted",
+      "scope": "Shared guest helper contracts; lazy imports in files/yaml and plugin-root file paths; local task/config/log/dependency adapters"
     }
   ]
 }

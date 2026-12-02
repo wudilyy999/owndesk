@@ -79,6 +79,15 @@ original source and LICENSE in the version-pinned package stored in PostgreSQL.
 Reference plugin repositories and compatibility scope are recorded in
 `docs/AGENT-ZERO-COMPATIBILITY.md`.
 
+The shared helper runtime (2026-12-02) copies/adapts `helpers/files.py`,
+`strings.py`, `errors.py`, `dirty_json.py`, `modules.py`, `defer.py` and `yaml.py`
+from Agent Zero commit `a6e41ca5330af21371f15fc62798f09f0393eedb` (MIT).
+Third-party imports in files/yaml are lazy; the plugin directory is the file base.
+The upstream notice is retained at `scripts/agent-zero-compat/LICENSE` and copied
+alongside the guest runtime. Config/context/logging and dependency preparation
+adapters are local implementations. Host API, UI and lifecycle services remain
+outside this helper contract.
+
 ## Archived numbered UI experiment (withdrawn 2026-10-27)
 
 The withdrawn 0.7.0 experiment included Debian's AT-SPI/pyatspi, Pillow, Tesseract OCR and

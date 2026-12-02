@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises"
+import { readFile, readdir } from "node:fs/promises"
 import path from "node:path"
 import { z } from "zod"
 import type { Task } from "@/db/schema"
@@ -25,6 +25,11 @@ for name,value in p["files"].items():
  tmp=t.with_name(t.name+".pa-copy")
  tmp.write_bytes(base64.b64decode(value,validate=True))
  tmp.replace(t)
+for name,value in p.get("runtimeFiles",{}).items():
+ t=(r/".pa-runtime"/name).resolve()
+ if not t.is_relative_to(r/".pa-runtime"): raise ValueError("Runtime path escaped its directory")
+ t.parent.mkdir(parents=True,exist_ok=True)
+ t.write_text(value,encoding="utf-8")
 (r/".pa-bridge.py").write_text(p["bridge"],encoding="utf-8")
 `
 
@@ -39,6 +44,9 @@ export function agentZeroShellInput(
   const { call } = allowedPluginCall([reference], raw)
   const request = JSON.stringify({
     ...call,
+    ...(reference.runtime === 2
+      ? { runtime: 2, python_requirements: reference.pythonRequirements ?? [] }
+      : {}),
     config: reference.config,
     context_id: task.id,
     agent_name: task.configSnapshot.name ?? "OwnDesk",
@@ -48,7 +56,7 @@ export function agentZeroShellInput(
   return {
     command: `python3 '${agentZeroRoot(reference.id, reference.commit)}/.pa-bridge.py' <<'PA_PLUGIN_REQUEST'\n${request}\nPA_PLUGIN_REQUEST`,
     cwd: "/home/agent",
-    timeout: 120,
+    timeout: reference.runtime === 2 ? 600 : 120,
   }
 }
 
@@ -57,11 +65,27 @@ export async function prepareAgentZeroPackage(
   pkg: AgentZeroPluginPackage
 ) {
   const bridge = await readFile(path.resolve("scripts/agent-zero-bridge.py"), "utf8")
+  const runtimeRoot = path.resolve("scripts/agent-zero-compat")
+  const names = (await readdir(runtimeRoot, { recursive: true }))
+    .filter((name) => name.endsWith(".py") || name === "LICENSE")
+    .sort()
+  const runtimeFiles = Object.fromEntries(
+    await Promise.all(
+      names.map(
+        async (name) =>
+          [
+            name.replaceAll("\\", "/"),
+            await readFile(path.join(runtimeRoot, name), "utf8"),
+          ] as const
+      )
+    )
+  )
   await docker(["exec", "-i", container, "python3", "-c", prepareAgentZeroSource], {
     input: JSON.stringify({
       root: agentZeroRoot(pkg.id, pkg.commit),
       files: pkg.files,
       bridge,
+      runtimeFiles,
     }),
     timeoutMs: 30000,
   })
@@ -141,7 +165,13 @@ export async function executeAgentZeroTool(
       message: z.string(),
       breakLoopRequested: z.boolean(),
       additional: z.unknown(),
+      ok: z.literal(false).optional(),
+      rejectedBeforeEffect: z.literal(true).optional(),
+      phase: z.literal("prepare").optional(),
     })
     .parse(JSON.parse(file.content))
-  return { ok: true, output: { plugin: reference.id, tool: call.tool, ...receipt } }
+  return {
+    ok: receipt.ok !== false,
+    output: { plugin: reference.id, tool: call.tool, ...receipt },
+  }
 }

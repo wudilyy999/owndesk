@@ -9,12 +9,24 @@ export const pluginConfigSchema = z
     (value) => JSON.stringify(value).length <= 8000,
     "Plugin configuration exceeds 8,000 characters"
   )
+const pythonRequirementSchema = z
+  .string()
+  .min(1)
+  .max(400)
+  .regex(
+    /^[A-Za-z0-9][A-Za-z0-9._-]*(?:\[[A-Za-z0-9._,-]+\])?(?:\s*(?:===|~=|==|!=|<=|>=|<|>)\s*[A-Za-z0-9.*+!_-]+(?:\s*,\s*(?:===|~=|==|!=|<=|>=|<|>)\s*[A-Za-z0-9.*+!_-]+)*)?(?:\s*;\s*[A-Za-z0-9 _.'"=<>!()|&-]+)?$/,
+    "Only standard PyPI package requirements are supported"
+  )
+const pythonRequirementsSchema = z.array(pythonRequirementSchema).max(128)
+
 export const pluginReferenceSchema = z.object({
   id: pluginNameSchema,
   commit: revisionSchema,
   title: z.string(),
   skills: z.array(z.string()).optional(),
   tools: z.array(z.string()),
+  runtime: z.literal(2).optional(),
+  pythonRequirements: pythonRequirementsSchema.optional(),
   prompt: z.string(),
   config: pluginConfigSchema,
 })
@@ -29,6 +41,8 @@ export const pluginPackageSchema = z.object({
   files: z.record(z.string(), z.string()),
   skills: z.array(z.string()).optional(),
   tools: z.array(z.string()),
+  runtime: z.literal(2).optional(),
+  pythonRequirements: pythonRequirementsSchema.optional(),
   prompt: z.string().max(24000),
   defaults: pluginConfigSchema,
   unsupported: z.array(z.string()),
@@ -43,6 +57,8 @@ export const pluginInstallationSchema = z.object({
   version: z.string(),
   skills: z.array(z.string()).optional(),
   tools: z.array(z.string()),
+  runtime: z.literal(2).optional(),
+  pythonRequirements: pythonRequirementsSchema.optional(),
   unsupported: z.array(z.string()),
   enabled: z.boolean(),
   config: pluginConfigSchema,
@@ -114,13 +130,119 @@ function yamlObject(source: string, allowEmpty = false) {
 }
 
 export const pluginFileLimit = 500
-export const pluginByteLimit = 4 * 1024 * 1024
+export const pluginByteLimit = 8 * 1024 * 1024
 const skillFile = /^skills\/(?:[^/]+\/)*SKILL\.md$/
 export const pluginSkillRequest = z.object({
   plugin: pluginNameSchema,
   path: z.string().max(512),
   offset: z.number().int().nonnegative().default(0),
 })
+
+export const pluginToolRequest = pluginSkillRequest
+  .omit({ path: true })
+  .extend({ tool: pluginCallSchema.shape.tool })
+
+export function readPluginTool(
+  reference: AgentZeroPluginReference,
+  pkg: AgentZeroPluginPackage,
+  request: z.infer<typeof pluginToolRequest>
+) {
+  if (
+    reference.id !== request.plugin ||
+    pkg.id !== reference.id ||
+    pkg.commit !== reference.commit ||
+    !reference.tools.includes(request.tool)
+  )
+    throw new Error("Tool is not in this task's frozen plugin catalog")
+  const path = `prompts/agent.system.tool.${request.tool}.md`
+  if (!Object.hasOwn(pkg.files, path))
+    return {
+      tool: request.tool,
+      text: "This plugin did not ship a tool reference file",
+      nextOffset: null,
+      referenceOnly: true,
+    }
+  const text = Buffer.from(pkg.files[path], "base64").toString("utf8")
+  const end = Math.min(text.length, request.offset + 8000)
+  return {
+    tool: request.tool,
+    path,
+    commit: pkg.commit,
+    text: text.slice(request.offset, end),
+    nextOffset: end < text.length ? end : null,
+    referenceOnly: true,
+  }
+}
+
+// These lightweight modules are part of Agent Zero's standard environment.
+const basePythonRequirements: Record<string, string> = {
+  aiohttp: "aiohttp>=3.9,<4",
+  httpx: "httpx==0.28.1",
+  pydantic: "pydantic==2.11.7",
+  yaml: "PyYAML==6.0.2",
+  dotenv: "python-dotenv==1.2.2",
+  jsonschema: "jsonschema>=4.23,<5",
+  referencing: "referencing>=0.36,<1",
+  bs4: "beautifulsoup4>=4.12,<5",
+  markdown: "markdown==3.7",
+  websockets: "websockets>=13,<17",
+  nest_asyncio: "nest-asyncio==1.6.0",
+}
+
+export function pluginPythonRequirements(files: Record<string, string>) {
+  const requirements = new Map<string, string>()
+  const nameOf = (value: string) =>
+    value
+      .split(/[\[<>=!~;\s]/, 1)[0]
+      .toLowerCase()
+      .replace(/[_.]/g, "-")
+  const add = (value: string) =>
+    requirements.set(nameOf(value), pythonRequirementSchema.parse(value))
+  const declared = files["requirements.txt"]
+    ? Buffer.from(files["requirements.txt"], "base64")
+        .toString("utf8")
+        .split(/\r?\n/)
+        .map((line) => line.replace(/\s+#.*$/, "").trim())
+        .filter((line) => line && !line.startsWith("#"))
+    : []
+  const unsupported = declared.some(
+    (line) => !pythonRequirementSchema.safeParse(line).success
+  )
+  for (const [path, value] of Object.entries(files)) {
+    if (!path.endsWith(".py")) continue
+    const source = Buffer.from(value, "base64").toString("utf8")
+    for (const [module, requirement] of Object.entries(basePythonRequirements)) {
+      if (
+        new RegExp(
+          `^\\s*(?:from ${module}(?:\\.|\\s)|import ${module}(?:\\s|,|$))`,
+          "m"
+        ).test(source)
+      )
+        add(requirement)
+    }
+    if (
+      /(?:from (?:python\.)?helpers(?:\.files\s+import| import[^\n]*\bfiles\b)|import (?:python\.)?helpers\.files\b|\b(?:read_prompt|parse_prompt)\s*\()/.test(
+        source
+      )
+    ) {
+      add("simpleeval==1.0.3")
+      add("PyYAML==6.0.2")
+    }
+    if (
+      /(?:from (?:python\.)?helpers(?:\.yaml\s+import| import[^\n]*\byaml\b)|import (?:python\.)?helpers\.yaml\b)/.test(
+        source
+      )
+    )
+      add("PyYAML==6.0.2")
+  }
+  // Keep all declared constraints/markers; replace inferred defaults for that package.
+  const valid = declared.filter((line) => pythonRequirementSchema.safeParse(line).success)
+  for (const line of valid) requirements.delete(nameOf(line))
+  return {
+    requirements: [...new Set([...requirements.values(), ...valid])].sort(),
+    unsupported,
+  }
+}
 
 export function bundledSkills(names: string[]) {
   return names.filter((name) => name.length <= 512 && skillFile.test(name)).sort()
@@ -182,7 +304,7 @@ export function inspectAgentZeroPlugin(
     entries.reduce((n, [, value]) => n + value.length, 0) >
       Math.ceil(pluginByteLimit / 3) * 4 + entries.length * 4
   )
-    throw new Error("Plugin package exceeds 500 files or the 4 MiB source limit")
+    throw new Error("Plugin package exceeds 500 files or the 8 MiB source limit")
   for (const [name, value] of entries) {
     pluginPath(name)
     if (Buffer.from(value, "base64").toString("base64") !== value)
@@ -192,7 +314,7 @@ export function inspectAgentZeroPlugin(
     entries.reduce((n, [, value]) => n + Buffer.byteLength(value, "base64"), 0) >
     pluginByteLimit
   )
-    throw new Error("Plugin package exceeds the 4 MiB source limit")
+    throw new Error("Plugin package exceeds the 8 MiB source limit")
   if (!files["plugin.yaml"])
     throw new Error("The repository root must contain plugin.yaml")
   const manifest = yamlObject(Buffer.from(files["plugin.yaml"], "base64").toString())
@@ -201,13 +323,23 @@ export function inspectAgentZeroPlugin(
     .map(([name]) => /^tools\/([A-Za-z][A-Za-z0-9_]*)\.py$/.exec(name)?.[1])
     .filter((name): name is string => !!name)
     .sort()
-  const prompts = entries
+  const promptFiles = entries
     .filter(([name]) => /^prompts\/agent\.system\.tool\..*\.md$/.test(name))
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([, value]) => Buffer.from(value, "base64").toString("utf8"))
-    .join("\n\n")
-  if (prompts.length > 24000)
-    throw new Error("Plugin tool prompts exceed 24,000 characters")
+    .map(([path, value]) => ({
+      path,
+      text: Buffer.from(value, "base64").toString("utf8"),
+    }))
+  const fullPrompt = promptFiles.map((item) => item.text).join("\n\n")
+  const prompts =
+    fullPrompt.length <= 24000
+      ? fullPrompt
+      : "Tool documentation is loaded on demand with read_plugin_tool.\n" +
+        promptFiles
+          .map((item) => `${item.path}: ${item.text.replace(/\s+/g, " ").slice(0, 64)}`)
+          .join("\n")
+          .slice(0, 23000)
+  const python = pluginPythonRequirements(files)
   const unsupported: string[] = []
   const has = (prefix: string) => repositoryPaths.some((name) => name.startsWith(prefix))
   if (has("webui/") || has("extensions/webui/")) unsupported.push("Agent Zero 界面扩展")
@@ -216,12 +348,9 @@ export function inspectAgentZeroPlugin(
   if (has("api/")) unsupported.push("Agent Zero 专属 API")
   const skills = bundledSkills(Object.keys(files))
   if (has("agents/") || has("conf/")) unsupported.push("Agent Zero 配置与子 Agent")
-  if (
-    ["execute.py", "requirements.txt", "pyproject.toml"].some((path) =>
-      repositoryPaths.includes(path)
-    )
-  )
-    unsupported.push("自动安装依赖／安装脚本（需在容器中单独配置）")
+  if (["execute.py", "pyproject.toml"].some((path) => repositoryPaths.includes(path)))
+    unsupported.push("安装脚本／pyproject 环境（需在工作站单独准备）")
+  if (python.unsupported) unsupported.push("requirements.txt 中的相对路径或非 PyPI 依赖")
   return pluginPackageSchema.parse({
     id,
     title: manifest.title ?? id,
@@ -233,6 +362,8 @@ export function inspectAgentZeroPlugin(
     tools,
     skills,
     prompt: prompts,
+    runtime: 2,
+    pythonRequirements: python.requirements,
     unsupported,
     defaults: files["default_config.yaml"]
       ? yamlObject(Buffer.from(files["default_config.yaml"], "base64").toString(), true)

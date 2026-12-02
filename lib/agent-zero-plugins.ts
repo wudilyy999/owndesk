@@ -164,7 +164,7 @@ export async function installAgentZeroPlugin(
     blobs.length > pluginFileLimit ||
     blobs.reduce((n, item) => n + (item.size ?? 0), 0) > pluginByteLimit
   )
-    throw new HttpError(400, "Plugin sources exceed 500 files or the 4 MiB plugin limit")
+    throw new HttpError(400, "Plugin sources exceed 500 files or the 8 MiB plugin limit")
   const files: Record<string, string> = {}
   // Bounded batches keep repository fetching independent of plugin code and install hooks.
   for (let offset = 0; offset < blobs.length; offset += 8) {
@@ -204,7 +204,13 @@ export async function installAgentZeroPlugin(
     if (prior?.commit === pkg.commit)
       return current.map((item) =>
         item.id === pkg.id
-          ? { ...item, skills: pkg.skills, unsupported: pkg.unsupported }
+          ? {
+              ...item,
+              skills: pkg.skills,
+              unsupported: pkg.unsupported,
+              runtime: 2,
+              pythonRequirements: pkg.pythonRequirements,
+            }
           : item
       )
     return [
@@ -217,6 +223,8 @@ export async function installAgentZeroPlugin(
         description: pkg.description,
         version: pkg.version,
         skills: pkg.skills,
+        runtime: 2,
+        pythonRequirements: pkg.pythonRequirements,
         tools: pkg.tools,
         unsupported: pkg.unsupported,
         config: prior?.config ?? pkg.defaults,
@@ -263,6 +271,9 @@ export async function agentZeroPluginSnapshot(): Promise<AgentZeroPluginReferenc
         commit: item.commit,
         title: item.title,
         tools: item.tools,
+        ...(item.runtime === 2
+          ? { runtime: 2 as const, pythonRequirements: item.pythonRequirements }
+          : {}),
         config: item.config,
         skills: item.skills ?? bundledSkills(Object.keys(pkg.files)),
         prompt: pkg.prompt,

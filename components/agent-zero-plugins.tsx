@@ -17,7 +17,7 @@ type CatalogEntry = {
 }
 const endpoint = "/api/plugins/agent-zero"
 const displayText = (value: string) =>
-  value.replace(/Agent\s*Zero/gi, translateMessage("原平台"))
+  translateMessage(value).replace(/Agent\s*Zero/gi, translateMessage("原平台"))
 
 export function AgentZeroPlugins() {
   const t = useT()
@@ -219,7 +219,8 @@ export function AgentZeroPlugins() {
                       (row) =>
                         row.id === item.id &&
                         row.commit === item.commit &&
-                        row.skills !== undefined
+                        row.skills !== undefined &&
+                        row.runtime === 2
                     )
                   }
                   onClick={() =>
@@ -242,7 +243,8 @@ export function AgentZeroPlugins() {
                             (row) =>
                               row.id === item.id &&
                               row.commit === item.commit &&
-                              row.skills !== undefined
+                              row.skills !== undefined &&
+                              row.runtime === 2
                           )
                         ? t("已安装")
                         : t("安装")}
@@ -317,6 +319,14 @@ export function AgentZeroPlugins() {
                   ))}
                 </ul>
               </details>
+            )}
+            {!!item.pythonRequirements?.length && (
+              <p className="text-xs leading-5 break-words text-muted-foreground">
+                {t(
+                  "首次调用会自动准备 Python 依赖：{0}",
+                  item.pythonRequirements.join("、")
+                )}
+              </p>
             )}
             {item.unsupported.length > 0 && (
               <p className="text-xs leading-5 text-muted-foreground">
