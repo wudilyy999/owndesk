@@ -2,6 +2,10 @@ import { z } from "zod"
 import { pool } from "@/db"
 import { HttpError } from "@/lib/errors"
 import {
+  bundledSkills,
+  pluginFileLimit,
+  pluginByteLimit,
+  selectPluginFiles,
   githubRepository,
   inspectAgentZeroPlugin,
   pluginInstallationSchema,
@@ -149,14 +153,18 @@ export async function installAgentZeroPlugin(
     )
   if (tree.truncated)
     throw new HttpError(400, "Repository is too large for a plugin package")
-  const blobs = tree.tree.filter((entry) => entry.type !== "tree")
+  const entries = tree.tree.filter((entry) => entry.type !== "tree")
+  const blobs = selectPluginFiles(entries)
   if (blobs.some((entry) => entry.mode === "120000" || entry.type !== "blob"))
     throw new HttpError(
       400,
       "Plugin packages must contain regular files; symlinks and submodules are unsupported"
     )
-  if (blobs.length > 200 || blobs.reduce((n, item) => n + (item.size ?? 0), 0) > 1048576)
-    throw new HttpError(400, "Repository exceeds 200 files or the 1 MiB plugin limit")
+  if (
+    blobs.length > pluginFileLimit ||
+    blobs.reduce((n, item) => n + (item.size ?? 0), 0) > pluginByteLimit
+  )
+    throw new HttpError(400, "Plugin sources exceed 500 files or the 4 MiB plugin limit")
   const files: Record<string, string> = {}
   // Bounded batches keep repository fetching independent of plugin code and install hooks.
   for (let offset = 0; offset < blobs.length; offset += 8) {
@@ -165,7 +173,7 @@ export async function installAgentZeroPlugin(
         pluginPath(entry.path)
         const body = await download(
           `https://raw.githubusercontent.com/${repo}/${commitData.sha}/${entry.path.split("/").map(encodeURIComponent).join("/")}`,
-          1048576
+          pluginByteLimit
         )
         return [entry.path, body.toString("base64")] as const
       })
@@ -174,7 +182,12 @@ export async function installAgentZeroPlugin(
   }
   let pkg
   try {
-    pkg = inspectAgentZeroPlugin(files, `https://github.com/${repo}`, commitData.sha)
+    pkg = inspectAgentZeroPlugin(
+      files,
+      `https://github.com/${repo}`,
+      commitData.sha,
+      entries.map((e) => e.path)
+    )
   } catch (error) {
     throw new HttpError(400, (error as Error).message)
   }
@@ -188,7 +201,12 @@ export async function installAgentZeroPlugin(
     const prior = current.find((item) => item.id === pkg.id)
     if (prior && prior.repository.toLowerCase() !== pkg.repository.toLowerCase())
       throw new HttpError(409, "Another repository already owns this plugin name")
-    if (prior?.commit === pkg.commit) return current
+    if (prior?.commit === pkg.commit)
+      return current.map((item) =>
+        item.id === pkg.id
+          ? { ...item, skills: pkg.skills, unsupported: pkg.unsupported }
+          : item
+      )
     return [
       ...current.filter((item) => item.id !== pkg.id),
       {
@@ -198,6 +216,7 @@ export async function installAgentZeroPlugin(
         title: pkg.title,
         description: pkg.description,
         version: pkg.version,
+        skills: pkg.skills,
         tools: pkg.tools,
         unsupported: pkg.unsupported,
         config: prior?.config ?? pkg.defaults,
@@ -215,8 +234,11 @@ export async function configureAgentZeroPlugin(
   return changeInstallations((current) => {
     const prior = current.find((item) => item.id === id)
     if (!prior) throw new HttpError(404, "Plugin not installed")
-    if (enabled && !prior.tools.length)
-      throw new HttpError(400, "This plugin has no supported Python tool entrypoints")
+    if (enabled && !prior.tools.length && !prior.skills?.length)
+      throw new HttpError(
+        400,
+        "This plugin has no Python tools or bundled skill documents"
+      )
     return current.map((item) => (item.id === id ? { ...item, enabled, config } : item))
   })
 }
@@ -234,16 +256,25 @@ export async function loadAgentZeroPackage(id: string, commit: string) {
 export async function agentZeroPluginSnapshot(): Promise<AgentZeroPluginReference[]> {
   const active = (await installedAgentZeroPlugins()).filter((item) => item.enabled)
   const references = await Promise.all(
-    active.map(async (item) => ({
-      id: item.id,
-      commit: item.commit,
-      title: item.title,
-      tools: item.tools,
-      config: item.config,
-      prompt: (await loadAgentZeroPackage(item.id, item.commit)).prompt,
-    }))
+    active.map(async (item) => {
+      const pkg = await loadAgentZeroPackage(item.id, item.commit)
+      return {
+        id: item.id,
+        commit: item.commit,
+        title: item.title,
+        tools: item.tools,
+        config: item.config,
+        skills: item.skills ?? bundledSkills(Object.keys(pkg.files)),
+        prompt: pkg.prompt,
+      }
+    })
   )
-  if (references.reduce((n, item) => n + item.prompt.length, 0) > 48000)
+  if (
+    references.reduce(
+      (n, item) => n + item.prompt.length + JSON.stringify(item.skills).length,
+      0
+    ) > 48000
+  )
     throw new HttpError(
       409,
       "Enabled plugin prompts exceed 48,000 characters; disable unused plugins"

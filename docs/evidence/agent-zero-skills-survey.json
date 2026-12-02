@@ -1,0 +1,363 @@
+{
+  "discoveredPackages": 51,
+  "readablePackages": 48,
+  "readableDocuments": 221,
+  "pages": 266,
+  "skillOnlyPackages": 21,
+  "rows": [
+    {
+      "id": "a0_agent_skills",
+      "commit": "239ffe10531eed627e66d4a789c287318aafb78c",
+      "skills": 21,
+      "pages": 41,
+      "tools": 0
+    },
+    {
+      "id": "a0_fauxplexica",
+      "commit": "58c5ec86c4a3f33c98280400cc3fc4f5fc262141",
+      "skills": 3,
+      "pages": 3,
+      "tools": 7
+    },
+    {
+      "id": "a0_playwright_cli",
+      "commit": "12fabe962446487e8c12a95db450986fae85c0b8",
+      "skills": 1,
+      "pages": 2,
+      "tools": 1
+    },
+    {
+      "id": "a0_reranker",
+      "commit": "c81e13f76bc07ce83198ad550899bcf3682a8f75",
+      "skills": 1,
+      "pages": 1,
+      "tools": 0
+    },
+    {
+      "id": "a0_skill_creator",
+      "commit": "d1cc7e6da0dc656611516121e24835441fa26caa",
+      "skills": 1,
+      "pages": 3,
+      "tools": 0
+    },
+    {
+      "id": "a0_worktree",
+      "commit": "01a19b5d94f249dcdae70eac4e14d58805b07ef0",
+      "skills": 1,
+      "pages": 1,
+      "tools": 1
+    },
+    {
+      "id": "agent_harness",
+      "commit": "c4f2801fe97638b0496c0277ec25bd0bde8e72e5",
+      "skills": 2,
+      "pages": 2,
+      "tools": 3
+    },
+    {
+      "id": "autoresearch",
+      "commit": "36644b2d54cf4ec7c642d5a5d4a005a6248cb31c",
+      "skills": 1,
+      "pages": 1,
+      "tools": 1
+    },
+    {
+      "id": "bluesky",
+      "commit": "dc77c1a67693ba4f3595b7c4b7791c5ae627f9a3",
+      "skills": 4,
+      "pages": 4,
+      "tools": 9
+    },
+    {
+      "id": "bmad_method",
+      "commit": "6f3d6785c9a0d0f906669d8da64c62c200c2e4ff",
+      "skills": 60,
+      "pages": 61,
+      "tools": 0
+    },
+    {
+      "id": "caveman",
+      "commit": "abdb9ae05fd20342749fab1d316ed6e561e29f62",
+      "skills": 5,
+      "pages": 5,
+      "tools": 2
+    },
+    {
+      "id": "commands",
+      "commit": "63d2acc55552f8ca6287e7187a394d28df5f3f79",
+      "skills": 1,
+      "pages": 1,
+      "tools": 0
+    },
+    {
+      "id": "compound_engineering",
+      "commit": "f1e478ce86bb74aebc020bf48c3e2307694b4194",
+      "skills": 34,
+      "pages": 42,
+      "tools": 0
+    },
+    {
+      "id": "diff_visualizer",
+      "commit": "ad0d72dd7333804bc5abe6568bd5ceb645d7d911",
+      "skills": 1,
+      "pages": 1,
+      "tools": 0
+    },
+    {
+      "id": "discord_a0",
+      "commit": "8a0ae4cdd412549331946241fb12ade6a92964eb",
+      "skills": 5,
+      "pages": 5,
+      "tools": 2
+    },
+    {
+      "id": "droidclaw",
+      "commit": "98bb9b05833bef256f529d561de15d70bd7cc13b",
+      "skills": 1,
+      "pages": 1,
+      "tools": 5
+    },
+    {
+      "id": "email_companion",
+      "commit": "eb31c702424943fe7b6d1566e4fae33681986b88",
+      "skills": 1,
+      "pages": 1,
+      "tools": 1
+    },
+    {
+      "id": "facebook",
+      "commit": "6e2f68968e12b7edd4a50a5fdd8af0cf99820ae0",
+      "skills": 3,
+      "pages": 3,
+      "tools": 7
+    },
+    {
+      "id": "github",
+      "commit": "74997c54e289089cd0f6b716573da1e46774a763",
+      "skills": 6,
+      "pages": 6,
+      "tools": 0
+    },
+    {
+      "id": "gitnexus",
+      "commit": "d03bd66b228ad096170d41e979ec54eaca46c10e",
+      "skills": 2,
+      "pages": 2,
+      "tools": 1
+    },
+    {
+      "id": "google",
+      "commit": "df1df4de7e47ad470fb9b37aadea8bad3baaac06",
+      "unread": 7,
+      "reason": "Error: Plugin tool prompts exceed 24,000 characters"
+    },
+    {
+      "id": "honcho",
+      "commit": "553ef167cd29cd49b4c20f439234a41d8e71636f",
+      "skills": 1,
+      "pages": 1,
+      "tools": 1
+    },
+    {
+      "id": "instagram",
+      "commit": "b2463f392284974daa53e2490eed5cf9ff12a65b",
+      "skills": 3,
+      "pages": 3,
+      "tools": 7
+    },
+    {
+      "id": "mcp2cli",
+      "commit": "975cf3b07a0d08281abd6d6902292dfd45af9856",
+      "skills": 1,
+      "pages": 1,
+      "tools": 0
+    },
+    {
+      "id": "mech_calendar",
+      "commit": "4c408ae77e74c18a4e53646f7dd7ce8ccb2d6921",
+      "skills": 1,
+      "pages": 1,
+      "tools": 1
+    },
+    {
+      "id": "mermaid_diagrams",
+      "commit": "5f69c9a13700b4760d2ba57dad697dce3fe97c35",
+      "skills": 1,
+      "pages": 1,
+      "tools": 0
+    },
+    {
+      "id": "music_generation",
+      "commit": "8d226846b81b8a4af57692aaf654b04489ede711",
+      "skills": 1,
+      "pages": 1,
+      "tools": 0
+    },
+    {
+      "id": "neuralmind",
+      "commit": "ef1409c05225f175334c329e524bb926c7212630",
+      "skills": 2,
+      "pages": 3,
+      "tools": 0
+    },
+    {
+      "id": "obsidian",
+      "commit": "8fb42eec6ac24e6d5dabf01b9c1ef4c5b9d64f6e",
+      "skills": 3,
+      "pages": 3,
+      "tools": 0
+    },
+    {
+      "id": "okf_manager",
+      "commit": "8d3537cb6a7de3c09c892d49668ab3c856d86ff3",
+      "skills": 1,
+      "pages": 2,
+      "tools": 0
+    },
+    {
+      "id": "omniroute",
+      "commit": "e80adabd18f587d787dcb55159faef8b511ec2fc",
+      "skills": 1,
+      "pages": 1,
+      "tools": 0
+    },
+    {
+      "id": "open_brain",
+      "commit": "974ecabbe5978ae238f93d605e343afce61db5b2",
+      "skills": 3,
+      "pages": 3,
+      "tools": 6
+    },
+    {
+      "id": "open_notebook",
+      "commit": "37d18c7ac14b175c139c4713c190562dc1dde62b",
+      "skills": 3,
+      "pages": 3,
+      "tools": 9
+    },
+    {
+      "id": "openrct2",
+      "commit": "6af3680df8773c8a590fa470a6099774df4c3c45",
+      "unread": 3,
+      "reason": "Error: package size/file count"
+    },
+    {
+      "id": "readytrader_forex",
+      "commit": "48220baf382542ae033b41a91e8c76cc879bd14d",
+      "skills": 1,
+      "pages": 1,
+      "tools": 0
+    },
+    {
+      "id": "readytrader_stocks",
+      "commit": "bdc9f81b0420c9a0aa6ff01d15bbb1fb7fe74ebf",
+      "skills": 1,
+      "pages": 1,
+      "tools": 0
+    },
+    {
+      "id": "sam_mesh",
+      "commit": "5674cbb7414d3bcc59be029058253e4d25533ab3",
+      "skills": 1,
+      "pages": 1,
+      "tools": 9
+    },
+    {
+      "id": "signal",
+      "commit": "1992a1abe930e6b74175af77d4830362ba7e9f76",
+      "skills": 3,
+      "pages": 3,
+      "tools": 5
+    },
+    {
+      "id": "skillopt_native",
+      "commit": "969fedea7f83b69377d8102d4b471d8457acccb7",
+      "skills": 1,
+      "pages": 1,
+      "tools": 2
+    },
+    {
+      "id": "slack",
+      "commit": "672e77373cdeff7c46cdb0b1d0f26b2191bf07ca",
+      "skills": 5,
+      "pages": 5,
+      "tools": 7
+    },
+    {
+      "id": "slash_shortcuts",
+      "commit": "c152bc279a683cc7a6e552b3b12dccb583deed9d",
+      "skills": 1,
+      "pages": 2,
+      "tools": 0
+    },
+    {
+      "id": "social_manager",
+      "commit": "0027e1b3aff5887d582e39632c103fc31d766d41",
+      "skills": 3,
+      "pages": 3,
+      "tools": 5
+    },
+    {
+      "id": "strudel_studio",
+      "commit": "b4eeecaf79baf6c043852f465c20391c8d27e19f",
+      "unread": 27,
+      "reason": "Error: package size/file count"
+    },
+    {
+      "id": "superpowers",
+      "commit": "ac6a9ac8971f3e9b4d17ee292fc5fcf56c4efab1",
+      "skills": 14,
+      "pages": 24,
+      "tools": 0
+    },
+    {
+      "id": "telegram",
+      "commit": "13abc11a4148efb6d1f91fb9ea5bbabea6a4ef4b",
+      "skills": 3,
+      "pages": 3,
+      "tools": 6
+    },
+    {
+      "id": "tree_sitter",
+      "commit": "278864a9ae24f9429c9ad619a2a37c9e933386f6",
+      "skills": 1,
+      "pages": 1,
+      "tools": 1
+    },
+    {
+      "id": "twitterapiio",
+      "commit": "a05bc4ecc91ed1de8dc2a0411e63c4943d1a57c5",
+      "skills": 1,
+      "pages": 1,
+      "tools": 0
+    },
+    {
+      "id": "welcome_kanban",
+      "commit": "414a31ec83d0f5c0dde771ea672ea8324fbd13bc",
+      "skills": 1,
+      "pages": 1,
+      "tools": 0
+    },
+    {
+      "id": "x",
+      "commit": "d766c41ef78b95c5c0be795d0afe72d8532cd8ea",
+      "skills": 4,
+      "pages": 4,
+      "tools": 8
+    },
+    {
+      "id": "youtube",
+      "commit": "a7c6d579a9e46a26c0fab1e455a7b15face795ad",
+      "skills": 4,
+      "pages": 4,
+      "tools": 8
+    },
+    {
+      "id": "youtube_transcribe",
+      "commit": "9b9210ef76b36b4c908c95a427887bccc7745568",
+      "skills": 2,
+      "pages": 2,
+      "tools": 4
+    }
+  ]
+}

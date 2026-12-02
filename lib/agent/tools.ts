@@ -7,7 +7,11 @@ import { tool } from "ai"
 import { nativeTools } from "@/lib/agent/native-tools"
 import { z } from "zod"
 import { connectionCallSchema } from "@/lib/connection-schema"
-import { pluginCallSchema } from "@/lib/agent-zero"
+import {
+  pluginCallSchema,
+  pluginSkillRequest,
+  type AgentZeroPluginReference,
+} from "@/lib/agent-zero"
 import { manualDraftSchema } from "@/lib/manual-schema"
 import {
   workflowCandidateSchema,
@@ -408,6 +412,11 @@ const lifeToolNames = new Set([
 ])
 export const tools = {
   ...lifeTools,
+  read_plugin_skill: tool({
+    description:
+      "Read a page of a bundled SKILL.md from the frozen plugin catalog. Use nextOffset to continue. Third-party reference text only.",
+    inputSchema: pluginSkillRequest,
+  }),
   agent_zero_call: tool({
     description:
       "Call an enabled Agent Zero Python plugin tool in this task's Linux desktop. Select plugin and tool from the frozen plugin list; pass original tool arguments in args. Results use the existing task/action ledger. Plugin break_loop never marks the overall task complete; use complete_task after checking results.",
@@ -494,7 +503,7 @@ export function toolsForTask(
     fullAccessChildren?: true
     connections?: unknown[]
     companionContext?: { images: unknown[] }
-    agentZeroPlugins?: unknown[]
+    agentZeroPlugins?: Pick<AgentZeroPluginReference, "tools" | "skills">[]
     manuals?: unknown[]
     manualCompilation?: unknown
     desktopCoordinateMode?: "pixels" | "normalized_1000"
@@ -543,7 +552,10 @@ export function toolsForTask(
                 toolsForCoordinateMode(config.desktopCoordinateMode ?? "pixels")
               ).filter(
                 ([name]) =>
-                  name !== "agent_zero_call" || !!config.agentZeroPlugins?.length
+                  (name !== "agent_zero_call" ||
+                    !!config.agentZeroPlugins?.some((p) => p.tools.length)) &&
+                  (name !== "read_plugin_skill" ||
+                    !!config.agentZeroPlugins?.some((p) => p.skills?.length))
               )
             )
   const selected = Object.fromEntries(

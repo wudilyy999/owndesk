@@ -6,6 +6,8 @@ import os from "node:os"
 import path from "node:path"
 import {
   allowedPluginCall,
+  selectPluginFiles,
+  readBundledSkill,
   githubRepository,
   inspectAgentZeroPlugin,
   pluginPath,
@@ -169,18 +171,22 @@ class Echo(Tool):
 `
   )
   for (const count of [1, 2]) {
-    const result = spawnSync("python3", [path.join(root, ".pa-bridge.py")], {
-      input: JSON.stringify({
-        plugin: "example",
-        tool: "echo",
-        args: { text: "x".repeat(50000) },
-        config: { prefix: "hello" },
-        agent_name: "test",
-        context_id: "task_1",
-      }),
-      encoding: "utf8",
-      env: { ...process.env, PA_ACTION_ID: `task_1-s1-a${count}` },
-    })
+    const result = spawnSync(
+      process.platform === "win32" ? "python" : "python3",
+      [path.join(root, ".pa-bridge.py")],
+      {
+        input: JSON.stringify({
+          plugin: "example",
+          tool: "echo",
+          args: { text: "x".repeat(50000) },
+          config: { prefix: "hello" },
+          agent_name: "test",
+          context_id: "task_1",
+        }),
+        encoding: "utf8",
+        env: { ...process.env, PA_ACTION_ID: `task_1-s1-a${count}` },
+      }
+    )
     assert.equal(result.status, 0, result.stderr)
     const receipt = JSON.parse(
       readFileSync(path.join(root, `.pa-results/task_1-s1-a${count}.json`), "utf8")
@@ -188,4 +194,53 @@ class Echo(Tool):
     assert.equal(receipt.message, `hello:original-module:${count}:` + "x".repeat(50000))
     assert.equal(receipt.breakLoopRequested, true)
   }
+})
+
+test("skill-only plugin: discover, enable read-only access, page original text and keep task pins", () => {
+  const file = "skills/nested/writing/SKILL.md"
+  const text = "---\nname: writing\n---\n" + "正文".repeat(5000)
+  const entries = files({
+    "plugin.yaml": "name: guide",
+    "default_config.yaml": "# no options",
+    [file]: text,
+    "webui/index.html": "unused",
+    "hooks.py": "unused",
+    LICENSE: "notice",
+  })
+  const selected = selectPluginFiles(Object.keys(entries).map((path) => ({ path })))
+  assert.deepEqual(
+    selected.map((e) => e.path),
+    ["plugin.yaml", "default_config.yaml", file, "LICENSE"]
+  )
+  const pkg = inspectAgentZeroPlugin(
+    Object.fromEntries(selected.map(({ path }) => [path, entries[path]])),
+    "https://github.com/example/guide",
+    commit,
+    Object.keys(entries)
+  )
+  const ref = { ...pkg, config: {} }
+  const config = { agentZeroPlugins: [ref] }
+  assert.deepEqual(ref.skills, [file])
+  assert.deepEqual(ref.defaults, {})
+  assert(pkg.unsupported.includes("Agent Zero 生命周期钩子"))
+  assert("read_plugin_skill" in toolsForTask(config))
+  assert(!("agent_zero_call" in toolsForTask(config)))
+  assert(
+    !("read_plugin_skill" in toolsForTask({ ...config, workstationChannel: "desktop" }))
+  )
+  const prompt = buildInstructions(
+    { ...config, instructions: "", memories: [] },
+    "2026-12-02T00:00:00Z"
+  )
+  assert(prompt.includes(file))
+  assert(!prompt.includes(text))
+  const request = { plugin: pkg.id, path: file, offset: 0 }
+  const first = readBundledSkill(ref, pkg, request)
+  assert.equal(first.nextOffset, 8000)
+  const last = readBundledSkill(ref, pkg, { ...request, offset: first.nextOffset! })
+  assert.equal(last.nextOffset, null)
+  assert.equal(first.text + last.text, text)
+  assert.throws(() => readBundledSkill({ ...ref, commit: "b".repeat(40) }, pkg, request))
+  assert.throws(() => readBundledSkill({ ...ref, skills: [] }, pkg, request))
+  assert.throws(() => readBundledSkill(ref, pkg, { ...request, path: "LICENSE" }))
 })
