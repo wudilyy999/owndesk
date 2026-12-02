@@ -1,0 +1,3 @@
+# Preserve original vendored source bytes across checkouts.
+scripts/agent-zero-compat/webui/vendor/alpine.min.js -text -whitespace
+scripts/agent-zero-compat/webui/js/AlpineStore.js -text

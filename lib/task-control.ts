@@ -13,10 +13,16 @@ import { paymentSubmitGrantSchema } from "@/lib/payment-schema"
 
 const terminal = new Set(["completed", "failed", "cancelled"])
 
-export async function requestCancellation(ownerId: string, taskId: string) {
+export async function requestCancellation(
+  ownerId: string,
+  taskId: string,
+  cascade = true
+) {
   const client = await pool.connect()
-  try {
-    await client.query("BEGIN")
+  async function cancel(
+    id: string,
+    includeChildren: boolean
+  ): Promise<{ status: string }> {
     const {
       rows: [task],
     } = await client.query<{
@@ -25,41 +31,49 @@ export async function requestCancellation(ownerId: string, taskId: string) {
       cancel_requested_at: Date | null
     }>(
       "SELECT status,agent_id,cancel_requested_at FROM tasks WHERE id=$1 AND owner_id=$2 FOR UPDATE",
-      [taskId, ownerId]
+      [id, ownerId]
     )
     if (!task) throw new HttpError(404, "Task not found")
-    if (terminal.has(task.status)) {
-      await client.query("COMMIT")
-      return { status: task.status }
-    }
-    await client.query(
-      "UPDATE tasks SET cancel_requested_at=COALESCE(cancel_requested_at,now()),updated_at=now() WHERE id=$1",
-      [taskId]
-    )
-    await appendEventInTransaction(
-      client,
-      taskId,
-      "cancel-requested",
-      "cancel_requested",
-      { message: "Cancellation requested; stopping actual operations" }
-    )
-    const active = await client.query(
-      "UPDATE workstation_control SET desired_mode='cancelled',updated_at=now() WHERE agent_id=$1 AND active_task_id=$2 RETURNING agent_id",
-      [task.agent_id, taskId]
-    )
-    if (!active.rowCount && task.status === "queued") {
+    let status = task.status
+    if (!terminal.has(task.status)) {
       await client.query(
-        "UPDATE tasks SET status='cancelled',cancel_workflow_pending=true,updated_at=now() WHERE id=$1",
-        [taskId]
+        "UPDATE tasks SET cancel_requested_at=COALESCE(cancel_requested_at,now()),updated_at=now() WHERE id=$1",
+        [id]
       )
-      await appendEventInTransaction(client, taskId, "cancelled", "cancelled", {
-        message: "Queued task cancelled before workstation acquisition",
+      await appendEventInTransaction(client, id, "cancel-requested", "cancel_requested", {
+        message: "Cancellation requested; stopping actual operations",
       })
+      const active = await client.query(
+        "UPDATE workstation_control SET desired_mode='cancelled',updated_at=now() WHERE agent_id=$1 AND active_task_id=$2 RETURNING agent_id",
+        [task.agent_id, id]
+      )
+      if (!active.rowCount && task.status === "queued") {
+        await client.query(
+          "UPDATE tasks SET status='cancelled',cancel_workflow_pending=true,updated_at=now() WHERE id=$1",
+          [id]
+        )
+        await appendEventInTransaction(client, id, "cancelled", "cancelled", {
+          message: "Queued task cancelled before workstation acquisition",
+        })
+      }
+      status = !active.rowCount && task.status === "queued" ? "cancelled" : "stopping"
     }
+    if (includeChildren) {
+      const children = (
+        await client.query<{ id: string }>(
+          "SELECT id FROM tasks WHERE owner_id=$1 AND config_snapshot->'pluginParent'->>'taskId'=$2 ORDER BY id",
+          [ownerId, id]
+        )
+      ).rows
+      for (const child of children) await cancel(child.id, true)
+    }
+    return { status }
+  }
+  try {
+    await client.query("BEGIN")
+    const result = await cancel(taskId, cascade)
     await client.query("COMMIT")
-    return {
-      status: !active.rowCount && task.status === "queued" ? "cancelled" : "stopping",
-    }
+    return result
   } catch (error) {
     await client.query("ROLLBACK")
     throw error

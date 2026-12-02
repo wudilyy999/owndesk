@@ -55,7 +55,9 @@ async function seal(task: string, id: string, status: string, detail: string) {
 export async function recoverTaskChildren() {
   await (await import("@/lib/evolution/lab-child-control")).recoverLabChildren()
   await pool.query(
-    "UPDATE task_model_attempts SET status='unknown',finished_at=now(),error='Worker stopped during child request' WHERE segment_no<0 AND status='pending'"
+    `UPDATE task_model_attempts a SET status='unknown',finished_at=now(),error='Worker stopped during child request'
+     WHERE a.status='pending' AND EXISTS(SELECT 1 FROM task_events e WHERE e.task_id=a.task_id
+       AND e.type='child_started' AND e.payload->>'attempt'=a.id::text)`
   )
   const { rows } = await pool.query(
     `SELECT s.task_id,s.payload->>'id' AS id FROM task_events s WHERE s.type='child_started' AND NOT EXISTS(SELECT 1 FROM task_events r WHERE r.task_id=s.task_id AND r.key='child-result:'||(s.payload->>'id'))`
@@ -200,7 +202,7 @@ export async function taskChildTool(
     const {
       rows: [u],
     } = await client.query(
-      `SELECT count(*) FILTER(WHERE segment_no<0)::int + (SELECT count(*)::int FROM task_model_decisions WHERE task_id=$1 AND status IN ('succeeded','pending')) AS steps, count(*) FILTER(WHERE status='pending' AND segment_no<0)::int AS active, count(*) FILTER(WHERE COALESCE(cost_micros,reconciled_cost_micros) IS NULL)::int AS unknown,COALESCE(sum(COALESCE(cost_micros,reconciled_cost_micros)),0)::text AS spent FROM task_model_attempts WHERE task_id=$1`,
+      `SELECT count(*) FILTER(WHERE segment_no<0 AND NOT EXISTS(SELECT 1 FROM task_model_decisions d WHERE d.task_id=task_model_attempts.task_id AND d.segment_no=task_model_attempts.segment_no AND d.decision_no=task_model_attempts.decision_no))::int + (SELECT count(*)::int FROM task_model_decisions WHERE task_id=$1 AND status IN ('succeeded','pending')) AS steps, count(*) FILTER(WHERE status='pending' AND segment_no<0)::int AS active, count(*) FILTER(WHERE COALESCE(cost_micros,reconciled_cost_micros) IS NULL)::int AS unknown,COALESCE(sum(COALESCE(cost_micros,reconciled_cost_micros)),0)::text AS spent FROM task_model_attempts WHERE task_id=$1`,
       [task.id]
     )
     // Keep one decision for the lead to collect the reports. Use the same admission lock as worker/model.

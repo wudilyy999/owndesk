@@ -1,6 +1,14 @@
 import { z } from "zod"
 import { parseDocument } from "yaml"
 
+export const supportedPluginEvents = [
+  "monologue_start",
+  "system_prompt",
+  "message_loop_result",
+  "tool_execute_after",
+  "process_chain_end",
+] as const
+
 export const pluginNameSchema = z.string().regex(/^[a-z][a-z0-9_]{0,63}$/)
 const revisionSchema = z.string().regex(/^[a-f0-9]{40}$/)
 export const pluginConfigSchema = z
@@ -25,8 +33,14 @@ export const pluginReferenceSchema = z.object({
   title: z.string(),
   skills: z.array(z.string()).optional(),
   tools: z.array(z.string()),
-  runtime: z.literal(2).optional(),
+  runtime: z.union([z.literal(2), z.literal(3)]).optional(),
   pythonRequirements: pythonRequirementsSchema.optional(),
+  secretKeys: z.array(z.string()).optional(),
+  extensionPoints: z.array(z.string()).optional(),
+  uiEntries: z.array(z.string()).optional(),
+  hasHooks: z.boolean().optional(),
+  hookMethods: z.array(z.string()).optional(),
+  preparationEntries: z.array(z.string()).optional(),
   prompt: z.string(),
   config: pluginConfigSchema,
 })
@@ -41,8 +55,14 @@ export const pluginPackageSchema = z.object({
   files: z.record(z.string(), z.string()),
   skills: z.array(z.string()).optional(),
   tools: z.array(z.string()),
-  runtime: z.literal(2).optional(),
+  runtime: z.union([z.literal(2), z.literal(3)]).optional(),
   pythonRequirements: pythonRequirementsSchema.optional(),
+  secretKeys: z.array(z.string()).optional(),
+  extensionPoints: z.array(z.string()).optional(),
+  uiEntries: z.array(z.string()).optional(),
+  hasHooks: z.boolean().optional(),
+  hookMethods: z.array(z.string()).optional(),
+  preparationEntries: z.array(z.string()).optional(),
   prompt: z.string().max(24000),
   defaults: pluginConfigSchema,
   unsupported: z.array(z.string()),
@@ -57,8 +77,14 @@ export const pluginInstallationSchema = z.object({
   version: z.string(),
   skills: z.array(z.string()).optional(),
   tools: z.array(z.string()),
-  runtime: z.literal(2).optional(),
+  runtime: z.union([z.literal(2), z.literal(3)]).optional(),
   pythonRequirements: pythonRequirementsSchema.optional(),
+  secretKeys: z.array(z.string()).optional(),
+  extensionPoints: z.array(z.string()).optional(),
+  uiEntries: z.array(z.string()).optional(),
+  hasHooks: z.boolean().optional(),
+  hookMethods: z.array(z.string()).optional(),
+  preparationEntries: z.array(z.string()).optional(),
   unsupported: z.array(z.string()),
   enabled: z.boolean(),
   config: pluginConfigSchema,
@@ -71,6 +97,96 @@ export const pluginCallSchema = z.object({
   args: z.record(z.string(), z.unknown()),
 })
 export type AgentZeroPluginCall = z.infer<typeof pluginCallSchema>
+
+export const pluginOperationSchema = z.object({
+  plugin: pluginNameSchema,
+  kind: z.enum([
+    "api",
+    "hook",
+    "script",
+    "service",
+    "host",
+    "prepare",
+    "event",
+    "install",
+  ]),
+  commit: revisionSchema.optional(),
+  priorCommit: revisionSchema.optional(),
+  entry: z.string().max(512),
+  method: z
+    .string()
+    .regex(/^[A-Za-z][A-Za-z0-9_]*$/)
+    .optional(),
+  input: z.record(z.string(), z.unknown()).default({}),
+  contextId: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]+$/)
+    .optional(),
+  httpMethod: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]).optional(),
+  inputDigest: z.string().optional(),
+})
+export type PluginOperation = z.infer<typeof pluginOperationSchema>
+export function validatePluginOperation(pkg: AgentZeroPluginPackage, raw: unknown) {
+  const operation = pluginOperationSchema.parse(raw)
+  const entry = pluginPath(operation.entry)
+  if (operation.kind === "install") {
+    if (
+      operation.plugin !== pkg.id ||
+      entry !== ".pa-install" ||
+      operation.commit !== pkg.commit
+    )
+      throw new Error("Invalid pinned plugin installation")
+    return operation
+  }
+  if (operation.kind === "event") {
+    if (
+      operation.plugin !== pkg.id ||
+      !Object.keys(pkg.files).some(
+        (name) => name.startsWith(`extensions/python/${entry}/`) && name.endsWith(".py")
+      )
+    )
+      throw new Error("Event is not present in this pinned plugin")
+    return operation
+  }
+  if (operation.kind === "prepare") {
+    if (
+      operation.plugin !== pkg.id ||
+      !["requirements.txt", "pyproject.toml", ".pa-dependencies"].includes(entry) ||
+      (entry !== ".pa-dependencies" && !Object.hasOwn(pkg.files, entry))
+    )
+      throw new Error("No packaged dependency manifest")
+    return operation
+  }
+  if (operation.kind === "host") {
+    if (operation.plugin !== pkg.id || entry !== ".pa-host-request")
+      throw new Error("Invalid internal plugin service request")
+    return operation
+  }
+  if (operation.plugin !== pkg.id || !Object.hasOwn(pkg.files, entry))
+    throw new Error("Operation is not in the pinned plugin package")
+  if (
+    operation.kind === "api" &&
+    !/^api\/(?:[A-Za-z0-9_]+\/)*[A-Za-z0-9_]+[.]py$/.test(entry)
+  )
+    throw new Error("Invalid plugin API entrypoint")
+  if (
+    operation.kind === "hook" &&
+    (entry !== "hooks.py" ||
+      !["install", "pre_update", "post_update", "uninstall"].includes(
+        operation.method ?? ""
+      ))
+  )
+    throw new Error("Invalid plugin lifecycle hook")
+  if (operation.kind === "script" && !entry.endsWith(".py") && !entry.endsWith(".sh"))
+    throw new Error("Plugin preparation must use a packaged Python or Shell script")
+  if (
+    operation.kind === "service" &&
+    (!["start", "stop", "status"].includes(operation.method ?? "") ||
+      (!entry.endsWith(".py") && !entry.endsWith(".sh")))
+  )
+    throw new Error("Invalid packaged background service")
+  return operation
+}
 
 export function parseAgentZeroCatalog(source: unknown) {
   const catalog = z
@@ -181,6 +297,7 @@ const basePythonRequirements: Record<string, string> = {
   pydantic: "pydantic==2.11.7",
   yaml: "PyYAML==6.0.2",
   dotenv: "python-dotenv==1.2.2",
+  flask: "Flask>=3.1,<4",
   jsonschema: "jsonschema>=4.23,<5",
   referencing: "referencing>=0.36,<1",
   bs4: "beautifulsoup4>=4.12,<5",
@@ -220,6 +337,14 @@ export function pluginPythonRequirements(files: Record<string, string>) {
       )
         add(requirement)
     }
+    if (/from helpers\.api import|from helpers import[^\n]*\bapi\b/.test(source))
+      add("Flask>=3.1,<4")
+    if (
+      /from helpers(?:\.tokens| import[^\n]*\btokens\b)|import helpers\.tokens/.test(
+        source
+      )
+    )
+      add("tiktoken==0.8.0")
     if (
       /(?:from (?:python\.)?helpers(?:\.files\s+import| import[^\n]*\bfiles\b)|import (?:python\.)?helpers\.files\b|\b(?:read_prompt|parse_prompt)\s*\()/.test(
         source
@@ -234,6 +359,12 @@ export function pluginPythonRequirements(files: Record<string, string>) {
       )
     )
       add("PyYAML==6.0.2")
+    if (
+      /(?:from|import) (?:usr\.)?plugins\.(?:_)?memory\.helpers\.memory|from helpers(?:\.memory| import[^\n]*\bmemory\b)/.test(
+        source
+      )
+    )
+      add("simpleeval==1.0.3")
   }
   // Keep all declared constraints/markers; replace inferred defaults for that package.
   const valid = declared.filter((line) => pythonRequirementSchema.safeParse(line).success)
@@ -251,6 +382,9 @@ export function bundledSkills(names: string[]) {
 // For instruction-only packages, download the documents and attribution without copying unused application assets.
 export function selectPluginFiles<T extends { path: string }>(entries: T[]) {
   if (
+    entries.some((e) =>
+      /^(?:api\/|webui\/|hooks[.]py|initialize[.]py|extensions\/)/.test(e.path)
+    ) ||
     entries.some((e) => /^tools\/[A-Za-z][A-Za-z0-9_]*\.py$/.test(e.path)) ||
     !entries.some((e) => skillFile.test(e.path))
   )
@@ -339,17 +473,25 @@ export function inspectAgentZeroPlugin(
           .map((item) => `${item.path}: ${item.text.replace(/\s+/g, " ").slice(0, 64)}`)
           .join("\n")
           .slice(0, 23000)
+  const extensionPoints = [
+    ...new Set(
+      entries
+        .map(([name]) => /^extensions\/python\/(.+)\/[^/]+[.]py$/.exec(name)?.[1])
+        .filter((name): name is string => !!name)
+    ),
+  ].sort()
   const python = pluginPythonRequirements(files)
   const unsupported: string[] = []
   const has = (prefix: string) => repositoryPaths.some((name) => name.startsWith(prefix))
-  if (has("webui/") || has("extensions/webui/")) unsupported.push("Agent Zero 界面扩展")
-  if (has("extensions/python/") || repositoryPaths.includes("hooks.py"))
-    unsupported.push("Agent Zero 生命周期钩子")
-  if (has("api/")) unsupported.push("Agent Zero 专属 API")
+  if (has("extensions/webui/")) unsupported.push("全局界面注入点（原插件面板已接入）")
+  const remainingEvents = extensionPoints.filter(
+    (point) => !(supportedPluginEvents as readonly string[]).includes(point)
+  )
+  if (remainingEvents.length)
+    unsupported.push("其他框架扩展事件：" + remainingEvents.join(", "))
   const skills = bundledSkills(Object.keys(files))
-  if (has("agents/") || has("conf/")) unsupported.push("Agent Zero 配置与子 Agent")
-  if (["execute.py", "pyproject.toml"].some((path) => repositoryPaths.includes(path)))
-    unsupported.push("安装脚本／pyproject 环境（需在工作站单独准备）")
+  if (has("agents/") || has("conf/"))
+    unsupported.push("原平台 Agent 配置模板（子代理已接入）")
   if (python.unsupported) unsupported.push("requirements.txt 中的相对路径或非 PyPI 依赖")
   return pluginPackageSchema.parse({
     id,
@@ -362,7 +504,8 @@ export function inspectAgentZeroPlugin(
     tools,
     skills,
     prompt: prompts,
-    runtime: 2,
+    runtime: 3,
+    extensionPoints,
     pythonRequirements: python.requirements,
     unsupported,
     defaults: files["default_config.yaml"]

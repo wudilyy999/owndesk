@@ -115,15 +115,16 @@ export async function controller<T = Record<string, unknown>>(
   body: unknown
 ): Promise<T> {
   const row = await workspaceRow(agentId)
+  return containerController<T>(row.containerName, route, body)
+}
+
+export async function containerController<T = Record<string, unknown>>(
+  container: string,
+  route: string,
+  body: unknown
+): Promise<T> {
   const result = await dockerRaw(
-    [
-      "exec",
-      "-i",
-      row.containerName,
-      "node",
-      "/opt/owndesk-controller/request.mjs",
-      route,
-    ],
+    ["exec", "-i", container, "node", "/opt/owndesk-controller/request.mjs", route],
     { input: JSON.stringify(body), timeoutMs: route === "/quiesce" ? 5000 : 45000 }
   )
   if (result.exitCode !== 0) {
@@ -142,13 +143,15 @@ export async function controller<T = Record<string, unknown>>(
   return JSON.parse(result.stdout.toString()) as T
 }
 
-export async function workstationHealth(agentId: string): Promise<WorkspaceHealth> {
-  const row = await workspaceRow(agentId)
+export async function containerHealth(container: string): Promise<WorkspaceHealth> {
   const result = await docker(
-    ["exec", row.containerName, "curl", "-fsS", "http://127.0.0.1:6079/health"],
+    ["exec", container, "curl", "-fsS", "http://127.0.0.1:6079/health"],
     { timeoutMs: 10000 }
   )
   return JSON.parse(result.stdout.toString())
+}
+export async function workstationHealth(agentId: string): Promise<WorkspaceHealth> {
+  return containerHealth((await workspaceRow(agentId)).containerName)
 }
 
 // Adapted from the pinned MIT upstream's named workstation/home lifecycle. One in-process creator per agent.
@@ -550,6 +553,7 @@ export async function quiesceWorkstation(
   forceCold = false
 ): Promise<{ bootId: string; coldReset: boolean }> {
   const row = await workspaceRow(agentId)
+  await (await import("@/worker/agent-zero-runtime")).stopActivePluginActions(agentId)
   if (forceCold || !(await inspect(row.containerName))?.State.Running) {
     await stopWorkstationBoundary(agentId)
     if (!restart) return { bootId: row.bootId!, coldReset: true }

@@ -581,10 +581,30 @@
       "commit": "a6e41ca5330af21371f15fc62798f09f0393eedb",
       "license": "MIT",
       "notice": "scripts/agent-zero-compat/LICENSE",
-      "sourcePath": "helpers/{files,strings,errors,dirty_json,modules,defer,yaml}.py",
+      "sourcePath": "helpers/{files,strings,errors,dirty_json,modules,defer,yaml,secrets}.py",
       "path": "scripts/agent-zero-compat/helpers",
       "mode": "selectively-adapted",
       "scope": "Shared guest helper contracts; lazy imports in files/yaml and plugin-root file paths; local task/config/log/dependency adapters"
+    },
+    {
+      "repository": "https://github.com/agent0ai/agent-zero",
+      "commit": "a6e41ca5330af21371f15fc62798f09f0393eedb",
+      "license": "MIT",
+      "notice": "scripts/agent-zero-compat/LICENSE",
+      "sourcePath": "webui/js/AlpineStore.js",
+      "path": "scripts/agent-zero-compat/webui/js/AlpineStore.js",
+      "mode": "copied",
+      "scope": "Original Alpine store proxy; upstream bytes retained"
+    },
+    {
+      "repository": "https://github.com/agent0ai/agent-zero",
+      "commit": "a6e41ca5330af21371f15fc62798f09f0393eedb",
+      "license": "MIT",
+      "notice": "scripts/agent-zero-compat/webui/vendor/LICENSE",
+      "sourcePath": "webui/vendor/alpine/alpine.min.js",
+      "path": "scripts/agent-zero-compat/webui/vendor/alpine.min.js",
+      "mode": "copied",
+      "scope": "Original Alpine.js 3.14.9 distribution; Copyright Caleb Porzio and contributors; upstream bytes retained"
     }
   ]
 }

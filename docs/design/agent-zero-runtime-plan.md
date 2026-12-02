@@ -13,3 +13,5 @@
 变更只在 D:\OwnDesk\data\agent-zero-runtime；主部署和 C 盘既有工作区保持原状态。采用 ponytail 技能：复用现有 shell 动作/回执机制和成熟辅助模块，避免新执行架构。
 
 进度：第 1 阶段的共享运行层已实现，5 个原插件的 9 次操作、并发依赖准备、离线重启复用和准备失败阻止导入已通过。原任务 Shell 输入及恢复回执合同已验证。Linux 全部 233 个单元已核验，类型、lint、格式、生产构建与提交范围密钥扫描通过。原插件固定提交及剩余宿主接口见[兼容说明](../AGENT-ZERO-COMPATIBILITY.md)和[本轮证据](../evidence/agent-zero-runtime.json)。
+
+后续宿主适配记录：模型、记忆/会话、子代理、原 UI/API、生命周期/后台和依赖/数据升级按 [七项实施计划](agent-zero-host-services-plan.md) 完成代表插件实测。最终范围和源码门槛见 [宿主服务证据](../evidence/agent-zero-host-services.json)。本文件保留 PR #51 的共享运行层验收范围。

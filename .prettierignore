@@ -1,0 +1,3 @@
+# Preserve original vendored MIT sources byte for byte.
+scripts/agent-zero-compat/webui/vendor/
+scripts/agent-zero-compat/webui/js/AlpineStore.js

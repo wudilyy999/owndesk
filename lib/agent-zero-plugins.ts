@@ -1,3 +1,9 @@
+import {
+  pluginSecretKeys,
+  pluginConfigCredentials,
+  savePluginSecrets,
+} from "@/lib/agent-zero-secrets"
+import type { PoolClient } from "pg"
 import { z } from "zod"
 import { pool } from "@/db"
 import { HttpError } from "@/lib/errors"
@@ -12,6 +18,7 @@ import {
   pluginPackageSchema,
   pluginPath,
   parseAgentZeroCatalog,
+  type AgentZeroPluginPackage,
   type AgentZeroPluginInstallation,
   type AgentZeroPluginReference,
 } from "@/lib/agent-zero"
@@ -73,11 +80,44 @@ export async function installedAgentZeroPlugins(): Promise<
   const {
     rows: [row],
   } = await pool.query("SELECT value FROM settings WHERE key=$1", [registryKey])
-  return row ? z.array(pluginInstallationSchema).parse(JSON.parse(row.value)) : []
+  const items = row ? z.array(pluginInstallationSchema).parse(JSON.parse(row.value)) : []
+  return Promise.all(
+    items.map(async (item) => {
+      const pkg = await loadAgentZeroPackage(item.id, item.commit)
+      return {
+        ...item,
+        secretKeys: await pluginSecretKeys(item.id),
+        hasHooks: Object.hasOwn(pkg.files, "hooks.py"),
+        hookMethods: pkg.files["hooks.py"]
+          ? [
+              ...Buffer.from(pkg.files["hooks.py"], "base64")
+                .toString()
+                .matchAll(
+                  /^(?:async )?def (install|pre_update|post_update|uninstall)\(/gm
+                ),
+            ].map((match) => match[1])
+          : [],
+        preparationEntries: [
+          "requirements.txt",
+          "pyproject.toml",
+          "initialize.py",
+          "install.py",
+          "install.sh",
+          "setup.sh",
+        ].filter((name) => Object.hasOwn(pkg.files, name)),
+        uiEntries: Object.keys(pkg.files)
+          .filter((name) => /^webui\/.*[.]html$/.test(name))
+          .sort(),
+      }
+    })
+  )
 }
 
 async function changeInstallations(
-  mutate: (current: AgentZeroPluginInstallation[]) => AgentZeroPluginInstallation[]
+  mutate: (
+    current: AgentZeroPluginInstallation[],
+    client: PoolClient
+  ) => AgentZeroPluginInstallation[] | Promise<AgentZeroPluginInstallation[]>
 ) {
   const client = await pool.connect()
   try {
@@ -86,8 +126,9 @@ async function changeInstallations(
     const {
       rows: [row],
     } = await client.query("SELECT value FROM settings WHERE key=$1", [registryKey])
-    const next = mutate(
-      row ? z.array(pluginInstallationSchema).parse(JSON.parse(row.value)) : []
+    const next = await mutate(
+      row ? z.array(pluginInstallationSchema).parse(JSON.parse(row.value)) : [],
+      client
     )
     const enabled = next.filter((item) => item.enabled)
     if (enabled.length > 12)
@@ -106,7 +147,7 @@ async function changeInstallations(
   }
 }
 
-export async function installAgentZeroPlugin(
+export async function downloadAgentZeroPlugin(
   repository: string,
   ref = "HEAD",
   expectedName?: string
@@ -116,6 +157,19 @@ export async function installAgentZeroPlugin(
     repo = githubRepository(repository)
   } catch (error) {
     throw new HttpError(400, (error as Error).message)
+  }
+  if (expectedName && /^[a-f0-9]{40}$/.test(ref)) {
+    const cached = (
+      await pool.query("SELECT value FROM settings WHERE key=$1", [
+        packageKey(expectedName, ref),
+      ])
+    ).rows[0]
+    if (cached) {
+      const pkg = pluginPackageSchema.parse(JSON.parse(cached.value))
+      if (githubRepository(pkg.repository).toLowerCase() !== repo.toLowerCase())
+        throw new HttpError(409, "Another repository owns the cached plugin name")
+      return pkg
+    }
   }
   const commitData = z
     .object({ sha: z.string().regex(/^[a-f0-9]{40}$/) })
@@ -197,22 +251,22 @@ export async function installAgentZeroPlugin(
     "INSERT INTO settings(key,value,updated_at) VALUES($1,$2,now()) ON CONFLICT(key) DO NOTHING",
     [packageKey(pkg.id, pkg.commit), JSON.stringify(pkg)]
   )
-  return changeInstallations((current) => {
+  return pkg
+}
+
+export async function activateAgentZeroPlugin(
+  pkg: AgentZeroPluginPackage,
+  priorCommit?: string
+) {
+  return changeInstallations(async (current, client) => {
     const prior = current.find((item) => item.id === pkg.id)
     if (prior && prior.repository.toLowerCase() !== pkg.repository.toLowerCase())
       throw new HttpError(409, "Another repository already owns this plugin name")
-    if (prior?.commit === pkg.commit)
-      return current.map((item) =>
-        item.id === pkg.id
-          ? {
-              ...item,
-              skills: pkg.skills,
-              unsupported: pkg.unsupported,
-              runtime: 2,
-              pythonRequirements: pkg.pythonRequirements,
-            }
-          : item
-      )
+    if (prior && prior.commit !== priorCommit && prior.commit !== pkg.commit)
+      throw new HttpError(409, "Plugin version changed during installation")
+    const parsed = pluginConfigCredentials({ ...pkg.defaults, ...prior?.config })
+    if (Object.keys(parsed.secrets).length)
+      await savePluginSecrets(pkg.id, parsed.secrets, client)
     return [
       ...current.filter((item) => item.id !== pkg.id),
       {
@@ -223,12 +277,12 @@ export async function installAgentZeroPlugin(
         description: pkg.description,
         version: pkg.version,
         skills: pkg.skills,
-        runtime: 2,
+        runtime: 3,
         pythonRequirements: pkg.pythonRequirements,
         tools: pkg.tools,
         unsupported: pkg.unsupported,
-        config: prior?.config ?? pkg.defaults,
-        enabled: false,
+        config: parsed.config,
+        enabled: prior?.enabled ?? false,
       },
     ]
   })
@@ -239,15 +293,33 @@ export async function configureAgentZeroPlugin(
   enabled: boolean,
   config: Record<string, unknown>
 ) {
-  return changeInstallations((current) => {
+  const installed = (await installedAgentZeroPlugins()).find((item) => item.id === id)
+  if (!installed) throw new HttpError(404, "Plugin not installed")
+  const pkg = await loadAgentZeroPackage(installed.id, installed.commit)
+  const parsed = pluginConfigCredentials(config)
+  return changeInstallations(async (current, client) => {
     const prior = current.find((item) => item.id === id)
     if (!prior) throw new HttpError(404, "Plugin not installed")
-    if (enabled && !prior.tools.length && !prior.skills?.length)
+    if (
+      enabled &&
+      !prior.tools.length &&
+      !prior.skills?.length &&
+      !Object.hasOwn(pkg.files, "hooks.py") &&
+      !Object.keys(pkg.files).some(
+        (name) => name.startsWith("webui/") || name.startsWith("extensions/")
+      )
+    )
       throw new HttpError(
         400,
         "This plugin has no Python tools or bundled skill documents"
       )
-    return current.map((item) => (item.id === id ? { ...item, enabled, config } : item))
+    if (prior.commit !== installed.commit)
+      throw new HttpError(409, "Plugin version changed; refresh its configuration")
+    if (Object.keys(parsed.secrets).length)
+      await savePluginSecrets(id, parsed.secrets, client)
+    return current.map((item) =>
+      item.id === id ? { ...item, enabled, config: parsed.config } : item
+    )
   })
 }
 
@@ -271,10 +343,12 @@ export async function agentZeroPluginSnapshot(): Promise<AgentZeroPluginReferenc
         commit: item.commit,
         title: item.title,
         tools: item.tools,
-        ...(item.runtime === 2
-          ? { runtime: 2 as const, pythonRequirements: item.pythonRequirements }
+        extensionPoints: pkg.extensionPoints,
+        ...(item.runtime !== undefined
+          ? { runtime: item.runtime, pythonRequirements: item.pythonRequirements }
           : {}),
         config: item.config,
+        secretKeys: item.secretKeys,
         skills: item.skills ?? bundledSkills(Object.keys(pkg.files)),
         prompt: pkg.prompt,
       }
@@ -291,4 +365,8 @@ export async function agentZeroPluginSnapshot(): Promise<AgentZeroPluginReferenc
       "Enabled plugin prompts exceed 48,000 characters; disable unused plugins"
     )
   return references
+}
+
+export async function removeAgentZeroInstallation(id: string) {
+  return changeInstallations((current) => current.filter((item) => item.id !== id))
 }

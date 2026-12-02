@@ -14,12 +14,14 @@ export type TaskSupplement = {
   seq: number
   text: string
   attachments?: UploadReference[]
+  pluginMessageId?: string
 }
 
 export async function appendTaskSupplement(
   ownerId: string,
   taskId: string,
-  raw: unknown
+  raw: unknown,
+  pluginMessageId?: string
 ) {
   const input = taskSupplementSchema.parse(raw)
   const client = await pool.connect()
@@ -75,6 +77,7 @@ export async function appendTaskSupplement(
     )
     const seq = await appendEventInTransaction(client, taskId, key, "owner_supplement", {
       ...(attachments.length ? { attachments } : {}),
+      ...(pluginMessageId ? { pluginMessageId } : {}),
       text: input.text,
       message: input.text,
     })
@@ -94,7 +97,7 @@ export async function taskSupplements(
 ): Promise<TaskSupplement[]> {
   return (
     await pool.query<TaskSupplement>(
-      "SELECT seq,payload->>'text' AS text,payload->'attachments' AS attachments FROM task_events WHERE task_id=$1 AND type='owner_supplement' AND seq>$2 ORDER BY seq",
+      "SELECT seq,payload->>'text' AS text,payload->'attachments' AS attachments,payload->>'pluginMessageId' AS \"pluginMessageId\" FROM task_events WHERE task_id=$1 AND type='owner_supplement' AND seq>$2 ORDER BY seq",
       [taskId, after]
     )
   ).rows

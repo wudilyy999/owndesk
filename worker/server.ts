@@ -197,6 +197,15 @@ export async function startWorker() {
     await failStop(error)
   })
 
+  const pluginServices = (async () => {
+    while (!abort.signal.aborted) {
+      await (await import("./agent-zero-services")).pluginServiceTick(abort.signal)
+      await delay(2000, undefined, { signal: abort.signal })
+    }
+  })().catch(async (error) => {
+    if (!abort.signal.aborted) await failStop(error)
+  })
+
   async function shutdown() {
     server.close()
     abort.abort()
@@ -209,6 +218,7 @@ export async function startWorker() {
     await channels
     await wechat
     await idleWorkstations
+    await pluginServices
     await stopInstallationWorkstations()
     await waitForControlRequests()
     await DBOS.shutdown({ workflowCompletionTimeoutMS: 1000 })
@@ -231,6 +241,9 @@ export function workerHttpServer() {
         "/internal/versions/switch",
         "/internal/versions/official",
         "/internal/child-control",
+        "/internal/plugin-operation",
+        "/internal/plugin-uninstall",
+        "/internal/plugin-install",
         "/internal/source-review",
         "/internal/improvements",
         "/internal/improvement-trial",
@@ -249,12 +262,25 @@ export function workerHttpServer() {
           let size = 0
           for await (const chunk of req) {
             size += chunk.length
-            if (size > 16384) throw new HttpError(413, "Worker request too large")
+            if (size > (req.url === "/internal/plugin-operation" ? 65536 : 16384))
+              throw new HttpError(413, "Worker request too large")
             chunks.push(chunk)
           }
           const input = JSON.parse(Buffer.concat(chunks).toString())
           let result
-          if (req.url === "/internal/child-control") {
+          if (req.url === "/internal/plugin-install") {
+            result = await (
+              await import("@/lib/agent-zero-management")
+            ).installManagedAgentZeroPlugin(owner.userId, input)
+          } else if (req.url === "/internal/plugin-uninstall") {
+            result = await (
+              await import("@/lib/agent-zero-management")
+            ).uninstallAgentZeroPlugin(owner.userId, input)
+          } else if (req.url === "/internal/plugin-operation") {
+            result = await (
+              await import("@/lib/agent-zero-operations")
+            ).runPluginOperation(owner.userId, input)
+          } else if (req.url === "/internal/child-control") {
             result = await (
               await import("./task-children")
             ).ownerChildControl(owner.userId, input)

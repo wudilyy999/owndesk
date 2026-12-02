@@ -1,5 +1,13 @@
 # 实施状态
 
+## 2026-12-02：Agent Zero 插件宿主适配
+
+按模型 → 记忆/会话 → 子代理 → 配置/凭据 → 原 UI/API → 生命周期/后台 → 依赖/数据升级实现。原插件使用现有 Task、DBOS、模型费用与动作回执；插件界面操作进入同一队列。新增原 Alpine 面板、加密配置字段、持久 API 进程和后台恢复，原 install / pre_update / post_update / uninstall 在固定源码下执行。无新增 SQL 迁移或 npm 依赖。
+
+固定原插件的 Linux 实测包含摘要模型结果保存后中断并复用、跨任务记忆、真实子任务指导/回复/等待/取消、凭据真实请求、原 Todo 面板操作与请求去重、正式版本切换和逐文件备份验读、原 AG-UI 服务认证与 Worker 重启恢复、原 Caveman 聊天事件、原 Desearch/Neuro Core pyproject，以及原 Sentrysearch 下载 Python 3.12.11 后运行 CLI。Playwright CLI 使用官方已核对字节的浏览器资源，原脚本准备程序并实际渲染。
+
+收尾修复使插件接口等原 DBOS 工作流清理完成后返回，避免卸载和版本切换抢先移除运行容器；内部成功完成沿用通知静默规则，实测普通通知正向对照与去重。父子代理取消在同一事务标记。Linux 单元、源码检查、构建与最后回归的实际结果和失败保留见[本轮证据](evidence/agent-zero-host-services.json)；[兼容说明](AGENT-ZERO-COMPATIBILITY.md)逐项列出扩展范围。代码在独立 D 盘分支开发，生产部署保持原状态。
+
 ## 2026-11-08：个人 Agent 七项能力扩展
 
 聊天到任务连续性、完整记忆召回、五类文件输入、MCP/OAuth 与邮箱日历连接、聊天/事件自动化、用户示范教学已实现并合并 PR #13—#17、#19；跨应用流程已在 PR #20 实现，具体构建和验收状态见该 PR 的 CI。新代码沿用原 Task、DBOS、动作回执、控制代和未知效果复核。数据库迁移至 SQL0031，工作站镜像为 0.7.0 / guest6。当前电脑的独立 Node、PostgreSQL 与 Docker 环境在 D 盘，实际桌面验证使用 Linux CI。逐项入口、验收及提交见 [交付记录](DELIVERY-ROADMAP.md)。

@@ -1,0 +1,728 @@
+{
+  "date": "2026-12-02",
+  "status": "verified",
+  "baseline": "1ac4a12d614e8db85fdc178935e74ecfa5a1bdda",
+  "branch": "feat/agent-zero-host-services",
+  "environment": {
+    "os": "Ubuntu-24.04 on WSL",
+    "vmMemoryMiB": 4096,
+    "vmProcessors": 2,
+    "vmSwapMiB": 2048,
+    "workstationImage": "owndesk-workstation:0.7.0",
+    "productionChanged": false,
+    "cloudModelRequests": 0,
+    "externalAccountMessages": 0
+  },
+  "implementation": {
+    "runtime": "Existing Task / DBOS / model-attempt / action-receipt / workstation controller",
+    "newSqlMigrations": 0,
+    "newNpmDependencies": 0,
+    "pluginRuntime": 3,
+    "orderedStages": [
+      "model",
+      "memory_and_conversations",
+      "subagents",
+      "settings_and_secrets",
+      "original_ui_and_api",
+      "lifecycle_and_background_services",
+      "dependencies_and_data_upgrade"
+    ],
+    "automaticEvents": [
+      "monologue_start",
+      "system_prompt",
+      "message_loop_result",
+      "tool_execute_after",
+      "process_chain_end"
+    ]
+  },
+  "accepted": {
+    "model": {
+      "passed": true,
+      "taskId": "f64805e7-d4ee-4b93-89be-c0ed96fa61ef",
+      "plugin": "youtube_transcribe",
+      "commit": "9b9210ef76b36b4c908c95a427887bccc7745568",
+      "handlerRestartPoint": "model response committed before guest reply",
+      "originalSummaryBytes": 119,
+      "callsForOriginalSummary": 1,
+      "billedMicros": "120",
+      "cancellationStoppedModel": true,
+      "changedInputRejected": true,
+      "cloudModelRequests": 0
+    },
+    "memory": {
+      "passed": true,
+      "originalPluginWroteMemory": true,
+      "crossTaskRead": true,
+      "replayKeptOneRecord": true,
+      "metadataRetained": true,
+      "insertUpdateDelete": true,
+      "historyRead": true
+    },
+    "subagents": {
+      "passed": true,
+      "plugin": "a0_superordinates",
+      "commit": "232ba45abbd7a586fafe3ae6854dd452590c822e",
+      "originalSpawnListStop": true,
+      "originalGuideConsumed": true,
+      "originalReplyReturnedToParent": true,
+      "waitReturnedArtifact": true,
+      "activeCancellation": true,
+      "cancelledChildTaskId": "a56ac2bf-74d4-4e1e-9e99-de460ca60fc6",
+      "cancelledBeforeWrite": true,
+      "cancellationFamilyAtomic": true,
+      "cancellationFailureRolledBackEntireFamily": true,
+      "repeatedCancellationKeptOneEventPerTask": true,
+      "childTaskId": "7ed79fe6-0f53-4e5d-8ce1-9991726af624",
+      "fullAccessInherited": true,
+      "childArtifactBytes": 19,
+      "actualWorker": true
+    },
+    "credentials": {
+      "passed": true,
+      "plugin": "youcom_search",
+      "commit": "2f543aaf28d6db8a7fce29e3e63b2d6a916c5f40",
+      "originalSearchHttpCalls": 1,
+      "encryptedAtRest": true,
+      "hostSettingsReadWrite": true,
+      "outputAndReceiptsRedacted": true,
+      "splitStreamRedacted": true,
+      "credentialDelete": true,
+      "realExternalAccountRequests": 0
+    },
+    "compaction": {
+      "passed": true,
+      "summaryCalls": 3,
+      "totalModelCalls": 4,
+      "originalGoalRetained": true,
+      "savedSummaryReused": true
+    },
+    "ui": {
+      "passed": true,
+      "plugin": "todo_list",
+      "commit": "888b8c36327972c41a86e9a68a685f6f7c525ded",
+      "originalAlpineUi": true,
+      "originalApiCreateEditCompleteDelete": true,
+      "apiReplayKeptOneRecord": true,
+      "actualTaskWorker": true,
+      "originalDataBytes": 466,
+      "modelCalls": 0,
+      "browserErrors": [],
+      "ordinaryConversationsCreated": 0,
+      "originalConfigPanelSaved": true,
+      "internalCompletedOperations": 16,
+      "internalCompletionNotifications": 0,
+      "ordinaryNotificationQueuedOnce": true,
+      "notificationTransportAttempts": 0,
+      "syntheticNotificationControlTaskId": "015376ae-8db4-4381-a0f9-9a79663a7ecb",
+      "credentialStoredEncrypted": true,
+      "officialInstallUpgradeRollbackFlow": true,
+      "downgradeRequest": "f6ab9a26-4fce-41cb-98ea-0ffad8c7c47c",
+      "upgradeRequest": "1ccbefc1-c5ff-418e-b4f8-d3dc254cce41",
+      "originalTodoIdPreserved": "1173afc6-e7ac-4c26-9234-5443caf163ce",
+      "backupReadable": true,
+      "uninstallRemovedRuntimeAndPreservedBytes": true
+    },
+    "services": {
+      "passed": true,
+      "lifecyclePlugin": "caveman",
+      "lifecycleCommit": "abdb9ae05fd20342749fab1d316ed6e561e29f62",
+      "originalInstallPreUpdateUninstall": true,
+      "lifecycleTaskIds": [
+        "52834389-e2bb-49ef-b034-914b4fb56d82",
+        "bc705368-c57e-4f06-b3c0-80a2bac02ae9"
+      ],
+      "servicePlugin": "agui_provider",
+      "serviceCommit": "79fa0747a7b94fff457bce982a76263ba4b8f9ae",
+      "startTaskId": "3b65d78e-c8aa-4fe0-a5ec-20350fa532bd",
+      "originalApiStartedOriginalServer": true,
+      "beforeHealth": {
+        "status": "ok",
+        "protocol": "ag-ui",
+        "version": "0.1.0",
+        "active_runs": 0,
+        "running": true
+      },
+      "afterHealth": {
+        "status": "ok",
+        "protocol": "ag-ui",
+        "version": "0.1.0",
+        "active_runs": 0,
+        "running": true
+      },
+      "oldRunId": "service-ea9c002da5184e2fa565b41705769a95",
+      "newRunId": "service-b01c0ac93e084f5a8650c2981d82c72d",
+      "survivedCoreStop": true,
+      "workerRestartRecovered": true,
+      "stopTaskId": "afa6ae91-3caa-479c-b8f5-83ef27749650",
+      "desiredCleared": true,
+      "portClosed": true,
+      "modelRequests": 1,
+      "originalApiSharedPersistentState": true,
+      "originalApiStartRestored": true,
+      "originalExtensionTaskId": "186c998c-af03-4e0e-ba66-c300bd83fd14",
+      "originalSlashCommandAndPrompt": true,
+      "originalPerConversationMetrics": true,
+      "officialUninstallRemovedOwnRuntime": true,
+      "uninstallPreservedPluginData": true
+    },
+    "python": {
+      "passed": true,
+      "modelRequests": 0,
+      "pyprojectPlugin": "desearch",
+      "pyprojectCommit": "bc865589eebc5f729311e6db8efe0daab55932e1",
+      "resolved": {
+        "httpx": "0.28.1",
+        "mcp": "1.27.0"
+      },
+      "pepBuildPlugin": "neuro_core",
+      "pepBuildCommit": "70284f2cfed51f9b5ad2c7d369044d2e34d5e3cb",
+      "built": {
+        "builtPackage": "neuro-core",
+        "version": "1.1.0"
+      }
+    },
+    "alternatePython": {
+      "passed": true,
+      "modelRequests": 0,
+      "alternatePythonPlugin": "sentrysearch",
+      "alternatePythonCommit": "21ca126d04349c158397de150ace3b4f9a5dc232",
+      "alternatePython": {
+        "python": [3, 12, 11],
+        "originalCliHelpRendered": true,
+        "resolved": [
+          {
+            "name": "aiohappyeyeballs",
+            "version": "2.7.1"
+          },
+          {
+            "name": "aiohttp",
+            "version": "3.14.5"
+          },
+          {
+            "name": "aiohttp-retry",
+            "version": "2.9.1"
+          },
+          {
+            "name": "aiosignal",
+            "version": "1.4.0"
+          },
+          {
+            "name": "annotated-doc",
+            "version": "0.0.7"
+          },
+          {
+            "name": "annotated-types",
+            "version": "0.8.0"
+          },
+          {
+            "name": "anyio",
+            "version": "4.16.0"
+          },
+          {
+            "name": "attrs",
+            "version": "26.1.0"
+          },
+          {
+            "name": "bcrypt",
+            "version": "5.1.0"
+          },
+          {
+            "name": "build",
+            "version": "1.6.1"
+          },
+          {
+            "name": "certifi",
+            "version": "2026.11.20"
+          },
+          {
+            "name": "cffi",
+            "version": "2.1.1"
+          },
+          {
+            "name": "charset-normalizer",
+            "version": "3.5.3"
+          },
+          {
+            "name": "chromadb",
+            "version": "1.5.9"
+          },
+          {
+            "name": "click",
+            "version": "8.5.1"
+          },
+          {
+            "name": "cryptography",
+            "version": "51.0.0"
+          },
+          {
+            "name": "distro",
+            "version": "1.9.0"
+          },
+          {
+            "name": "durationpy",
+            "version": "0.12"
+          },
+          {
+            "name": "filelock",
+            "version": "4.3.2"
+          },
+          {
+            "name": "flatbuffers",
+            "version": "25.12.19"
+          },
+          {
+            "name": "frozenlist",
+            "version": "1.8.0"
+          },
+          {
+            "name": "fsspec",
+            "version": "2026.9.0"
+          },
+          {
+            "name": "google-auth",
+            "version": "2.63.2"
+          },
+          {
+            "name": "google-genai",
+            "version": "3.6.1"
+          },
+          {
+            "name": "googleapis-common-protos",
+            "version": "1.76.0"
+          },
+          {
+            "name": "grpcio",
+            "version": "1.86.0"
+          },
+          {
+            "name": "h11",
+            "version": "0.16.0"
+          },
+          {
+            "name": "hf-xet",
+            "version": "1.8.0"
+          },
+          {
+            "name": "httpcore",
+            "version": "1.0.9"
+          },
+          {
+            "name": "httpcore2",
+            "version": "2.17.0"
+          },
+          {
+            "name": "httptools",
+            "version": "0.9.0"
+          },
+          {
+            "name": "httpx",
+            "version": "0.29.0"
+          },
+          {
+            "name": "httpx2",
+            "version": "2.17.0"
+          },
+          {
+            "name": "huggingface_hub",
+            "version": "2.5.0"
+          },
+          {
+            "name": "idna",
+            "version": "3.20"
+          },
+          {
+            "name": "imageio-ffmpeg",
+            "version": "0.8.2"
+          },
+          {
+            "name": "importlib_resources",
+            "version": "7.1.0"
+          },
+          {
+            "name": "jsonschema",
+            "version": "4.26.0"
+          },
+          {
+            "name": "jsonschema-specifications",
+            "version": "2025.9.1"
+          },
+          {
+            "name": "kubernetes",
+            "version": "37.0.3"
+          },
+          {
+            "name": "markdown-it-py",
+            "version": "4.3.0"
+          },
+          {
+            "name": "mdurl",
+            "version": "0.1.2"
+          },
+          {
+            "name": "mmh3",
+            "version": "5.3.1"
+          },
+          {
+            "name": "multidict",
+            "version": "7.2.1"
+          },
+          {
+            "name": "numpy",
+            "version": "2.5.5"
+          },
+          {
+            "name": "oauthlib",
+            "version": "4.0.1"
+          },
+          {
+            "name": "onnxruntime",
+            "version": "1.32.0"
+          },
+          {
+            "name": "opentelemetry-api",
+            "version": "1.45.3"
+          },
+          {
+            "name": "opentelemetry-exporter-otlp-common",
+            "version": "0.66b3"
+          },
+          {
+            "name": "opentelemetry-exporter-otlp-proto-common",
+            "version": "1.45.3"
+          },
+          {
+            "name": "opentelemetry-exporter-otlp-proto-grpc",
+            "version": "1.45.3"
+          },
+          {
+            "name": "opentelemetry-proto",
+            "version": "1.45.3"
+          },
+          {
+            "name": "opentelemetry-sdk",
+            "version": "1.45.3"
+          },
+          {
+            "name": "opentelemetry-semantic-conventions",
+            "version": "0.66b3"
+          },
+          {
+            "name": "orjson",
+            "version": "3.13.0"
+          },
+          {
+            "name": "overrides",
+            "version": "7.7.0"
+          },
+          {
+            "name": "packaging",
+            "version": "26.4"
+          },
+          {
+            "name": "pip",
+            "version": "25.0.1"
+          },
+          {
+            "name": "propcache",
+            "version": "0.5.4"
+          },
+          {
+            "name": "protobuf",
+            "version": "6.33.6"
+          },
+          {
+            "name": "pyasn1",
+            "version": "0.6.5"
+          },
+          {
+            "name": "pyasn1_modules",
+            "version": "0.4.2"
+          },
+          {
+            "name": "pybase64",
+            "version": "1.5.2"
+          },
+          {
+            "name": "pycparser",
+            "version": "3.12"
+          },
+          {
+            "name": "pydantic",
+            "version": "2.14.4"
+          },
+          {
+            "name": "pydantic_core",
+            "version": "2.50.5"
+          },
+          {
+            "name": "pydantic-settings",
+            "version": "2.16.3"
+          },
+          {
+            "name": "Pygments",
+            "version": "2.21.0"
+          },
+          {
+            "name": "PyPika",
+            "version": "0.51.1"
+          },
+          {
+            "name": "pyproject_hooks",
+            "version": "1.3.3"
+          },
+          {
+            "name": "python-dateutil",
+            "version": "4.0.0"
+          },
+          {
+            "name": "python-dotenv",
+            "version": "1.2.4"
+          },
+          {
+            "name": "PyYAML",
+            "version": "6.0.4"
+          },
+          {
+            "name": "referencing",
+            "version": "0.37.0"
+          },
+          {
+            "name": "requests",
+            "version": "2.34.2"
+          },
+          {
+            "name": "requests-oauthlib",
+            "version": "2.0.0"
+          },
+          {
+            "name": "rich",
+            "version": "15.0.0"
+          },
+          {
+            "name": "rpds-py",
+            "version": "2026.9.1"
+          },
+          {
+            "name": "sentrysearch",
+            "version": "0.1.0"
+          },
+          {
+            "name": "shellingham",
+            "version": "1.5.4"
+          },
+          {
+            "name": "sniffio",
+            "version": "1.3.1"
+          },
+          {
+            "name": "tenacity",
+            "version": "9.1.4"
+          },
+          {
+            "name": "tokenizers",
+            "version": "0.23.3"
+          },
+          {
+            "name": "tqdm",
+            "version": "4.70.1"
+          },
+          {
+            "name": "truststore",
+            "version": "0.10.5"
+          },
+          {
+            "name": "typer",
+            "version": "0.29.3"
+          },
+          {
+            "name": "typing_extensions",
+            "version": "4.16.0"
+          },
+          {
+            "name": "typing-inspection",
+            "version": "0.4.5"
+          },
+          {
+            "name": "tzdata",
+            "version": "2026.6"
+          },
+          {
+            "name": "urllib3",
+            "version": "2.8.0"
+          },
+          {
+            "name": "uvicorn",
+            "version": "0.55.0"
+          },
+          {
+            "name": "uvloop",
+            "version": "0.23.0"
+          },
+          {
+            "name": "watchfiles",
+            "version": "1.3.0"
+          },
+          {
+            "name": "websocket-client",
+            "version": "1.9.2"
+          },
+          {
+            "name": "websockets",
+            "version": "17.4"
+          },
+          {
+            "name": "yarl",
+            "version": "1.25.1"
+          }
+        ]
+      }
+    },
+    "data": {
+      "passed": true,
+      "modelRequests": 0,
+      "upgradePlugin": "todo_list",
+      "priorCommit": "3ccf6296c4f495d5ced6dd1ae1bf5178f565908a",
+      "currentCommit": "888b8c36327972c41a86e9a68a685f6f7c525ded",
+      "beforeTodoId": "37716149-0335-4bed-9eac-bbe8f3799e51",
+      "afterTodoId": "af4ea11b-9887-499c-8df8-5350572278a7",
+      "backupReadable": true,
+      "oldVersionReadNewData": true,
+      "dataCountAfterRollback": 2
+    },
+    "browser": {
+      "passed": true,
+      "modelRequests": 0,
+      "browserResourceDownloadedAndVerified": true,
+      "browserResourceDownloadMethod": "Official CDN byte ranges, full bytes and upstream Content-MD5 checked; original initializer discovers the downloaded executable",
+      "systemPlugin": "a0_playwright_cli",
+      "systemCommit": "12fabe962446487e8c12a95db450986fae85c0b8",
+      "originalInitializerSucceeded": true,
+      "downloadUsedConfiguredProxy": false,
+      "browserBinary": "/home/agent/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome",
+      "actualBrowserRendered": true,
+      "preparedTestImage": "owndesk-workstation:0.7.0-a0-browser-fixture"
+    },
+    "legacyRuntime": {
+      "passed": true,
+      "plugins": 5,
+      "operations": 9,
+      "htmlBytes": 828788,
+      "offlineReuse": true,
+      "concurrentPreparation": true,
+      "preparationFailureBlockedImport": true,
+      "source": "runtime-legacy-final-1/result.json"
+    }
+  },
+  "verification": {
+    "linuxUnits": {
+      "passed": 235,
+      "failed": 0,
+      "seconds": 199.91134491,
+      "source": "unit-linux-final-current.log",
+      "finalSource": true
+    },
+    "linuxTypecheck": true,
+    "linuxLint": {
+      "errors": 0,
+      "warnings": 88,
+      "source": "lint-linux-final-current.log"
+    },
+    "formatCheck": {
+      "passed": true,
+      "source": "format-linux-final-current.log",
+      "preservedOriginalVendorWhitespace": true
+    },
+    "pythonBlack": {
+      "version": "25.1.0",
+      "files": 9,
+      "passed": true
+    },
+    "build": {
+      "passed": true,
+      "seconds": 148.59,
+      "peakProcessRssKiB": 1404232,
+      "heapLimitMiB": 1536,
+      "source": "build-linux-final-current.log",
+      "finalSource": true,
+      "warnings": [
+        "Existing noVNC target/top-level-await build warning",
+        "Better Auth cannot validate a deliberately unavailable build-placeholder database; actual schema/auth is verified with the isolated running UI database"
+      ]
+    },
+    "legacyWorkerReceiptRegression": true,
+    "vendoredOriginalBytes": true,
+    "commitSecretScanPending": false,
+    "atomicFamilyCancellation": true,
+    "cancellationFaultRolledBackFamily": true,
+    "internalCompletionNotificationsSuppressed": true,
+    "ordinaryOutboxPositiveControlAndReplay": true,
+    "commitSecretScan": {
+      "passed": true,
+      "findings": 0,
+      "scope": "Staged change set; subsequent commit range scanned separately",
+      "source": "secret-scan-staged-final.json"
+    },
+    "reviewedCodeMatchesLinuxSourceFiles": 62,
+    "latestProductionBuildUi": true,
+    "latestSourceLifecycleAfterCompletionFix": true
+  },
+  "retainedFailures": [
+    {
+      "suite": "ui-1 through ui-3",
+      "cause": "Linked dependency tree needed webpack in test source; previous failed attempts retained"
+    },
+    {
+      "suite": "ui-8",
+      "cause": "WSL global OOM killed chrome-headless during on-demand compilation; kernel and shutdown logs retained; verification now separates production compile and browser runtime"
+    },
+    {
+      "suite": "build-896m",
+      "cause": "Compilation passed, deliberately small heap exhausted during TypeScript; raised only task build heap to 1536 MiB"
+    },
+    {
+      "suite": "ui-9",
+      "cause": "Test CSS selector used unescaped Alpine attribute dot; corrected fixture locator"
+    },
+    {
+      "suite": "host-final-1",
+      "cause": "Memory fixture cleanup stopped the real Worker required by the combined subagent test; restricted cleanup to helper processes"
+    },
+    {
+      "suite": "ui-11",
+      "cause": "Uninstall raced with Worker final sidecar cleanup; operation API now waits for existing DBOS workflow SUCCESS"
+    },
+    {
+      "suite": "preparation-alternate-final-1",
+      "cause": "Direct managed-Python download timed out; configured available test proxy; real download and CLI subsequently passed"
+    },
+    {
+      "suite": "preparation-system-1 through system-3",
+      "cause": "Original Chromium downloader timed out; same official archive downloaded in HTTP byte ranges and checked with official Content-MD5 before original initializer and rendering"
+    },
+    {
+      "suite": "subagent-final-1",
+      "cause": "Fault-injection SQL delimiter was malformed before trigger creation; fixed test delimiter, then entire child and atomic-family cancellation check passed in subagent-final-2"
+    },
+    {
+      "suite": "final-typecheck-added-assertion",
+      "cause": "A newly added test accessed an unknown JSON property directly; changed the assertion to deep equality, final TypeScript and 235 units passed"
+    }
+  ],
+  "remainingCompatibility": [
+    "Additional framework/function decorator events and original main sidebar/topbar injections",
+    "Embedding-based semantic memory search",
+    "Original Agent profile/project templates and cross-plugin dependencies",
+    "Full external AG-UI RunAgent and SSE tool-event workflow",
+    "Relative/VCS dependencies, GPU extras and plugin-specific external accounts",
+    "Plugin-authored migrations for breaking data formats",
+    "Multipart uploads, WebSocket and arbitrary streaming plugin APIs beyond the verified JSON HTTP endpoints"
+  ],
+  "evidenceScope": "Only sanitized structured summaries are in the repository. Local raw logs, test databases, plugin caches and runtime resources are not bundled.",
+  "cleanup": {
+    "latestSuitesRemovedOwnContainersAndVolumes": true,
+    "interruptedTestVolumesRemoved": 2,
+    "interruptedDataArchiveReadable": true,
+    "interruptedDataArchiveBytes": 13269355,
+    "productionAndOtherWorktreesPreserved": true
+  }
+}

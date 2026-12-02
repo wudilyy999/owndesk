@@ -48,7 +48,12 @@ export type Decision = {
     missing: boolean
   }
   costMicros: number | null
-  compaction?: { through: number; continuation?: Continuation; memoryRevision?: string }
+  compaction?: {
+    through: number
+    continuation?: Continuation
+    memoryRevision?: string
+    pluginRequest?: string
+  }
   context?: { estimatedInput: number; through: number; model?: string }
   finishReason?: string
 }
@@ -366,17 +371,155 @@ async function decideOnRoute(
   }
 }
 
+// Plugin calls share the existing model admission, pricing, cancellation and receipt ledger.
+// A task-event sequence reserves a distinct advisor identity alongside child requests.
+export async function pluginModelDecision(
+  taskId: string,
+  segmentNo: number,
+  sequence: number,
+  history: ModelMessage[],
+  plugin: { id: string; actionNo: number; requestNo: number },
+  signal?: AbortSignal
+) {
+  const parsed = z
+    .array(
+      z.object({
+        role: z.enum(["system", "user", "assistant"]),
+        content: z.string(),
+      })
+    )
+    .parse(history) as ModelMessage[]
+  const options = { ...plugin, signal }
+  const known = (
+    await pool.query(
+      "SELECT status FROM task_model_decisions WHERE task_id=$1 AND segment_no=$2 AND decision_no=$3",
+      [taskId, -segmentNo, -sequence]
+    )
+  ).rows[0]
+  if (known && known.status !== "retryable")
+    return requestDecision(
+      taskId,
+      segmentNo,
+      -sequence,
+      parsed,
+      undefined,
+      undefined,
+      undefined,
+      false,
+      options
+    )
+  const [task] = await db.select().from(tasks).where(eq(tasks.id, taskId))
+  const removed = await withdrawnMemory(task.agentId)
+  const historyInput = removed.messages(parsed)
+  const window =
+    task.configSnapshot.contextWindowTokens ??
+    modelContextWindow(task.configSnapshot.model)
+  const budget = inputBudget(window, DEFAULT_CONTEXT_LIMITS.output)
+  const requestKey = `${segmentNo}:${sequence}`
+  const saved = (
+    await pool.query<{ result: Decision }>(
+      "SELECT result FROM task_model_decisions WHERE task_id=$1 AND segment_no=$2 AND status='succeeded' AND result->'compaction'->>'pluginRequest'=$3 ORDER BY decision_no DESC LIMIT 1",
+      [taskId, -segmentNo, requestKey]
+    )
+  ).rows[0]?.result
+  let checkpoint: ContextCheckpoint | undefined =
+    saved && saved.compaction?.memoryRevision === removed.revision
+      ? {
+          through: saved.compaction.through,
+          summary: validateContextSummary(saved.text, saved.calls, saved.finishReason),
+        }
+      : undefined
+  const goalIndex = historyInput.findLastIndex((message) => message.role === "user")
+  let view = contextMessages(historyInput, goalIndex, checkpoint)
+  while (estimateContextTokens(view) > budget) {
+    const pinned = estimateContextTokens(
+      historyInput.filter(
+        (message, index) => message.role === "system" || index === goalIndex
+      )
+    )
+    const plan = planContextCompaction(
+      historyInput,
+      goalIndex,
+      checkpoint,
+      budget - 2048,
+      budget - pinned
+    )
+    if (!plan)
+      throw new Error(
+        "Pinned/recent plugin input exceeds the configured context window; send a smaller chunk"
+      )
+    const projection = estimateContextTokens(
+      contextMessages(historyInput, goalIndex, {
+        through: plan.through,
+        summary: "x".repeat(12000),
+      })
+    )
+    if ((!plan.more && projection > budget) || projection >= estimateContextTokens(view))
+      throw new Error("Plugin history cannot fit after compaction; send a smaller chunk")
+    const { appendEvent } = await import("@/lib/task-events")
+    const number = await appendEvent(
+      task.id,
+      `plugin-compaction:${requestKey}:${plan.through}`,
+      "plugin_compaction",
+      { plugin: plugin.id, through: plan.through }
+    )
+    const compacted = await requestDecision(
+      taskId,
+      segmentNo,
+      number,
+      plan.messages,
+      undefined,
+      {
+        through: plan.through,
+        memoryRevision: removed.revision,
+        pluginRequest: requestKey,
+      },
+      undefined,
+      false,
+      options
+    )
+    if (compacted.kind !== "decision") return compacted
+    checkpoint = {
+      through: plan.through,
+      summary: validateContextSummary(
+        compacted.text,
+        compacted.calls,
+        compacted.finishReason
+      ),
+    }
+    view = contextMessages(historyInput, goalIndex, checkpoint)
+  }
+  return requestDecision(
+    taskId,
+    segmentNo,
+    -sequence,
+    view,
+    undefined,
+    undefined,
+    { estimatedInput: estimateContextTokens(view), through: checkpoint?.through ?? 0 },
+    false,
+    options
+  )
+}
+
 async function requestDecision(
   taskId: string,
   segmentNo: number,
   decisionNo: number,
   history: ModelMessage[],
   route?: { model: string; fallback: string | null },
-  compaction?: { through: number; continuation?: Continuation; memoryRevision?: string },
+  compaction?: {
+    through: number
+    continuation?: Continuation
+    memoryRevision?: string
+    pluginRequest?: string
+  },
   context?: Decision["context"],
-  child = false
+  child = false,
+  plugin?: { id: string; actionNo: number; requestNo: number; signal?: AbortSignal }
 ): Promise<Decision | { kind: "request"; requestId: string } | { kind: "capacity" }> {
-  const key = [taskId, segmentNo, decisionNo]
+  const ledgerSegment = plugin ? -segmentNo : segmentNo
+  const key = [taskId, ledgerSegment, decisionNo]
   const previous = (
     await pool.query<{ status: string; result: Decision; attempts: number }>(
       "SELECT status,result,attempts FROM task_model_decisions WHERE task_id=$1 AND segment_no=$2 AND decision_no=$3",
@@ -393,6 +536,7 @@ async function requestDecision(
     await createTaskRequest(taskId, segmentNo, requestId, "budget", {
       purpose: "model_retry",
       decisionNo,
+      ...(plugin ? { modelSegmentNo: ledgerSegment, plugin: plugin.id } : {}),
       message:
         "The model request was interrupted before a response was saved. The provider may have billed it. Continue only if you accept another request.",
     })
@@ -435,6 +579,59 @@ async function requestDecision(
       custom: await getCustomPrices(intent),
     })
     const month = await monthlyUsage(task.ownerId, intent)
+    const rootId = task.configSnapshot.pluginParent?.rootTaskId
+    const scoped = rootId
+      ? (
+          await intent.query(
+            "SELECT id,budget,cancel_requested_at FROM tasks WHERE id=$1 AND owner_id=$2",
+            [rootId, task.ownerId]
+          )
+        ).rows[0]
+      : null
+    if (scoped?.cancel_requested_at) throw new TaskCancelled()
+    const hasPluginFamily =
+      plugin ||
+      scoped ||
+      (
+        await intent.query(
+          "SELECT 1 FROM tasks WHERE config_snapshot->'pluginParent'->>'rootTaskId'=$1 LIMIT 1",
+          [task.id]
+        )
+      ).rowCount
+    if (hasPluginFamily) {
+      const scopeId = scoped?.id ?? task.id
+      const budget = scoped?.budget ?? task.budget
+      const usage = (
+        await intent.query(
+          `SELECT count(DISTINCT(task_id,segment_no,decision_no))::int AS steps, count(*) FILTER(WHERE COALESCE(reconciled_cost_micros,cost_micros) IS NULL)::int AS unknown,
+         COALESCE(sum(COALESCE(reconciled_cost_micros,cost_micros)),0)::text AS spent FROM task_model_attempts WHERE task_id IN(SELECT id FROM tasks WHERE id=$1 OR config_snapshot->'pluginParent'->>'rootTaskId'=$1)`,
+          [scopeId]
+        )
+      ).rows[0]
+      const capped =
+        (budget.maxSteps != null && usage.steps >= budget.maxSteps) ||
+        (budget.maxCostMicros != null &&
+          (!price || usage.unknown || Number(usage.spent) >= budget.maxCostMicros))
+      if (capped) {
+        const requestId = `${taskId}-plugin-limits-${segmentNo}-${decisionNo}`
+        await createTaskRequest(
+          taskId,
+          segmentNo,
+          requestId,
+          "budget",
+          {
+            purpose: "limits",
+            ...(plugin ? { plugin: plugin.id } : {}),
+            ...(scoped ? { scopeTaskId: scopeId } : {}),
+            message: "Plugin model call reached the configured task allowance",
+            usage,
+          },
+          intent
+        )
+        await intent.query("COMMIT")
+        return { kind: "request", requestId }
+      }
+    }
     const block = monthlyBlock(month, price)
     if (block) {
       const {
@@ -477,19 +674,24 @@ async function requestDecision(
     await appendEventInTransaction(
       intent,
       taskId,
-      `model-started:${segmentNo}:${decisionNo}:${previous?.attempts ?? 0}`,
+      `model-started:${ledgerSegment}:${decisionNo}:${previous?.attempts ?? 0}`,
       "model_started",
       {
         decisionNo,
         model: spec,
         ...(child ? { actor: "workstation_child" } : {}),
-        phase: compaction
-          ? "context_compaction"
-          : task.configSnapshot.workflowCompilation
-            ? "workflow_compilation"
-            : task.configSnapshot.workflowExecution
-              ? "workflow_repair"
-              : "agent",
+        ...(plugin
+          ? { plugin: plugin.id, actionNo: plugin.actionNo, requestNo: plugin.requestNo }
+          : {}),
+        phase: plugin
+          ? "plugin_model"
+          : compaction
+            ? "context_compaction"
+            : task.configSnapshot.workflowCompilation
+              ? "workflow_compilation"
+              : task.configSnapshot.workflowExecution
+                ? "workflow_repair"
+                : "agent",
         ...(task.configSnapshot.workflowExecution
           ? { workflowId: task.configSnapshot.workflowExecution.versionId }
           : {}),
@@ -522,8 +724,9 @@ async function requestDecision(
       const agent = agentTurn({
         ...prompt,
         model: await createModel(spec, credentials),
-        tools: compaction ? {} : toolsForTask(task.configSnapshot, child),
+        tools: compaction || plugin ? {} : toolsForTask(task.configSnapshot, child),
         ...(!compaction &&
+        !plugin &&
         (task.configSnapshot.workflowCompilation || task.configSnapshot.workflowExecution)
           ? { toolChoice: "required" as const }
           : {}),
@@ -531,7 +734,11 @@ async function requestDecision(
       })
       const result = await agent.generate({
         messages,
-        abortSignal: AbortSignal.any([signal, AbortSignal.timeout(240000)]),
+        abortSignal: AbortSignal.any([
+          signal,
+          ...(plugin?.signal ? [plugin.signal] : []),
+          AbortSignal.timeout(240000),
+        ]),
       })
       const usage = z
         .object({
@@ -640,7 +847,7 @@ async function requestDecision(
     await appendEventInTransaction(
       client,
       taskId,
-      `model-result:${segmentNo}:${decisionNo}`,
+      `model-result:${ledgerSegment}:${decisionNo}`,
       "model_decision",
       {
         decisionNo,
@@ -651,13 +858,18 @@ async function requestDecision(
         ...(decision.compaction ? { compaction: decision.compaction } : {}),
         ...(decision.context ? { context: decision.context } : {}),
         ...(child ? { actor: "workstation_child" } : {}),
-        phase: compaction
-          ? "context_compaction"
-          : task.configSnapshot.workflowCompilation
-            ? "workflow_compilation"
-            : task.configSnapshot.workflowExecution
-              ? "workflow_repair"
-              : "agent",
+        ...(plugin
+          ? { plugin: plugin.id, actionNo: plugin.actionNo, requestNo: plugin.requestNo }
+          : {}),
+        phase: plugin
+          ? "plugin_model"
+          : compaction
+            ? "context_compaction"
+            : task.configSnapshot.workflowCompilation
+              ? "workflow_compilation"
+              : task.configSnapshot.workflowExecution
+                ? "workflow_repair"
+                : "agent",
       }
     )
     await client.query("COMMIT")
