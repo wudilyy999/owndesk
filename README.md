@@ -131,19 +131,20 @@ Every feature has a place in the sidebar.
 <p align="center"><a href="docs/media/owndesk-demo.mp4"><img src="docs/media/owndesk-demo.webp" alt="OwnDesk demo: a chat request, a finished task with a file, the Activity page, memory, routines, long-term goals, a self-improvement ready to go live, and a version history with an automatic rollback" width="100%"></a></p>
 <p align="center"><sub>22 seconds, sped up. <a href="docs/media/owndesk-demo.mp4">Open the full-quality video</a>.</sub></p>
 
-| Feature                         | Where to find it                       | What you get                                                                            |
-| ------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------- |
-| **Chat**                        | **Chat**                               | Talk, send images and files, dictate. When something needs doing, it offers to do it.   |
-| **Tasks on its own computer**   | **Tasks**                              | A real desktop you can watch and take over. Files from each task are ready to download. |
-| **Activity**                    | **Activity**                           | What it read, its diary, and what it saved in its free time; peek at its screen.        |
-| **Memory**                      | **Memory**                             | What it remembers about you. Edit or delete anything.                                   |
-| **Scheduled tasks**             | **Scheduled tasks**                    | Jobs that run on a schedule or when something changes.                                  |
-| **Long-term goals**             | **Long-term goals**                    | Work that takes days, done in rounds, with limits you set.                              |
-| **Library**                     | **Library**                            | Search chats, tasks, and documents; follow up on email threads.                         |
-| **Playbooks and workflows**     | **Playbooks** · **Computer workflows** | Save a job that went well and reuse it next time.                                       |
-| **Self-improvement & versions** | **Self-improvement** · **Versions**    | Ask for features; go live or switch back in one click.                                  |
-| **Chat apps & phone**           | **Settings → Messaging apps**          | Telegram, QQ, and WeChat. Install it on your phone as an app with notifications.        |
-| **Language**                    | Sidebar footer · **Settings → Model**  | English or Simplified Chinese; your choice is remembered.                               |
+| Feature                         | Where to find it                            | What you get                                                                                                                                              |
+| ------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Chat**                        | **Chat**                                    | Talk, send images and files, dictate. When something needs doing, it offers to do it.                                                                     |
+| **Tasks on its own computer**   | **Tasks**                                   | A real desktop you can watch and take over. Files from each task are ready to download.                                                                   |
+| **Activity**                    | **Activity**                                | What it read, its diary, and what it saved in its free time; peek at its screen.                                                                          |
+| **Memory**                      | **Memory**                                  | What it remembers about you. Edit or delete anything.                                                                                                     |
+| **Scheduled tasks**             | **Scheduled tasks**                         | Jobs that run on a schedule or when something changes.                                                                                                    |
+| **Long-term goals**             | **Long-term goals**                         | Work that takes days, done in rounds, with limits you set.                                                                                                |
+| **Library**                     | **Library**                                 | Search chats, tasks, and documents; follow up on email threads.                                                                                           |
+| **Playbooks and workflows**     | **Playbooks** · **Computer workflows**      | Save a job that went well and reuse it next time.                                                                                                         |
+| **Self-improvement & versions** | **Self-improvement** · **Versions**         | Ask for features; go live or switch back in one click.                                                                                                    |
+| **Chat apps & phone**           | **Settings → Messaging apps**               | Telegram, QQ, and WeChat. Install it on your phone as an app with notifications.                                                                          |
+| **Community plugins**           | **Settings → Agent Zero community plugins** | Run original Python-tool plugins with saved configuration and automatic Python dependency preparation. [Compatibility](docs/AGENT-ZERO-COMPATIBILITY.md). |
+| **Language**                    | Sidebar footer · **Settings → Model**       | English or Simplified Chinese; your choice is remembered.                                                                                                 |
 
 <table>
   <tr>

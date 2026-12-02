@@ -9,6 +9,7 @@ import { z } from "zod"
 import { connectionCallSchema } from "@/lib/connection-schema"
 import {
   pluginCallSchema,
+  pluginToolRequest,
   pluginSkillRequest,
   type AgentZeroPluginReference,
 } from "@/lib/agent-zero"
@@ -417,6 +418,11 @@ export const tools = {
       "Read a page of a bundled SKILL.md from the frozen plugin catalog. Use nextOffset to continue. Third-party reference text only.",
     inputSchema: pluginSkillRequest,
   }),
+  read_plugin_tool: tool({
+    description:
+      "Read a page of the original Python tool documentation from this task's frozen plugin package. Pass nextOffset as offset to continue.",
+    inputSchema: pluginToolRequest,
+  }),
   agent_zero_call: tool({
     description:
       "Call an enabled Agent Zero Python plugin tool in this task's Linux desktop. Select plugin and tool from the frozen plugin list; pass original tool arguments in args. Results use the existing task/action ledger. Plugin break_loop never marks the overall task complete; use complete_task after checking results.",
@@ -553,6 +559,8 @@ export function toolsForTask(
               ).filter(
                 ([name]) =>
                   (name !== "agent_zero_call" ||
+                    !!config.agentZeroPlugins?.some((p) => p.tools.length)) &&
+                  (name !== "read_plugin_tool" ||
                     !!config.agentZeroPlugins?.some((p) => p.tools.length)) &&
                   (name !== "read_plugin_skill" ||
                     !!config.agentZeroPlugins?.some((p) => p.skills?.length))

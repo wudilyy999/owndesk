@@ -1,13 +1,15 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { spawnSync } from "node:child_process"
-import { mkdtempSync, readFileSync, writeFileSync, mkdirSync } from "node:fs"
+import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, cpSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import {
   allowedPluginCall,
   selectPluginFiles,
   readBundledSkill,
+  readPluginTool,
+  pluginPythonRequirements,
   githubRepository,
   inspectAgentZeroPlugin,
   pluginPath,
@@ -155,6 +157,7 @@ test("guest bridge executes original Tool/Response and plugin-relative imports, 
   mkdirSync(path.join(root, "tools"))
   mkdirSync(path.join(root, "helpers"))
   const bridge = readFileSync("scripts/agent-zero-bridge.py", "utf8")
+  cpSync("scripts/agent-zero-compat", path.join(root, ".pa-runtime"), { recursive: true })
   writeFileSync(path.join(root, ".pa-bridge.py"), bridge)
   writeFileSync(path.join(root, "helpers/local.py"), "VALUE = 'original-module'\n")
   writeFileSync(
@@ -243,4 +246,133 @@ test("skill-only plugin: discover, enable read-only access, page original text a
   assert.throws(() => readBundledSkill({ ...ref, commit: "b".repeat(40) }, pkg, request))
   assert.throws(() => readBundledSkill({ ...ref, skills: [] }, pkg, request))
   assert.throws(() => readBundledSkill(ref, pkg, { ...request, path: "LICENSE" }))
+})
+
+test("Python dependencies and long tool references are frozen without running plugin imports", () => {
+  const body = "Documentation " + "x".repeat(30000)
+  const source = files({
+    "plugin.yaml": "name: example",
+    "tools/echo.py":
+      "from pydantic import BaseModel\nfrom helpers import files\nfrom helpers.tool import Tool",
+    "requirements.txt": "# plugin versions\npydantic>=2.12,<3\nhttpx==0.28.1\n",
+    "prompts/agent.system.tool.echo.md": body,
+  })
+  const parsed = inspectAgentZeroPlugin(
+    source,
+    "https://github.com/example/plugin",
+    commit
+  )
+  assert.equal(parsed.runtime, 2)
+  assert.deepEqual(
+    parsed.pythonRequirements,
+    ["httpx==0.28.1", "pydantic>=2.12,<3", "PyYAML==6.0.2", "simpleeval==1.0.3"].sort()
+  )
+  assert(parsed.prompt.length < 24000)
+  assert(parsed.prompt.includes("read_plugin_tool"))
+  let offset: number | null = 0
+  let text = ""
+  do {
+    const result = readPluginTool({ ...parsed, config: {} }, parsed, {
+      plugin: parsed.id,
+      tool: "echo",
+      offset,
+    })
+    text += result.text
+    offset = result.nextOffset
+  } while (offset !== null)
+  assert.equal(text, body)
+  assert.throws(() =>
+    readPluginTool({ ...parsed, config: {}, commit: "b".repeat(40) }, parsed, {
+      plugin: parsed.id,
+      tool: "echo",
+      offset: 0,
+    })
+  )
+  const unsupported = pluginPythonRequirements(
+    files({ "requirements.txt": "-e .\nhttps://example.test/package.whl\n" })
+  )
+  assert.equal(unsupported.unsupported, true)
+  assert.deepEqual(unsupported.requirements, [])
+  const marked = [
+    "httpx>=0.27; python_version < '3.13'",
+    "httpx==0.28.1; python_version >= '3.13'",
+  ]
+  assert.deepEqual(
+    pluginPythonRequirements(
+      files({
+        "runtime/client.py": "import httpx",
+        "requirements.txt": marked.join("\n"),
+      })
+    ).requirements,
+    marked.sort()
+  )
+  assert.deepEqual(
+    pluginPythonRequirements(
+      files({ "tools/check.py": "from python.helpers import files" })
+    ).requirements,
+    ["PyYAML==6.0.2", "simpleeval==1.0.3"]
+  )
+})
+
+test("shared helper contracts persist context/config, resolve prompts and reuse inherited Tool classes", () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "pa-a0-runtime-"))
+  mkdirSync(path.join(root, "tools"))
+  mkdirSync(path.join(root, "helpers"))
+  mkdirSync(path.join(root, "prompts"))
+  cpSync("scripts/agent-zero-compat", path.join(root, ".pa-runtime"), { recursive: true })
+  writeFileSync(
+    path.join(root, ".pa-bridge.py"),
+    readFileSync("scripts/agent-zero-bridge.py", "utf8")
+  )
+  writeFileSync(path.join(root, "prompts/echo.md"), "Hello {{who}}")
+  writeFileSync(
+    path.join(root, "helpers/parent.py"),
+    `from helpers.tool import Tool, Response, coerce_bool
+from helpers import files, plugins
+from helpers.dirty_json import DirtyJson
+from helpers.print_style import PrintStyle
+class Parent(Tool):
+ async def execute(self, **kwargs):
+  current=self.agent.context.get_data('count') or 0
+  self.agent.context.set_data('count',current+1)
+  config=plugins.get_plugin_config('example',agent=self.agent)
+  plugins.save_plugin_config('example','','',{'saved':current+1})
+  assert plugins.get_plugin_config('missing',agent=self.agent) is None
+  assert self.loop_data.current_tool is self
+  await self.set_progress('working')
+  assert self.nice_key('file_name')=='File name'
+  PrintStyle.info('Checking files')
+  body=self.agent.read_prompt('echo.md',who=config['name'])
+  files.write_file('output.txt',body)
+  return Response(message=body+':'+str(current+1)+':'+str(config.get('saved',0))+':'+str(coerce_bool('false',True)),break_loop=False)
+`
+  )
+  writeFileSync(
+    path.join(root, "tools/echo.py"),
+    "from usr.plugins.example.helpers.parent import Parent\n"
+  )
+  for (const count of [1, 2]) {
+    const run = spawnSync(
+      process.platform === "win32" ? "python" : "python3",
+      [path.join(root, ".pa-bridge.py")],
+      {
+        encoding: "utf8",
+        input: JSON.stringify({
+          plugin: "example",
+          tool: "echo",
+          config: { name: "OwnDesk" },
+          args: {},
+          context_id: "ctx1",
+          agent_name: "OwnDesk",
+        }),
+        env: { ...process.env, PA_ACTION_ID: `ctx1-a${count}` },
+      }
+    )
+    assert.equal(run.status, 0, run.stderr)
+    const result = JSON.parse(
+      readFileSync(path.join(root, `.pa-results/ctx1-a${count}.json`), "utf8")
+    )
+    assert.equal(result.message, `Hello OwnDesk:${count}:${count - 1}:False`)
+    assert.equal(readFileSync(path.join(root, "output.txt"), "utf8"), "Hello OwnDesk")
+  }
 })

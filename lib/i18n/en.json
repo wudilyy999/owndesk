@@ -1,4 +1,11 @@
 {
+  "Agent Zero 界面扩展": "Agent Zero UI extensions",
+  "Agent Zero 生命周期钩子": "Agent Zero lifecycle hooks",
+  "Agent Zero 专属 API": "Agent Zero-specific APIs",
+  "Agent Zero 配置与子 Agent": "Agent Zero profiles and subagents",
+  "安装脚本／pyproject 环境（需在工作站单独准备）": "Install scripts / pyproject environments (prepare separately in the workstation)",
+  "requirements.txt 中的相对路径或非 PyPI 依赖": "Local paths or non-PyPI dependencies in requirements.txt",
+  "首次调用会自动准备 Python 依赖：{0}": "Python dependencies are prepared automatically on first use: {0}",
   "启用插件": "Enable plugin",
   "技能说明（{0}）": "Skill documents ({0})",
   "/ 缓存 ${0}": "/ cache ${0}",

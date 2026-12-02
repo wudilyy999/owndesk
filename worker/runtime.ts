@@ -67,7 +67,12 @@ import {
 import { trackActivity } from "./activity"
 import { executeMemoryTool } from "./memory"
 import { executeLifeTool, lifePathAllowed, LIFE_DIR } from "./life"
-import { readBundledSkill, pluginSkillRequest } from "@/lib/agent-zero"
+import {
+  readBundledSkill,
+  pluginSkillRequest,
+  pluginToolRequest,
+  readPluginTool,
+} from "@/lib/agent-zero"
 import { loadAgentZeroPackage } from "@/lib/agent-zero-plugins"
 import { executeAgentZeroTool } from "./agent-zero"
 import { listVault } from "@/lib/vault"
@@ -720,6 +725,22 @@ async function runTool(
         }
       )
     return result
+  }
+  if (toolName === "read_plugin_tool") {
+    const request = pluginToolRequest.parse(input)
+    const ref = task.configSnapshot.agentZeroPlugins?.find(
+      (p) => p.id === request.plugin && p.tools.includes(request.tool)
+    )
+    if (!ref || task.configSnapshot.workstationChannel === "desktop")
+      return { ok: false, output: { error: "Plugin tool is not enabled for this task" } }
+    return {
+      ok: true,
+      output: readPluginTool(
+        ref,
+        await loadAgentZeroPackage(ref.id, ref.commit),
+        request
+      ),
+    }
   }
   if (toolName === "read_plugin_skill") {
     const request = pluginSkillRequest.parse(input)

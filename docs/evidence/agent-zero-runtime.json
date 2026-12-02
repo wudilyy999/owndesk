@@ -1,0 +1,347 @@
+{
+  "date": "2026-12-02",
+  "baseCommit": "49b0f1d9e83a380567e4b15270a2ffd165657d66",
+  "scope": "Shared Python helper/tool runtime and dependency preparation; original-plugin operation tests",
+  "cloudModelRequests": 0,
+  "realAccountConnections": 0,
+  "operations": {
+    "passed": true,
+    "image": "owndesk-workstation:0.7.0",
+    "plugins": 5,
+    "calls": 9,
+    "results": [
+      {
+        "plugin": "rg",
+        "commit": "66e6d6ddf6ef115985ac60a2c1f79bb56c36b010",
+        "operation": "rg",
+        "verified": {
+          "output": "./readme.txt\n1:needle original plugin"
+        }
+      },
+      {
+        "plugin": "todo_list",
+        "commit": "888b8c36327972c41a86e9a68a685f6f7c525ded",
+        "operation": "todo_create_task",
+        "verified": {
+          "id": "de760e42-8b66-4e04-95f3-fb704f8b39f5"
+        }
+      },
+      {
+        "plugin": "todo_list",
+        "commit": "888b8c36327972c41a86e9a68a685f6f7c525ded",
+        "operation": "todo_get_tasks",
+        "verified": {
+          "count": 1,
+          "ids": ["de760e42-8b66-4e04-95f3-fb704f8b39f5"]
+        }
+      },
+      {
+        "plugin": "caveman",
+        "commit": "abdb9ae05fd20342749fab1d316ed6e561e29f62",
+        "operation": "compress_text",
+        "verified": {
+          "originalTokens": 310,
+          "savedTokens": 61,
+          "outputTokens": 249,
+          "outputCharacters": 999
+        }
+      },
+      {
+        "plugin": "tree_sitter",
+        "commit": "278864a9ae24f9429c9ad619a2a37c9e933386f6",
+        "operation": "tree_sitter:symbols",
+        "verified": {
+          "language": "python",
+          "path": "/home/agent/code/example.py",
+          "definitions": [
+            {
+              "name": "add",
+              "kind": "Function",
+              "signature": "def add(a, b):"
+            }
+          ]
+        }
+      },
+      {
+        "plugin": "tree_sitter",
+        "commit": "278864a9ae24f9429c9ad619a2a37c9e933386f6",
+        "operation": "tree_sitter:symbols",
+        "verified": {
+          "language": "python",
+          "path": "/home/agent/code/example.py",
+          "definitions": [
+            {
+              "name": "add",
+              "kind": "Function",
+              "signature": "def add(a, b):"
+            }
+          ]
+        }
+      },
+      {
+        "plugin": "archify",
+        "commit": "0fcc0e154e7bb65487dbcd6448b67fece05878b8",
+        "operation": "archify_diagram",
+        "verified": {
+          "ok": true,
+          "bytes": 828788,
+          "checks": "9/9"
+        }
+      },
+      {
+        "plugin": "tree_sitter",
+        "commit": "278864a9ae24f9429c9ad619a2a37c9e933386f6",
+        "operation": "tree_sitter:index",
+        "verified": {
+          "candidateFiles": 1,
+          "indexedFiles": 1,
+          "definitions": 1,
+          "symbols": 1,
+          "failedFiles": 0,
+          "errors": []
+        }
+      },
+      {
+        "plugin": "tree_sitter",
+        "commit": "278864a9ae24f9429c9ad619a2a37c9e933386f6",
+        "operation": "tree_sitter:search",
+        "verified": {
+          "query": "add",
+          "matches": [
+            {
+              "name": "add",
+              "path": "example.py",
+              "kind": "Function",
+              "language": "python"
+            }
+          ]
+        }
+      }
+    ],
+    "htmlBytes": 828788,
+    "offlineReuseAfterRestart": true,
+    "concurrentPreparation": true,
+    "preparationFailureBlockedImport": true,
+    "parserAssets": {
+      "version": "v1.15.8",
+      "source": "https://github.com/xberg-io/tree-sitter-language-pack/releases/tag/v1.15.8",
+      "prefetched": true,
+      "reason": "Original GitHub parser download timed out; official asset cache supplied for the operation test"
+    },
+    "cleanup": {
+      "container": "owndesk-a0-runtime-03c48a94",
+      "removed": true
+    },
+    "strictIndexCheck": {
+      "files": 1,
+      "definitions": 1,
+      "failedFiles": 0,
+      "errors": [],
+      "searchResult": "add in example.py"
+    }
+  },
+  "importOnlySurvey": {
+    "candidateFiles": 458,
+    "toolPackages": 101,
+    "baseline": {
+      "tools": 458,
+      "loadable": 198,
+      "packages": 101,
+      "allLoadable": 44,
+      "someLoadable": 54
+    },
+    "sharedHelpers": {
+      "tools": 458,
+      "loadable": 210,
+      "packages": 101,
+      "allLoadable": 50,
+      "someLoadable": 60
+    },
+    "withPreparedCommonDependencies": {
+      "tools": 458,
+      "loadable": 351,
+      "packages": 101,
+      "allLoadable": 65,
+      "someLoadable": 73
+    },
+    "regressions": 0,
+    "remainingFailureGroups": [
+      {
+        "reason": "ValueError:Tool module has no helpers.tool.Tool entrypoint",
+        "count": 21
+      },
+      {
+        "reason": "ImportError:helpers:settings",
+        "count": 16
+      },
+      {
+        "reason": "ModuleNotFoundError:helpers.secrets",
+        "count": 14
+      },
+      {
+        "reason": "ModuleNotFoundError:plugins",
+        "count": 9
+      },
+      {
+        "reason": "ImportError:agent:UserMessage",
+        "count": 8
+      },
+      {
+        "reason": "CalledProcessError:Command '['/tmp/owndesk-common/.pa-python/3.13-454c9370a33731a1/bin/python', '-m', 'pip', 'install', 'slack-sdk>=3.0,<4']' returned non-zero exit status 1.",
+        "count": 7
+      },
+      {
+        "reason": "ImportError:helpers:persist_chat",
+        "count": 4
+      },
+      {
+        "reason": "ModuleNotFoundError:usr.plugins.qmd",
+        "count": 4
+      },
+      {
+        "reason": "ImportError:helpers:chat_media",
+        "count": 3
+      },
+      {
+        "reason": "ModuleNotFoundError:helpers.fasta2a_client",
+        "count": 3
+      },
+      {
+        "reason": "ModuleNotFoundError:mcp",
+        "count": 3
+      },
+      {
+        "reason": "ModuleNotFoundError:helpers.tool_policy",
+        "count": 2
+      },
+      {
+        "reason": "ModuleNotFoundError:helpers.state_monitor_integration",
+        "count": 1
+      },
+      {
+        "reason": "ModuleNotFoundError:helpers.tools",
+        "count": 1
+      },
+      {
+        "reason": "ModuleNotFoundError:helpers.notification",
+        "count": 1
+      },
+      {
+        "reason": "ModuleNotFoundError:usr.plugins._graph_memory",
+        "count": 1
+      },
+      {
+        "reason": "ModuleNotFoundError:langextract",
+        "count": 1
+      },
+      {
+        "reason": "ModuleNotFoundError:neuro_core",
+        "count": 1
+      },
+      {
+        "reason": "ModuleNotFoundError:memory_lifecycle",
+        "count": 1
+      },
+      {
+        "reason": "ModuleNotFoundError:helpers.api",
+        "count": 1
+      },
+      {
+        "reason": "ImportError:helpers:subagents",
+        "count": 1
+      },
+      {
+        "reason": "ImportError:helpers:git",
+        "count": 1
+      },
+      {
+        "reason": "ModuleNotFoundError:langchain_core",
+        "count": 1
+      },
+      {
+        "reason": "ImportError:helpers:ws_manager",
+        "count": 1
+      },
+      {
+        "reason": "ImportError:helpers:ephemeral_images",
+        "count": 1
+      }
+    ],
+    "method": "Separate Python import/instantiate processes in a disposable offline workstation; no helper success stubs; no execute()"
+  },
+  "hostContracts": [
+    "Byte-identical legacy Shell input",
+    "Protocol-2 frozen dependency input",
+    "Recovered Shell receipt without preparation or import",
+    "Preparation failure returned as rejection before plugin import",
+    "Nonzero tool exit enters original effect review"
+  ],
+  "validation": {
+    "windowsFocusedUnits": {
+      "passed": 9,
+      "failed": 0
+    },
+    "linuxFullUnits": {
+      "verified": 233,
+      "initialPasses": 231,
+      "initialCRLFFailures": 2,
+      "correctedLFSourceRetestPasses": 5,
+      "productFixRequired": false
+    },
+    "typecheck": "passed",
+    "lint": "passed; baseline warnings retained",
+    "format": "passed",
+    "build": {
+      "passed": true,
+      "seconds": 118.16,
+      "runtime": "Linux Node 24.20.0",
+      "cloudModelRequests": 0
+    },
+    "secretScan": {
+      "tool": "gitleaks 8.30.1",
+      "scope": "staged changes",
+      "passed": true,
+      "findings": 0,
+      "generatedIndexIdentifiersOmittedFromPublicReport": true
+    },
+    "windowsTypecheck": "passed",
+    "changedFileLint": "passed; one existing unused controller warning",
+    "finalLinuxChecks": {
+      "focusedUnits": 9,
+      "workerContract": "passed",
+      "typecheck": "passed"
+    }
+  },
+  "retainedFailures": [
+    {
+      "file": "linux-units.log",
+      "reason": "Windows Git archive exported CRLF and two source-line comparisons failed; re-exported Linux verification copy with LF; no production-source changes required"
+    },
+    {
+      "file": "typecheck-before-mock-option-fix.log",
+      "reason": "Installed Node type declarations require namedExports for mock.module; reverted the test option to match the pinned declarations"
+    },
+    {
+      "file": "operations-3/failure.json",
+      "reason": "Parser cache copied from Windows was mode 777; copied official assets to private agent-owned directory"
+    },
+    {
+      "file": "tree-source-timeout.json",
+      "reason": "Original parser download failed due to network timeout"
+    },
+    {
+      "file": "operations-5/result.json",
+      "reason": "Broad index fixture also included readme.txt, whose vimdoc parser was absent offline; preserved partial result, split the Python fixture directory and asserted zero failed files and exact search results"
+    }
+  ],
+  "remainingHostServices": [
+    "Model/utility requests through OwnDesk ledger",
+    "Memory and other task contexts",
+    "Agent Zero secrets/settings/services",
+    "Subagent and lifecycle event adapters",
+    "Alpine UI / API handlers",
+    "Long-running processes / install-uninstall lifecycle"
+  ],
+  "localEvidenceDirectory": "D:/OwnDesk/evidence/agent-zero-runtime-20261202",
+  "productionDeployment": false
+}
