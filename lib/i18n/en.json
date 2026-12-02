@@ -1,4 +1,6 @@
 {
+  "启用插件": "Enable plugin",
+  "技能说明（{0}）": "Skill documents ({0})",
   "/ 缓存 ${0}": "/ cache ${0}",
   "API 地址": "API URL",
   "CSV 列": "CSV columns",

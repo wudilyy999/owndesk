@@ -216,7 +216,10 @@ export function AgentZeroPlugins() {
                     !!busy ||
                     !item.commit ||
                     installed.some(
-                      (row) => row.id === item.id && row.commit === item.commit
+                      (row) =>
+                        row.id === item.id &&
+                        row.commit === item.commit &&
+                        row.skills !== undefined
                     )
                   }
                   onClick={() =>
@@ -236,7 +239,10 @@ export function AgentZeroPlugins() {
                     : busy === item.id
                       ? t("安装中…")
                       : installed.some(
-                            (row) => row.id === item.id && row.commit === item.commit
+                            (row) =>
+                              row.id === item.id &&
+                              row.commit === item.commit &&
+                              row.skills !== undefined
                           )
                         ? t("已安装")
                         : t("安装")}
@@ -275,7 +281,7 @@ export function AgentZeroPlugins() {
                 type="button"
                 size="sm"
                 variant={item.enabled ? "outline" : "default"}
-                disabled={!!busy || !item.tools.length}
+                disabled={!!busy || (!item.tools.length && !item.skills?.length)}
                 onClick={() =>
                   void mutate(
                     "PATCH",
@@ -286,8 +292,8 @@ export function AgentZeroPlugins() {
               >
                 {item.enabled
                   ? t("停用")
-                  : item.tools.length
-                    ? t("启用工具")
+                  : item.tools.length || item.skills?.length
+                    ? t("启用插件")
                     : t("需适配")}
               </Button>
             </div>
@@ -300,6 +306,18 @@ export function AgentZeroPlugins() {
                 item.tools.join("、") || t("无 Python 工具入口")
               )}
             </p>
+            {!!item.skills?.length && (
+              <details className="text-xs">
+                <summary>{t("技能说明（{0}）", item.skills.length)}</summary>
+                <ul>
+                  {item.skills.map((path) => (
+                    <li className="break-all" key={path}>
+                      {path}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
             {item.unsupported.length > 0 && (
               <p className="text-xs leading-5 text-muted-foreground">
                 {t("当前未接入：{0}", item.unsupported.map(displayText).join("；"))}。
