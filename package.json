@@ -127,7 +127,11 @@
     "test:restore": "tsx tests/restore.ts",
     "test:versions": "tsx tests/versions.ts",
     "snapshot": "node scripts/snapshot.mjs",
-    "test:connections:ui": "tsx tests/connections-ui.ts"
+    "test:connections:ui": "tsx tests/connections-ui.ts",
+    "test:agent-zero:host": "node --import ./tests/setup-env.mjs --import tsx tests/agent-zero-host.ts",
+    "test:agent-zero:ui": "node --import ./tests/setup-env.mjs --import tsx tests/agent-zero-ui.ts",
+    "test:agent-zero:services": "node --import ./tests/setup-env.mjs --import tsx tests/agent-zero-services.ts",
+    "test:agent-zero:preparation": "node --import ./tests/setup-env.mjs --import tsx tests/agent-zero-preparation.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "4.0.78",

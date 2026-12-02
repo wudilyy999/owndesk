@@ -154,7 +154,11 @@ export async function executeAction(
   input: Record<string, unknown>,
   expectedEpoch?: number,
   authorizeDispatch?: (attemptNo: number) => Promise<DispatchAuthorization>,
-  ownerMessageSeq?: number
+  ownerMessageSeq?: number,
+  backend?: {
+    prepare: (epoch: number) => Promise<{ bootId: string; epoch: number }>
+    call: <T = Record<string, unknown>>(route: string, body: unknown) => Promise<T>
+  }
 ): Promise<ActionResult> {
   if (!Object.hasOwn(routes, kind)) throw new Error(`Unknown workstation tool ${kind}`)
   if (["vault_fill", "payment_submit"].includes(kind) && !authorizeDispatch)
@@ -247,6 +251,12 @@ export async function executeAction(
       task.configSnapshot.lifeSession ? "life" : "errand"
     )
   await assertAgentControl(taskId, task.agentId)
+  const actionController = <T = Record<string, unknown>>(route: string, body: unknown) =>
+    backend ? backend.call<T>(route, body) : controller<T>(task.agentId, route, body)
+  if (backend) {
+    const sandbox = await backend.prepare(workspace.epoch)
+    workspace = { ...workspace, bootId: sandbox.bootId, epoch: sandbox.epoch }
+  }
   if (task.configSnapshot.workstationChannel === "desktop") {
     const key = `desktop-environment:${segmentNo}:${workspace.bootId}`
     if (
@@ -358,7 +368,7 @@ export async function executeAction(
   }
 
   let status = statusSchema.parse(
-    await controller(task.agentId, "/action-status", { id: attempt.dispatch_id })
+    await actionController("/action-status", { id: attempt.dispatch_id })
   )
   if (
     kind === "vault_fill" &&
@@ -423,7 +433,7 @@ export async function executeAction(
       [...key, attempt.attempt_no, attempt.dispatch_id, attempt.epoch, attempt.boot_id]
     )
     status = statusSchema.parse(
-      await controller(task.agentId, "/action-status", { id: attempt.dispatch_id })
+      await actionController("/action-status", { id: attempt.dispatch_id })
     )
   }
   if (!status.found) {
@@ -460,7 +470,7 @@ export async function executeAction(
         output: { error: release.rejected, rejectedBeforeEffect: true },
       })
     // A stable dispatch ID deduplicates an earlier request that is still arriving at this boot.
-    await controller(task.agentId, "/actions", {
+    await actionController("/actions", {
       id: attempt.dispatch_id,
       kind: routes[kind],
       params: {
@@ -481,7 +491,7 @@ export async function executeAction(
     )
     if (state.cancel_requested_at) throw new TaskCancelled()
     status = statusSchema.parse(
-      await controller(task.agentId, "/action-status", { id: attempt.dispatch_id })
+      await actionController("/action-status", { id: attempt.dispatch_id })
     )
     if (status.status === "succeeded") {
       if (interruptedShell(kind, status.result!))

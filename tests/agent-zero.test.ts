@@ -69,12 +69,11 @@ test("official index entries without commits remain visible and nullable tags do
   assert.equal(result[1].commit, commit)
 })
 
-test("source inspection retains native tools/prompts/defaults and reports unsupported extensions without importing code", () => {
+test("source inspection retains native tools/prompts/defaults without executing hooks or UI code", () => {
   assert.deepEqual(pkg.tools, ["echo"])
   assert.equal(pkg.prompt, "echo accepts text")
   assert.deepEqual(pkg.defaults, { prefix: "hello" })
-  assert(pkg.unsupported.includes("Agent Zero 界面扩展"))
-  assert(pkg.unsupported.includes("Agent Zero 生命周期钩子"))
+  assert.deepEqual(pkg.unsupported, [])
 })
 
 test("external paths, repository origins, duplicate YAML keys and reserved plugin names fail at the boundary", () => {
@@ -190,7 +189,7 @@ class Echo(Tool):
         env: { ...process.env, PA_ACTION_ID: `task_1-s1-a${count}` },
       }
     )
-    assert.equal(result.status, 0, result.stderr)
+    assert.equal(result.status, 0, result.stderr?.slice(-4000))
     const receipt = JSON.parse(
       readFileSync(path.join(root, `.pa-results/task_1-s1-a${count}.json`), "utf8")
     )
@@ -213,7 +212,14 @@ test("skill-only plugin: discover, enable read-only access, page original text a
   const selected = selectPluginFiles(Object.keys(entries).map((path) => ({ path })))
   assert.deepEqual(
     selected.map((e) => e.path),
-    ["plugin.yaml", "default_config.yaml", file, "LICENSE"]
+    [
+      "plugin.yaml",
+      "default_config.yaml",
+      file,
+      "webui/index.html",
+      "hooks.py",
+      "LICENSE",
+    ]
   )
   const pkg = inspectAgentZeroPlugin(
     Object.fromEntries(selected.map(({ path }) => [path, entries[path]])),
@@ -225,7 +231,7 @@ test("skill-only plugin: discover, enable read-only access, page original text a
   const config = { agentZeroPlugins: [ref] }
   assert.deepEqual(ref.skills, [file])
   assert.deepEqual(ref.defaults, {})
-  assert(pkg.unsupported.includes("Agent Zero 生命周期钩子"))
+  assert.deepEqual(pkg.unsupported, [])
   assert("read_plugin_skill" in toolsForTask(config))
   assert(!("agent_zero_call" in toolsForTask(config)))
   assert(
@@ -262,7 +268,7 @@ test("Python dependencies and long tool references are frozen without running pl
     "https://github.com/example/plugin",
     commit
   )
-  assert.equal(parsed.runtime, 2)
+  assert.equal(parsed.runtime, 3)
   assert.deepEqual(
     parsed.pythonRequirements,
     ["httpx==0.28.1", "pydantic>=2.12,<3", "PyYAML==6.0.2", "simpleeval==1.0.3"].sort()
@@ -368,11 +374,59 @@ class Parent(Tool):
         env: { ...process.env, PA_ACTION_ID: `ctx1-a${count}` },
       }
     )
-    assert.equal(run.status, 0, run.stderr)
+    assert.equal(run.status, 0, run.stderr?.slice(-4000))
     const result = JSON.parse(
       readFileSync(path.join(root, `.pa-results/ctx1-a${count}.json`), "utf8")
     )
     assert.equal(result.message, `Hello OwnDesk:${count}:${count - 1}:False`)
     assert.equal(readFileSync(path.join(root, "output.txt"), "utf8"), "Hello OwnDesk")
   }
+})
+
+test("event callbacks keep Tool Response independent of Flask Response and use directory entrypoints", () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "owndesk-a0-event-"))
+  cpSync("scripts/agent-zero-compat", path.join(root, ".pa-runtime"), { recursive: true })
+  writeFileSync(
+    path.join(root, ".pa-bridge.py"),
+    readFileSync("scripts/agent-zero-bridge.py")
+  )
+  const folder = path.join(root, "extensions", "python", "system_prompt")
+  mkdirSync(folder, { recursive: true })
+  writeFileSync(
+    path.join(folder, "check.py"),
+    `from helpers.extension import Extension
+class Check(Extension):
+ async def execute(self,system_prompt,**kwargs):system_prompt.append("ORIGINAL_EXTENSION_RESULT")
+`
+  )
+  const code = `import asyncio,importlib.util,pathlib,sys,types,json
+r=pathlib.Path(sys.argv[1]);s=importlib.util.spec_from_file_location("bridge",r/".pa-bridge.py");b=importlib.util.module_from_spec(s);sys.modules[s.name]=b;s.loader.exec_module(b)
+request={"plugin":"example","context_id":"example","agent_name":"Example","config":{}};b.install_runtime(request,r);agent=b.Agent(request,r)
+result=asyncio.run(b.run_operation({"operation":{"kind":"event","entry":"system_prompt","input":{"system_prompt":["initial"],"user_message":{"id":"input-1","text":"hello"}}}},r))
+assert result["additional"]["event"]["system_prompt"]==["initial","ORIGINAL_EXTENSION_RESULT"]
+assert agent.loop_data.user_message.output_text()=="hello"
+agent.set_data("live",object());assert agent.get_data("live") is not None;agent.set_data("stable",{"value":1});assert json.loads(agent.state_path.read_text())=={"stable":{"value":1}}
+`
+  const run = spawnSync(
+    process.platform === "win32" ? "python" : "python3",
+    ["-c", code, root],
+    { encoding: "utf8" }
+  )
+  assert.equal(run.status, 0, run.stderr?.slice(-4000))
+})
+
+test("credential aliases expand native nested values with quotes and Unicode intact", () => {
+  const code = `import importlib.util,json,sys,types
+s=importlib.util.spec_from_file_location("secret_adapter",sys.argv[1]);m=importlib.util.module_from_spec(s);sys.modules[s.name]=m;s.loader.exec_module(m)
+secret='quoted\\" value\\\\ with 中文'
+context=types.SimpleNamespace(host=types.SimpleNamespace(secret_values={"TOKEN":secret},call=lambda method,params:{"TOKEN":secret}))
+manager=m.SecretsManager(context);value=manager.expand({"nested":["Bearer §§secret(TOKEN)",{"token":"§§secret(TOKEN)"}]})
+assert value["nested"][0]=="Bearer "+secret and value["nested"][1]["token"]==secret
+`
+  const result = spawnSync(
+    process.platform === "win32" ? "python" : "python3",
+    ["-c", code, "scripts/agent-zero-compat/helpers/secrets.py"],
+    { encoding: "utf8" }
+  )
+  assert.equal(result.status, 0, result.stderr)
 })

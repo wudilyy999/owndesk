@@ -1,0 +1,64 @@
+:root {
+  color-scheme: dark;
+  --color-background: #151a23;
+  --color-panel: #202735;
+  --color-text: #edf0f7;
+  --color-text-secondary: #aab5c7;
+  --color-border: #384253;
+  --color-accent: #8faeff;
+  --color-primary: #8faeff;
+  --color-success: #79c7a4;
+  --color-error: #ef8d95;
+  --color-warning: #e7c182;
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --border-radius: 8px;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  background: var(--color-background);
+  color: var(--color-text);
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+  margin: 0;
+  padding: 16px;
+}
+input,
+select,
+textarea {
+  background: #171e2b;
+  color: inherit;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 8px;
+}
+button,
+.btn {
+  color: inherit;
+  background: var(--color-panel);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.btn-ok {
+  background: #405c9e;
+}
+a {
+  color: var(--color-accent);
+}
+#plugin-notice {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  max-width: 80%;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-panel);
+  border-radius: 8px;
+}

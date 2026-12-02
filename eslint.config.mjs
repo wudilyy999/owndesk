@@ -30,5 +30,7 @@ export default defineConfig([
     "docs/**",
     "next-env.d.ts",
     "workstation/**",
+    "scripts/agent-zero-compat/webui/vendor/**",
+    "scripts/agent-zero-compat/webui/js/AlpineStore.js",
   ]),
 ])

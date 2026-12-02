@@ -877,6 +877,10 @@ export const tasks = pgTable(
       connections?: import("@/lib/connection-schema").ConnectionReference[]
       attachments?: import("@/lib/uploads").UploadReference[]
       companionContext?: import("@/lib/companion/task-context").CompanionTaskContext
+      pluginContextId?: string
+      pluginMessageId?: string
+      pluginParent?: { taskId: string; rootTaskId: string }
+      pluginOperation?: import("@/lib/agent-zero").PluginOperation
       agentZeroPlugins?: AgentZeroPluginReference[]
       manuals?: ManualReference[]
       manualCompilation?: ManualCompilation

@@ -18,20 +18,22 @@ export async function agentSnapshot(
   agent: Agent,
   ownerId: string,
   timeZone?: string,
-  requireModel = true
+  requireModel = true,
+  requireConfiguredModel = true
 ) {
   const runtime = agent.model === "fixture/durable-report" ? "fixture" : "agent"
   const model = !requireModel
     ? "workflow/deterministic"
     : runtime === "fixture"
       ? agent.model!
-      : await resolveModelSpec(agent.model)
+      : ((await resolveModelSpec(agent.model)) ??
+        (!requireConfiguredModel ? "custom/unconfigured" : null))
   if (!model)
     throw new HttpError(
       409,
       "Configure a provider and choose a model in Settings before submitting a task"
     )
-  if (runtime === "agent" && requireModel) {
+  if (runtime === "agent" && requireModel && requireConfiguredModel) {
     const parsed = parseModelSpec(model)
     if (!parsed || !(await isProviderConfigured(parsed.provider)))
       throw new HttpError(409, "The selected model provider is not configured")

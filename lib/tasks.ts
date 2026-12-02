@@ -60,9 +60,25 @@ async function preemptLifeSessions(ownerId: string, agentId: string) {
   for (const row of rows) await requestCancellation(ownerId, row.id)
 }
 
-export async function submitTask(ownerId: string, source: string, raw: TaskInput) {
+export async function submitTask(
+  ownerId: string,
+  source: string,
+  raw: TaskInput,
+  pluginParent?: {
+    taskId: string
+    segmentNo: number
+    contextId?: string
+    messageId?: string
+  },
+  pluginOperation?: import("@/lib/agent-zero").PluginOperation,
+  pluginCredentials?: Record<string, string>
+) {
   const input = taskInputSchema.parse(raw)
-  const { clientRequestId: requestKey, ...payload } = input
+  let credentials = pluginCredentials ?? {}
+  const { clientRequestId: requestKey, ...taskPayload } = input
+  const payload = pluginOperation
+    ? JSON.parse(JSON.stringify({ ...taskPayload, pluginOperation }))
+    : taskPayload
   const previous = await pool.query<SubmittedTask>(
     "SELECT id,thread_id,thread_turn,request_payload FROM tasks WHERE owner_id=$1 AND source=$2 AND request_key=$3",
     [ownerId, source, requestKey]
@@ -84,7 +100,8 @@ export async function submitTask(ownerId: string, source: string, raw: TaskInput
     agent,
     ownerId,
     input.timeZone,
-    !input.workflowExecution || input.workflowExecution.allowRepair === true
+    !input.workflowExecution || input.workflowExecution.allowRepair === true,
+    !pluginOperation
   )
   if (
     input.workstationAccess &&
@@ -111,6 +128,89 @@ export async function submitTask(ownerId: string, source: string, raw: TaskInput
     )
       throw new HttpError(400, "子代理完整权限仅适用于主人确认的普通任务")
     config.fullAccessChildren = true
+  }
+  if (pluginParent) {
+    const [parent] = await db
+      .select()
+      .from(tasks)
+      .where(and(eq(tasks.id, pluginParent.taskId), eq(tasks.ownerId, ownerId)))
+    if (
+      source !== "plugin_child" ||
+      !parent ||
+      parent.status !== "running" ||
+      parent.cancelRequestedAt ||
+      parent.activeSegment !== pluginParent.segmentNo
+    )
+      throw new HttpError(409, "Plugin parent is no longer running this assignment")
+    config.model = parent.configSnapshot.model
+    config.workstationAccess = parent.configSnapshot.workstationAccess ?? "standard"
+    if (parent.configSnapshot.preauthorizedActions) config.preauthorizedActions = true
+    else delete config.preauthorizedActions
+    config.agentZeroPlugins = parent.configSnapshot.agentZeroPlugins
+    if (pluginParent.contextId) config.pluginContextId = pluginParent.contextId
+    if (pluginParent.messageId) config.pluginMessageId = pluginParent.messageId
+    config.pluginParent = {
+      taskId: parent.id,
+      rootTaskId: parent.configSnapshot.pluginParent?.rootTaskId ?? parent.id,
+    }
+  }
+  if (pluginOperation) {
+    if (source !== "plugin_service" || config.runtime !== "agent")
+      throw new HttpError(400, "Plugin operations require the ordinary agent runtime")
+    const { loadAgentZeroPackage, installedAgentZeroPlugins } =
+      await import("@/lib/agent-zero-plugins")
+    const { validatePluginOperation, pluginReferenceSchema } =
+      await import("@/lib/agent-zero")
+    if (pluginOperation.commit) {
+      const pkg = await loadAgentZeroPackage(
+        pluginOperation.plugin,
+        pluginOperation.commit
+      )
+      const current = (await installedAgentZeroPlugins()).find(
+        (item) => item.id === pkg.id
+      )
+      if (current && current.repository.toLowerCase() !== pkg.repository.toLowerCase())
+        throw new HttpError(409, "Plugin repository changed")
+      config.agentZeroPlugins = [
+        pluginReferenceSchema.parse({
+          ...pkg,
+          runtime: 3,
+          secretKeys: current?.secretKeys ?? [],
+          config: { ...pkg.defaults, ...current?.config },
+        }),
+      ]
+      if (pluginOperation.priorCommit && pluginOperation.priorCommit !== pkg.commit) {
+        const old = await loadAgentZeroPackage(pkg.id, pluginOperation.priorCommit)
+        config.agentZeroPlugins.push(
+          pluginReferenceSchema.parse({
+            ...old,
+            runtime: 3,
+            secretKeys: current?.secretKeys ?? [],
+            config: current?.config ?? old.defaults,
+          })
+        )
+      }
+    }
+    const reference = config.agentZeroPlugins?.find(
+      (item) => item.id === pluginOperation.plugin
+    )
+    if (!reference)
+      throw new HttpError(400, "Enable this plugin before using its interface")
+    config.pluginOperation = validatePluginOperation(
+      await loadAgentZeroPackage(reference.id, reference.commit),
+      pluginOperation
+    )
+    const { pluginConfigCredentials } = await import("@/lib/agent-zero-secrets")
+    for (const item of config.agentZeroPlugins ?? []) {
+      const safe = pluginConfigCredentials(item.config)
+      item.config = safe.config
+      credentials = { ...safe.secrets, ...credentials }
+      item.secretKeys = [
+        ...new Set([...(item.secretKeys ?? []), ...Object.keys(credentials)]),
+      ]
+    }
+    config.preauthorizedActions = true
+    config.workstationAccess = "full"
   }
   config.historyPrivacy = (await withdrawnMemory(agent.id)).revision
   if (input.desktopCoordinateMode)
@@ -347,6 +447,21 @@ export async function submitTask(ownerId: string, source: string, raw: TaskInput
           "Workflow execution uses its immutable version's bound completion contract"
         )
     }
+    if (pluginParent) {
+      const parent = (
+        await client.query(
+          "SELECT status,cancel_requested_at,active_segment FROM tasks WHERE id=$1 AND owner_id=$2 FOR UPDATE",
+          [pluginParent.taskId, ownerId]
+        )
+      ).rows[0]
+      if (
+        !parent ||
+        parent.status !== "running" ||
+        parent.cancel_requested_at ||
+        parent.active_segment !== pluginParent.segmentNo
+      )
+        throw new HttpError(409, "Plugin parent stopped before child admission")
+    }
     const taskId = randomUUID()
     const inserted = await client.query<{ id: string }>(
       `
@@ -389,9 +504,21 @@ export async function submitTask(ownerId: string, source: string, raw: TaskInput
         reused: true,
       }
     }
+    if (pluginOperation && Object.keys(credentials).length)
+      await (
+        await import("@/lib/agent-zero-secrets")
+      ).savePluginSecrets(pluginOperation.plugin, credentials, client)
+    if (pluginParent)
+      await appendEventInTransaction(
+        client,
+        pluginParent.taskId,
+        `plugin-child:${requestKey}`,
+        "plugin_child_started",
+        { taskId, agentId: agent.id, brief: input.goal }
+      )
     let threadId: string | null = null,
       threadTurn: number | null = null
-    if (runtime === "agent" && !input.lifeSession) {
+    if (runtime === "agent" && !input.lifeSession && !pluginOperation) {
       threadId = input.threadId ?? randomUUID()
       if (input.threadId) {
         const thread = await client.query(
@@ -671,7 +798,7 @@ export async function getTask(ownerId: string, taskId: string) {
         unknown_cost_attempts: number
         uncertain_attempts: number
       }>(
-        `SELECT (SELECT count(*)::int FROM task_model_decisions WHERE task_id=$1) + count(*) FILTER (WHERE segment_no<0)::int AS decisions,COALESCE(sum(COALESCE(cost_micros,reconciled_cost_micros)),0)::text AS known_cost_micros,
+        `SELECT (SELECT count(*)::int FROM task_model_decisions WHERE task_id=$1) + count(*) FILTER (WHERE segment_no<0 AND NOT EXISTS(SELECT 1 FROM task_model_decisions d WHERE d.task_id=task_model_attempts.task_id AND d.segment_no=task_model_attempts.segment_no AND d.decision_no=task_model_attempts.decision_no))::int AS decisions,COALESCE(sum(COALESCE(cost_micros,reconciled_cost_micros)),0)::text AS known_cost_micros,
       count(*) FILTER(WHERE cost_micros IS NULL AND reconciled_cost_micros IS NULL)::int AS unknown_cost_attempts,
       count(*) FILTER(WHERE status='unknown')::int AS uncertain_attempts FROM task_model_attempts WHERE task_id=$1`,
         [taskId]

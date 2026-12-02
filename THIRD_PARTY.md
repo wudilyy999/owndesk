@@ -84,9 +84,19 @@ The shared helper runtime (2026-12-02) copies/adapts `helpers/files.py`,
 from Agent Zero commit `a6e41ca5330af21371f15fc62798f09f0393eedb` (MIT).
 Third-party imports in files/yaml are lazy; the plugin directory is the file base.
 The upstream notice is retained at `scripts/agent-zero-compat/LICENSE` and copied
-alongside the guest runtime. Config/context/logging and dependency preparation
-adapters are local implementations. Host API, UI and lifecycle services remain
-outside this helper contract.
+alongside the guest runtime. Model, memory, context, API, lifecycle and dependency
+preparation adapters connect the original plugin contracts to OwnDesk's existing
+durable runtime. The stream masking adapter also follows the same pinned MIT
+`helpers/secrets.py` implementation.
+
+The original `webui/js/AlpineStore.js` is retained from the same Agent Zero commit
+under MIT. The original Alpine.js 3.14.9 browser distribution is retained from
+`webui/vendor/alpine/alpine.min.js`; Copyright © 2019–2021 Caleb Porzio and
+contributors, MIT. Its complete notice is included at
+`scripts/agent-zero-compat/webui/vendor/LICENSE`. The original source bytes were
+compared with the pinned Agent Zero files. OwnDesk supplies the API/settings/dialog
+adapters around these files. Python-version preparation can install uv 0.8.22
+(MIT/Apache-2.0); installed plugin dependencies remain in the plugin's own environment.
 
 ## Archived numbered UI experiment (withdrawn 2026-10-27)
 

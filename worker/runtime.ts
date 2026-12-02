@@ -47,7 +47,7 @@ import {
   WorkspacePaused,
   withWorkspaceOperation,
 } from "@/lib/workstation"
-import { decide, ModelRequestError } from "./model"
+import { type Decision, decide, ModelRequestError } from "./model"
 import {
   executeAction,
   requestReview,
@@ -113,7 +113,11 @@ type UserReply = {
   response?: Record<string, unknown>
 }
 
-async function resolveRequest(taskId: string, requestId: string, reply: UserReply) {
+export async function resolveRequest(
+  taskId: string,
+  requestId: string,
+  reply: UserReply
+) {
   const client = await pool.connect()
   try {
     await client.query("BEGIN")
@@ -157,7 +161,11 @@ async function resolveRequest(taskId: string, requestId: string, reply: UserRepl
     if (request.payload.purpose === "model_retry" && request.decision === "continue") {
       await client.query(
         "UPDATE task_model_decisions SET status='retryable' WHERE task_id=$1 AND segment_no=$2 AND decision_no=$3 AND status='pending'",
-        [taskId, task.active_segment, request.payload.decisionNo]
+        [
+          taskId,
+          request.payload.modelSegmentNo ?? task.active_segment,
+          request.payload.decisionNo,
+        ]
       )
     }
     if (
@@ -180,7 +188,11 @@ async function resolveRequest(taskId: string, requestId: string, reply: UserRepl
     ) {
       await client.query(
         "UPDATE task_model_decisions SET status='retryable' WHERE task_id=$1 AND segment_no=$2 AND decision_no=$3 AND status='failed'",
-        [taskId, task.active_segment, request.payload.decisionNo]
+        [
+          taskId,
+          request.payload.modelSegmentNo ?? task.active_segment,
+          request.payload.decisionNo,
+        ]
       )
     }
     await client.query(
@@ -377,6 +389,8 @@ async function finishTask(
   plan?: WorkflowPlan,
   ownerMessageSeq?: number
 ): Promise<ToolResult> {
+  if (task.configSnapshot.pluginOperation || task.configSnapshot.pluginParent)
+    result = { ...result, notification: { send: false } }
   await releaseWorkspace(task.id, task.agentId)
   const client = await pool.connect()
   try {
@@ -1017,6 +1031,24 @@ async function runTool(
         ],
       },
     }
+    const { pluginEvent, pluginUserMessage } = await import("./agent-zero-events")
+    const userMessage = await pluginUserMessage(task)
+    await pluginEvent(
+      task,
+      segmentNo,
+      `complete-${actionNo}`,
+      "tool_execute_after",
+      { tool_name: "response", response: input.summary, user_message: userMessage },
+      epoch
+    )
+    await pluginEvent(
+      task,
+      segmentNo,
+      `chain-end-${actionNo}`,
+      "process_chain_end",
+      { last_response: input.summary, user_message: userMessage },
+      epoch
+    )
     return finishTask(task, segmentNo, result, undefined, ownerMessageSeq)
   } catch (error) {
     if (error instanceof ArtifactValidationError)
@@ -1030,6 +1062,15 @@ export async function runAgent(taskId: string, segmentNo: number) {
     return await runSegment(taskId, segmentNo)
   } finally {
     await closeSegmentChildren(taskId, segmentNo)
+    const task = (
+      await pool.query("SELECT agent_id,config_snapshot FROM tasks WHERE id=$1", [taskId])
+    ).rows[0]
+    if (
+      task.config_snapshot.agentZeroPlugins?.some(
+        (plugin: { runtime: number }) => plugin.runtime === 3
+      )
+    )
+      await (await import("./agent-zero-runtime")).stopIdlePluginRuntimes(task.agent_id)
   }
 }
 async function runSegment(taskId: string, segmentNo: number) {
@@ -1056,6 +1097,72 @@ async function runSegment(taskId: string, segmentNo: number) {
     { name: "load-agent-task" }
   )
   const task = initial.task
+  if (task.configSnapshot.pluginOperation) {
+    let control = await DBOS.runStep(() => controlState(task), {
+      name: "plugin-operation-control",
+    })
+    while (control.requestId) {
+      await waitForRequest(task, control.requestId)
+      control = await DBOS.runStep(() => controlState(task), {
+        name: "plugin-operation-reacquire",
+      })
+    }
+    const output = await DBOS.runStep(
+      async () => {
+        const { executeAgentZeroOperation } = await import("./agent-zero")
+        if (task.configSnapshot.pluginOperation!.kind === "host") {
+          const { handlePluginHostRequest } = await import("./agent-zero-host")
+          const operation = task.configSnapshot.pluginOperation!
+          const reference = task.configSnapshot.agentZeroPlugins!.find(
+            (item) => item.id === operation.plugin
+          )!
+          const response = await handlePluginHostRequest(
+            task,
+            segmentNo,
+            1,
+            reference,
+            operation.input,
+            new AbortController().signal
+          )
+          if (!response) throw new Error("Background request is already being handled")
+          const safe =
+            operation.input.method === "secrets.load" && response.ok
+              ? { ok: true, value: "credentials_ready" }
+              : response
+          return {
+            ok: true,
+            output: {
+              message: "Plugin background host request completed",
+              additional: { host: safe },
+            },
+          }
+        }
+        return executeAgentZeroOperation(
+          task,
+          segmentNo,
+          1,
+          task.configSnapshot.pluginOperation!,
+          control.epoch
+        )
+      },
+      { name: "plugin-original-operation" }
+    )
+    if (!output.ok || output.needsReview || output.stale) {
+      if (output.needsReview) return { needsReview: output.needsReview }
+      throw new Error(
+        String(output.output.error ?? output.output.message ?? "Plugin operation failed")
+      )
+    }
+    return DBOS.runStep(
+      () =>
+        finishTask(task, segmentNo, {
+          summary: String(output.output.message),
+          files: [],
+          plugin: output.output,
+        }),
+      { name: "finish-plugin-operation" }
+    )
+  }
   if (task.configSnapshot.workflowCompilation)
     await DBOS.runStep(() => captureCompilationEnvironment(task), {
       name: "capture-source-environment",
@@ -1087,6 +1194,7 @@ async function runSegment(taskId: string, segmentNo: number) {
     decisionNo = 1,
     iteration = 0,
     mustObserve = false
+  let pluginsStarted = false
   let uploadsImported = !task.configSnapshot.attachments?.length
   let imported = !initial.handoff
   const seenHandbacks = new Set<string>()
@@ -1119,6 +1227,23 @@ async function runSegment(taskId: string, segmentNo: number) {
         control = await DBOS.runStep(() => controlState(task), {
           name: `control-after-owner-${iteration}`,
         })
+      }
+      if (!pluginsStarted) {
+        await DBOS.runStep(
+          async () => {
+            const { pluginEvent } = await import("./agent-zero-events")
+            await pluginEvent(
+              task,
+              segmentNo,
+              "monologue-start",
+              "monologue_start",
+              { user_message: { id: `${task.id}-prompt`, text: task.goal } },
+              control.epoch
+            )
+          },
+          { name: "plugin-monologue-start" }
+        )
+        pluginsStarted = true
       }
       for (const handback of control.handbacks) {
         if (seenHandbacks.has(handback.id)) continue
@@ -1166,7 +1291,7 @@ async function runSegment(taskId: string, segmentNo: number) {
         async () =>
           (
             await pool.query<{ spent: string; unknown: number; decisions: number }>(
-              "SELECT COALESCE(sum(COALESCE(cost_micros,reconciled_cost_micros)),0)::text AS spent,count(*) FILTER(WHERE cost_micros IS NULL AND reconciled_cost_micros IS NULL)::int AS unknown,(SELECT count(*)::int FROM task_model_decisions WHERE task_id=$1 AND status='succeeded') + count(*) FILTER (WHERE segment_no<0)::int AS decisions FROM task_model_attempts WHERE task_id=$1",
+              "SELECT COALESCE(sum(COALESCE(cost_micros,reconciled_cost_micros)),0)::text AS spent,count(*) FILTER(WHERE cost_micros IS NULL AND reconciled_cost_micros IS NULL)::int AS unknown,(SELECT count(*)::int FROM task_model_decisions WHERE task_id=$1 AND status='succeeded') + count(*) FILTER (WHERE segment_no<0 AND NOT EXISTS(SELECT 1 FROM task_model_decisions d WHERE d.task_id=task_model_attempts.task_id AND d.segment_no=task_model_attempts.segment_no AND d.decision_no=task_model_attempts.decision_no))::int AS decisions FROM task_model_attempts WHERE task_id=$1",
               [taskId]
             )
           ).rows,
@@ -1292,6 +1417,14 @@ async function runSegment(taskId: string, segmentNo: number) {
           ...loadedManualIds,
         ]),
       }
+      const pluginPrompt = await DBOS.runStep(
+        async () => {
+          const { pluginPrompt } = await import("./agent-zero-events")
+          return pluginPrompt(task, segmentNo, iteration, history, control.epoch)
+        },
+        { name: `plugin-system-prompt-${iteration}` }
+      )
+      history[0] = { role: "system", content: pluginPrompt.join("\n\n") }
       const child: { id: string; brief: string } | null = workstationChild
       const turnHistory = child
         ? history.map((m, i): ModelMessage =>
@@ -1313,7 +1446,7 @@ async function runSegment(taskId: string, segmentNo: number) {
                 : m
           )
         : history
-      const decision = await DBOS.runStep(
+      let decision = await DBOS.runStep(
         async () =>
           await (task.configSnapshot.workflowExecution
             ? nextWorkflowDecision(
@@ -1347,6 +1480,19 @@ async function runSegment(taskId: string, segmentNo: number) {
         await waitForRequest(task, decision.requestId)
         continue
       }
+      decision = await DBOS.runStep(
+        async () => {
+          const { pluginModelResult } = await import("./agent-zero-events")
+          return pluginModelResult(
+            task,
+            segmentNo,
+            decisionNo,
+            decision as Decision,
+            control.epoch
+          )
+        },
+        { name: `plugin-model-result-${decisionNo}` }
+      )
       decisionNo++
       history.push(...decision.messages)
       const calls = decision.calls.length
@@ -1416,6 +1562,27 @@ async function runSegment(taskId: string, segmentNo: number) {
         if (result.workstationChild !== undefined) {
           workstationChild = result.workstationChild
           invalidated = true
+        }
+        if (!result.completed && !result.delegated) {
+          const event = await DBOS.runStep(
+            async () => {
+              const { pluginEvent } = await import("./agent-zero-events")
+              return pluginEvent(
+                task,
+                segmentNo,
+                `tool-after-${number}`,
+                "tool_execute_after",
+                { tool_name: call.toolName, response: JSON.stringify(result.output) },
+                decision.epoch
+              )
+            },
+            { name: `plugin-tool-result-${number}` }
+          )
+          if (
+            typeof event.response === "string" &&
+            event.response !== JSON.stringify(result.output)
+          )
+            result.output = { ...result.output, pluginResponse: event.response }
         }
         if (result.completed || result.delegated) return result.output
         if (call.toolName === "load_manual" && result.ok)
