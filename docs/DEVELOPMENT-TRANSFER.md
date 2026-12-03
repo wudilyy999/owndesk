@@ -1,6 +1,6 @@
 # 换一台电脑继续开发
 
-更新：2026-10-30。本仓库包含当前源码、锁定依赖、数据库迁移、Docker 构建文件、测试、设计文档与脱敏后的文字报告。新电脑使用独立配置和数据库，原电脑的运行数据继续保留在原设备。
+更新：2026-12-03。本仓库包含当前源码、锁定依赖、数据库迁移、Docker 构建文件、测试、设计文档与脱敏文字报告。新电脑使用独立配置和数据库；当前版本与后续计划见[路线图](ROADMAP.md)。
 
 ## 1. 获取工程与依赖
 
@@ -13,7 +13,7 @@ cd owndesk
 npm ci
 ```
 
-没有 GitHub CLI 时，使用已登录的 Git 客户端克隆私有仓库。
+没有 GitHub CLI 时，使用 Git 克隆公开仓库：`https://github.com/wudilyy999/owndesk.git`。
 
 ## 2. 创建新电脑的配置
 
@@ -23,7 +23,7 @@ npm ci
 node -e "const fs=require('node:fs'),c=require('node:crypto');let t=fs.readFileSync('.env.example','utf8');for(const[k,v]of Object.entries({BETTER_AUTH_SECRET:c.randomBytes(48).toString('base64url'),MASTER_KEY:c.randomBytes(32).toString('hex'),INSTALL_ID:c.randomUUID()}))t=t.replace(new RegExp('^'+k+'=.*$','m'),k+'='+v);fs.writeFileSync('.env',t,{mode:0o600,flag:'wx'});"
 ```
 
-编辑 `.env`，把 `DATABASE_URL` 改成新电脑上的独立数据库连接。模板中的 `change-me` 只是占位符。`APP_URL` 默认保持 `http://localhost:6797`；桌面镜像为 `owndesk-workstation:0.6.5`。
+编辑 `.env`，把 `DATABASE_URL` 改成新电脑上的独立数据库连接。模板中的 `change-me` 只是占位符。`APP_URL` 默认保持 `http://localhost:6797`；桌面镜像为 `owndesk-workstation:0.7.0`。
 
 首次初始化可在 `.env` 中临时加入以下变量，填写自己的新账号与新密码：
 
@@ -61,7 +61,7 @@ npm run dev
 
 打开 `http://localhost:6797`，用刚创建的账号登录。开发使用 Next.js 热更新；需要生产构建时使用 `npm run build`，再使用 `npm run start` 替代 `npm run dev`。
 
-Linux 私有服务器的 Compose、HTTPS 与网络配置见 [部署说明](../deploy/README.md)。当前源码版本为 `0.17.0-dev / SQL0018 / 工作站0.6.5 / guest6`；新版完整 Compose 发布与真实 VPS 验收仍需继续完成。
+Linux 私有服务器的 Compose、HTTPS 与网络配置见 [部署说明](../deploy/README.md)。当前源码版本为 `0.17.0-dev / 0000—0039 / 工作站0.7.0 / guest6`；正式 Release、公网部署与长期运行验收见[路线图](ROADMAP.md)。
 
 ## 4. 重新配置模型
 
@@ -71,13 +71,13 @@ Linux 私有服务器的 Compose、HTTPS 与网络配置见 [部署说明](../de
 
 ## 5. 继续开发时先读哪些文件
 
-1. 根目录 `AGENTS.md`：开发规则与历史交接边界。
+1. 根目录 `AGENTS.md`：当前开发规则；历史交接在 `docs/archive/root-handoffs/`。
 2. `README.md`、`docs/STATUS.md`：当前能力、已验证范围与缺口。
 3. `docs/CONTEXT.md`：上下文裁剪、最多两张有效截图与摘要压缩。
 4. `docs/AT-SPI-MIGRATION.md`：Linux 原生控件与视觉能力。
 5. `docs/MANUALS.md`、`docs/design/`：操作手册与详细设计。
 
-下一步优先补齐常用桌面软件、应用入口及实际 GUI 任务验证。当前保持单 Agent 优先，多 Agent 暂缓。
+常用桌面软件与统一执行内核、子代理、Full Access 已合入。后续按[路线图](ROADMAP.md)处理真实环境、个人留出任务集和更多质量验证。
 
 按改动范围运行定向检查。真实模型验收会产生费用，历史报告中的授权仅属于当时任务。部分集成测试依赖专用测试数据库、`data/dev-owner.json` 或旧实验数据；这些私有数据没有上传，不要直接在日常数据库运行整套集成测试。
 

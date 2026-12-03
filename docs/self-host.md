@@ -1,6 +1,6 @@
 # OwnDesk 自托管安装（一人一套）
 
-日期：2026-11-06　适用：v0.9 自托管发行打磨（C1）  
+更新：2026-12-03　适用：当前自托管源码；正式 Release 尚未发布。
 **一安装 = 一个主人 + 一台助手的电脑。不开放注册，不做多租户。**
 
 ## 你需要什么
@@ -52,7 +52,7 @@ cd owndesk
 
 ## 镜像从哪里来
 
-正式发行走 **GitHub Release + GHCR**：
+正式发行计划使用 **GitHub Release + GHCR**。当前还没有可宣称已发布的固定版本；安装脚本会在镜像不可读时从源码构建：
 
 ```text
 ghcr.io/wudilyy999/owndesk-web:<version>
@@ -60,7 +60,7 @@ ghcr.io/wudilyy999/owndesk-worker:<version>
 ghcr.io/wudilyy999/owndesk-workstation:0.7.0
 ```
 
-`install.sh` 若检测到已登录 GHCR / 公开可读，会优先拉发布镜像；否则从本仓库 Dockerfile 构建。Compose 见 `deploy/compose.yaml`。
+`install.sh` 若检测到已登录 GHCR / 公开可读，会优先拉取镜像；否则从本仓库 Dockerfile 构建。Compose 见 `deploy/compose.yaml`。
 
 ## 装完必做
 

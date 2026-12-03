@@ -1,3 +1,5 @@
+<!-- archived: historical record; not current project instructions -->
+
 # 控件标记准确度实测（2026-10-27）
 
 > **已撤回（2026-10-27）**：用户决定放弃截图控件编号。产品代码已恢复截图坐标点击与原网页 DOM 操作，默认工作站恢复 0.6.3。下文完整保留历史实现与实测范围，其中路径、命令及开发状态仅描述当时的实验。相关源码与测试已归档到 `data/deferred/ui-annotations-withdrawn-20261027/source/`，原报告与图像保留；当前撤回证据见 `docs/evidence/ui-annotations-withdrawn.json`。

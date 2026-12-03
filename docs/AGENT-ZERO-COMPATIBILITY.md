@@ -1,6 +1,6 @@
 # Agent Zero 插件兼容
 
-更新：2026-12-02。OwnDesk 运行固定版本的原插件源码，并把模型、记忆、会话、子代理和插件 API 接到现有 Task / DBOS / 动作回执上。适配顺序和验收记录见[实施计划](design/agent-zero-host-services-plan.md)。
+更新：2026-12-02。OwnDesk 运行固定版本的原插件源码，并把模型、记忆、会话、子代理和插件 API 接到现有 Task / DBOS / 动作回执上。原实施顺序和当时验收记录见[归档](archive/design/agent-zero-host-services-plan.md)；当前兼容范围以本文件和[证据](evidence/agent-zero-host-services.json)为准。
 
 ## 使用
 

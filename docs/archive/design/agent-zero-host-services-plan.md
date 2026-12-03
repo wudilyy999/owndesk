@@ -1,4 +1,8 @@
+<!-- archived: historical record; not current project instructions -->
+
 # Agent Zero 插件按接口顺序适配
+
+> **已归档（2026-12-03）**：对应实施已合入；当前状态和剩余范围见 [ROADMAP](../../ROADMAP.md) 与 [Agent Zero 兼容说明](../../AGENT-ZERO-COMPATIBILITY.md)。
 
 2026-12-02；基线 main / PR #51，提交 1ac4a12d614e8db85fdc178935e74ecfa5a1bdda。工作分支 feat/agent-zero-host-services，独立工作树 D:/OwnDesk/data/agent-zero-host-services。
 
@@ -20,4 +24,4 @@
 
 模型、记忆/会话、子代理、配置/凭据、原 UI/API 和生命周期/后台均已运行原插件代表操作。后台验证包含真实 Worker 中断和重启、原服务认证及资源清理；子代理包含运行中指导、完成回复和取消。依赖准备已通过原 Desearch 和 Neuro Core，以及 Playwright CLI 原初始化脚本、官方浏览器资源下载和实际渲染。原 Todo 的固定旧版/新版切换和备份验读已通过。
 
-原 Sentrysearch 所需 Python 3.12 的下载与原 CLI 启动、内部完成通知的真实 outbox 检查，以及父子取消的事务故障验收均已通过。七项代表能力和最终 Linux 单元、类型、lint、格式与生产构建检查完成。验收细节、失败保留和最终源码门槛以 [证据记录](../evidence/agent-zero-host-services.json) 为准。其他框架事件、嵌入检索、原界面全局注入和依赖外部账号的业务操作列在 [兼容范围](../AGENT-ZERO-COMPATIBILITY.md)。
+原 Sentrysearch 所需 Python 3.12 的下载与原 CLI 启动、内部完成通知的真实 outbox 检查，以及父子取消的事务故障验收均已通过。七项代表能力和最终 Linux 单元、类型、lint、格式与生产构建检查完成。验收细节、失败保留和最终源码门槛以 [证据记录](../../evidence/agent-zero-host-services.json) 为准。其他框架事件、嵌入检索、原界面全局注入和依赖外部账号的业务操作列在 [兼容范围](../../AGENT-ZERO-COMPATIBILITY.md)。
