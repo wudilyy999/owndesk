@@ -1,8 +1,9 @@
 # OwnDesk 长期目标与自我改进：分阶段设计（已确认）
 
 - 日期：2026-11-14（Asia/Taipei）
-- 基线：`main` @ `b1a6f76`（工作副本 `/workspace/owndesk-fixes`）
-- 状态：**设计已确认**（2026-11-14，决定见第 8 节）。按 A1 → B0 → B1 → A2 → B2 → B3 逐阶段开发。
+- 原设计基线：`main` @ `b1a6f76`（2026-11-14；旧工作副本路径仅为历史记录）
+- 状态：**设计已确认；A1、B0、B1、A2、B2、B3 已分别随 PR #23、#24、#25、#35、#36、#37 合入**。B4 仍为可选后续项。
+- 当前路线：[ROADMAP](../ROADMAP.md)；操作手册：[self-evolution-manual.md](./self-evolution-manual.md)。
 - 配套用户手册：[self-evolution-manual.md](./self-evolution-manual.md)
 
 ---

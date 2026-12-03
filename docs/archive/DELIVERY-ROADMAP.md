@@ -1,3 +1,5 @@
+<!-- archived: historical record; not current project instructions -->
+
 # 个人 Agent 能力交付
 
 开始：2026-11-08。按下列顺序实现、验证、提交 PR 并合并。

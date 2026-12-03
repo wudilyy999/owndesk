@@ -1,8 +1,12 @@
+<!-- archived: historical record; not current project instructions -->
+
 # OwnDesk 与 Grok Bot 类产品的能力缺口审计
 
 日期：2026-11-08（Asia/Shanghai）。
 
-本文保留实现前的源码审计。后续七项能力的实现、PR、实际检查与使用入口统一记录在 [交付记录](DELIVERY-ROADMAP.md)，当前状态以该记录为准。
+> **历史审计**：当时缺口已由后续 PR 交付；当前状态以 [ROADMAP](../ROADMAP.md) 与 [STATUS](../STATUS.md) 为准。
+
+本文保留实现前的源码审计。后续七项能力的实现、PR、实际检查与使用入口保存在 [历史交付记录](DELIVERY-ROADMAP.md)。
 
 审计对象为 `wudilyy999/owndesk` 的 `main@4fe5239fe27d7ef91038629348f0b470fd11e288`。对照对象为已拉到本地的 `elie222/rakazo@b67f5e4ef3f5128704a8777edb762719d061055d`，用于观察同类产品的具体实现；Rakazo 的全部功能不直接等同于 Grok 官方功能。结论依据当前源码、仓库已有证据及 GitHub CI，运行核验范围见文末。
 
