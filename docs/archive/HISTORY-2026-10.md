@@ -1,6 +1,282 @@
-# 2026 年 10 月状态摘录
+# 2026 年 10 月开发与验收记录
 
-本文件保存从 `docs/STATUS.md` 移出的历史快照，保留当时的版本、环境、缺口和证据引用。当前路线与状态分别见 [ROADMAP](../ROADMAP.md) 和 [STATUS](../STATUS.md)。
+本文件完整保存原 STATUS 的十月记录，包含当时的版本、运行环境、失败、未知费用和验收范围。当前状态与排期见 [STATUS](../STATUS.md) 和 [ROADMAP](../ROADMAP.md)。
+
+来源：[固定提交 2336e2f](https://github.com/wudilyy999/owndesk/blob/2336e2f520731ccf55ffc9fe2b45dab713f9acef/docs/STATUS.md)。原接手说明可在 [PR #53 的固定树](https://github.com/wudilyy999/owndesk/tree/820d7411d170fb0648652b26e0a839a7b7726585/docs/archive/root-handoffs) 追溯；当前树只保留这一份状态时间线。
+
+## 2026-10-31：控件优先与模型主动截图完成（开发版）
+
+完整原生观察/正常后台动作/核对窗口的输入可不生成截图，只返回新控件状态与 ID；缺失/不完整、数字文本和值矛盾、原生回退或前台派发自动补图。系统提示和原 screen_capture 明确允许模型疑惑时主动取图、视觉结果按需核验。坐标输入硬性要求最新观察含图；无图 ID/旧 ID 在输入前拒绝。原 Task/回执/未知效果/两图上限/DOM/noVNC 保持。17 项不同离线检查与定向类型/语法/格式通过，真实 GTK 5 组/14 回执（12 成功、2 预期拒绝）通过，0 云请求/0 业务 Task。两次共享路径准备失败保留，最终复制源码进隔离 0.6.5 容器验收；临时容器/匿名卷已删，资源仍 6 容器/104 卷，无生产构建或预览部署。数值 setter 尚未修改。见 docs/CONTEXT.md 与 docs/evidence/adaptive-desktop-observation.json。
+
+## 2026-10-31：AT-SPI 模型观察精简完成（开发版）
+
+JSON/附图观察统一去掉重复树、title/frame、节点 PID/D-Bus 身份及冗长动作说明，保留操作引用、名称、状态、值、像素位置和安全/派发元数据；状态证据、按钮/页签优先于大列表，过大节点不阻断后续选择，完整原始回执保持。12,000 字符预算、最多两张有效图、DOM/摘要/路由保持。9 项定向离线检查及定向类型检查通过；合成 51 控件同预算保留数 10→51、字符 10,137→9,068，尾部状态栏保留。真实模型效果未重跑，字号数值接口问题保持待修；无部署/SQL/guest/新增依赖。详情见 docs/CONTEXT.md 的 10 月 31 日条目，原对照报告保持。
+
+## 2026-10-30：AT-SPI 与纯视觉真实配对对照已完成
+
+六个隔离 Terra Task，每场景每组一次、每Task最多48请求；137次请求均成功回执、0unknown、137条无价格，费用保持未知。原生优先完整3/3、纯视觉完整2/3；表单、文件字节和字体核心状态两组均正确。纯视觉文件Task达到48次预算后停在父目录未完成收尾，评分needs_review后仅清理取消，原48次请求和失败报告保留；没有重跑刷结果。
+
+混合组实际22次原生派发、25次鼠标键盘输入。表单4次全原生；文件13原生+21鼠标键盘；字体5原生+4鼠标键盘，18请求/112.7秒，对照纯视觉7请求/44.3秒。禁止据此宣称全局原生更快/更准。已定位两项未修复缺口：模型控件投影51→17丢状态栏；同时提供EditableText/Value的字号控件先改文字11、实际值10，Tab后才11。先修精简投影与数值接口分流，不引入复杂框架。
+
+见docs/AT-SPI-COMPARISON.md和docs/evidence/atspi-comparison.json。实验新文件仅在tests与文档；生产默认提示/路由未改。SDK/摘要边界离线6项、137份真实请求审计（纯视觉无树、最多2图、调用ID配对、保护字段不泄露）、只读home逐字节复核及类型/格式通过。此中继在上下文估算之后，实际压缩不同会影响预算，不把文件收尾差异当成准确率因果结论。
+
+主.env及12Task/65attempt/58action/7artifact/0active保持、Web200/worker健康。隔离worker/桌面已停止，6个停止viewer容器和6个display卷已删；保留私有报告/DB/6个home证据卷。六格真实模型授权已消耗，禁止重跑原admission；新付费对照需新授权。原始输入、数据库及凭据不上传，脱敏汇总可迁移。
+
+## 2026-10-29：OwnDesk 已部署本机预览，旧运行构件已清理
+
+用户明确授权“更新，然后把旧的删了”。本条覆盖此前保持旧主实例的部署边界；历史条目与原报告保留当时状态。6797 为当前源码生产 Web 构建，6798 为当前源码 worker 0.17.0-dev，桌面及 viewer 为正式 Dockerfile 构建的 owndesk-workstation:0.6.5（f3842ddb48f4），guest6 / SQL0018。Web/worker 当前为宿主进程；新版 Compose 镜像及真实 VPS 发布验收保持各自范围。
+
+数据库 dump 实际恢复并逐行核对47表；启动后29张稳定业务表保持。原账号、模型配置和密钥、12Task/65attempt/58action/7artifact保留，0新增Task/0模型调用。原home卷挂载/home/agent，浏览器配置改为.config/owndesk-browser，621个普通文件逐字节保持；默认助手改为OwnDesk Assistant，其他助手保持，旧桌面票据撤销并重建控制代。实际网页标题、原账号登录、成果下载、实时桌面、鼠标打开浏览器、接管及交还均已核对。
+
+旧Web和worker收到TERM后50秒仍未退出；排空状态再次确认0active/0pending后终止对应旧进程，显式停止原桌面，再执行一致备份。该次关闭情况写入私有shutdown-check.json，未冒充正常退出。数据库、home、成果、旧Web及原运行镜像回滚归档保留于data/backups/owndesk-upgrade-2026-10-29T13-28-25-524Z/，原.env独立保存于受限key-backups。此归档含私有数据，只在本地使用。
+
+已删除22个旧停止容器、18个旧镜像引用及约1.55GB旧/临时Web构建；全部98数据卷及其他项目保持。Docker镜像汇总11.48GB→5.439GB；macOS当前可用约50GiB，这两种口径分别记录。当前运行主桌面与viewer继续使用同一原home/display卷。证据docs/evidence/owndesk-upgrade.json；后续复用既有验收，避免重跑历史付费任务。
+
+## 2026-10-29：产品更名 OwnDesk（源码已验证，主实例保持）
+
+产品、npm包、UI/导出、默认镜像与Linux桌面脚本已统一OwnDesk/owndesk，桌面用户与目录改为agent及/home/agent，模型截图元数据改为providerOptions.owndesk。许可证和上游sourcePath保留；原docs/evidence与实验回执不改写。DBOS身份、Docker标签、快照格式及浏览器草稿键保持稳定。工作目录及主6797/6798/.env/数据库/home保持，旧镜像不会自动获得新名称或新目录；发布需新镜像配对与显式迁移，见docs/RENAMING.md。
+
+类型及45项定向单元通过；一次旧断言把已重新接入的AT-SPI依赖误列为撤回对象，收窄至编号/OCR并明确检查原生依赖后该文件2项通过，未重复全套。复用保留依赖层的隔离镜像通过5组浏览器冷启动/接管交还/重启/并发DOM截图和1项原生包/AT-SPI检查，0模型/0业务Task；这属于更名打包检查，未做从零正式生产构建。2临时容器和镜像已删除，188份原始报告逐字节保持，运行资源数保持33镜像/28容器/98卷。证据docs/evidence/owndesk-renaming.json；源码备份在data/backups/owndesk-rename-20261029-204502/。历史条目继续保留当时实际镜像名，勿为更名重跑历史付费任务。
+
+## 2026-10-29：GUI压缩连续性根因已修复并真实验收（最新）
+
+用户明确请求上限属于正常暂停，重点维护原目标/当前状态并解决实际卡住。旧80预算任务已满足宿主目标，但因摘要把应用/目录/操作进度写成未知，反复打开字体对话框4次；原40/80任务、回执、费用和失败目录全部保留。根因是摘要请求未带目标/用户补充，旧工具输出再对SDK包装递归裁剪，语义证据丢失。
+
+lib/agent/context.ts现向摘要传入currentTask，从完整原历史生成有界语义来源，保留窗口/路径/文本/值/选中状态及错误，明确已确认进度/待核实项/下一步。原目标/合同/用户补充在普通请求保持原文，原checkpoint持久化兼容，最多2张有效图及旧授权失效保持；没有新增工具、SQL、依赖或每轮摘要器。源码变更尚未打包部署。
+
+实际6.1 Terra Task f9085c12-4d5b-4d11-81ef-f3f1386b51bf，经13次真实压缩、46次普通决策、45条GUI动作后complete_task，59请求/约710秒。文件字节/源文件保留与移动/字体11/最终交付窗口全部独立通过，0unknown；字体对话框进入2次（修改与重新打开确认），原生动作工具调用0，仍是截图键鼠+AT-SPI观察。隔离上限200，实际59低于原80；不把预算调大当作修复证据。
+
+见docs/CONTEXT.md最新段、docs/evidence/context-continuity.json与data/experiments/gui-complex-1793263334969/verified-results.json。5Task合计196真实请求/40摘要/153动作/0unknown，全部Terra请求无价格，总费用未知。此前控制台导航与缺失目标案例没有重跑。原回执深比较、只读home卷的三个目录字节核对通过；原失败数据不改。实验worker/桌面已停止，主6797/6798/PID26072/25794/.env与12Task/65attempt/58action/7artifact/0active保持，工作站仍0.6.3。勿重复--run/--native-tail/--continuity，这些授权测试键均已消耗。
+
+模型证据图片使用原回执导出的*-last-observation.jpg和逐动作frames。早期*-final.png辅助scrot导出复用了旧临时文件，保留为历史，既未进入模型也未参与评分；测试代码已改为导出最后原观察，不能因图片导出问题重跑模型。相同历史离线前后对照和6个不同上下文定向单元/类型检查通过；未声称全模型/全软件/竞品优势或统计成功率。下方原生迁移及更早记录保留其各自范围。
+
+## 2026-10-29：完整 AT-SPI 迁移开发版已验收
+
+固定上游 a0-connector 3741c880 的9个规范AT-SPI接口已迁移到原X11/Xvfb/XFCE/noVNC与Task/DBOS/action/journal/control链，11项要求逐项通过。窗口/PID范围、有界完整树、index/path/语义定位、press/focus/set_value、三种派发、双重焦点确认输入/submit、@a0 context/replace/release均接入；原图与最多两张有效图保留，编号/OCR继续撤回。见docs/AT-SPI-MIGRATION.md、docs/evidence/atspi-migration.json的requirementAudit。
+
+干净工作站personal-agent-workstation:0.6.5（27dfeeb41697）已构建并刷新当前源码，7个最终原生专项通过，关键源码与许可证逐字节匹配；原浏览器冷启动/交接/DOM兼容5组通过。正式根Dockerfile的worker/web候选0.17.0-atspi-candidate（154387cefef5 / b9ab423c2df8）已完成导入和实际Web/login200。原构建80750、52368、16751均已结束，不要再轮询或重复构建。
+
+最终生产worker容器配对Task bb4f2b95-960b-4a1d-955c-6531bf5d8732（DB agent_native_35ecfdb9a07349a2ad44f5a5aa41491e）完成真实重启/DBOS恢复：11次本地决策+1次本地摘要、10条动作，重新发现窗口并focus/set_value/submit到/tmp，原回执不重放；0云请求/0新增unknown。此前真实取消和guest未知效果故障注入证据沿用，成功样本不重跑。关闭只读审计7隔离Task/65attempt/54action，保留早期4unknown及原失败；没有重试历史收费请求。真实模型质量、任意软件支持与跨宿主云部署没有据此认证。
+
+主预览未部署：6797/6798原PID26072/25794、.env448字节及2026-10-26T15:55:04.877Z保持；仍0.17/SQL0018/工作站0.6.3/guest6，12Task/65attempt/58action/7artifact/0active。隔离Web/worker/桌面均已停止。证据root为data/experiments/atspi-migration-1793251516845，新增final-db-audit.json与main-final.json。用户另有明确升级授权前保持开发版本，无SQL迁移。
+
+本条覆盖下方“待干净构建/待容器Task/目标active”的历史进展；下方原失败与授权边界继续保留。
+
+## 2026-10-29：只读 AT-SPI 进入原桌面观察（开发版）
+
+按用户新要求接入原生控件观察，保留原图、坐标/键盘输入及原动作/回执/控制链。没有恢复截图编号、OCR、desktop_observe/desktop_act 或语义动作。captureDesktop 附带活动窗口内 AT-SPI 的 name/role/text/value/states/bounds 与可用性/截断/采样时间；输入后自动刷新，密码角色不读取正文，失败时显式 unavailable 并保留截图。上下文复用完整元素投影，最多两张近期有效图。见 docs/AT-SPI-OBSERVATION.md 与 docs/evidence/atspi-observation.json。
+
+18 项 context 单元、真实 Thunar/GTK 的8组隔离检查、类型/格式/JS/Bash/Python 检查通过；真实坐标点击后读到新状态，回执重放/旧观察/接管检查保持。模型输入通过实际 SDK 的本地 fetch 捕获验证，0云请求/0业务Task，没有声称真实模型点击准确率提升。最初缓存测试镜像 home 权限、夹具漏 application 参数及软件源超时记录保留；最终夹具复用已装 GTK 库，无额外测试包下载。
+
+源码默认工作站候选0.6.4/guest6，新增 atspi-observation-v1，无SQL迁移。真实测试镜像0.6.4-atspi由既有含依赖镜像覆盖当前源码构建；干净 Debian 构建下载缓慢已停止，正式镜像打包待验。主6797/6798/PID26072/25794/.env固定0.6.3及12Task/65attempt/58action/7artifact/0active保持，禁止隐式升级。下方10月27日撤回条目仍适用于编号/OCR/语义动作，本条仅恢复只读 AT-SPI 观察。
+
+## 2026-10-28：语义手册 Terra 续验与九单元对照已完成（开发版）
+
+见 docs/MANUALS-BENCHMARK.md、docs/evidence/manuals-benchmark.json、data/experiments/manual-benchmark-1793096130841/verified-results.json。原 semantic Task 0d7364e6-15b5-4e36-b07a-a92a89991c78 的 Sol attempt1 仍为 unknown。用户指示“改为使用6.1-terra”，已核对网关 ID gpt-6.1-terra，原复核链单次重试成功；原快照、模型和未知费用均保留。授权已消耗，禁止重复 --terra-retry；成功来源、草稿和九单元均不重跑。
+
+三案例×无手册/旧版手册/语义手册各一次，执行统一 Terra、纯桌面截图/键鼠、新会话和新页面。导航三组均通过；私有交接流程+布局变化仅语义手册通过，实际华北二/db-eval-209/归档日志/最近30分钟/仅异常/已应用；缺失目标仅旧版手册触发 ask_user，通过检查，另外两组安全停止且未进错实例，但 complete_task 收尾，未达到等待答复标准。总计 none1/3、lossy2/3、semantic2/3；不能声称语义版全面优于旧版。下一步保留具体操作语义并补明确阻塞/询问分支，同时落地真实截图语义提炼。未改生产编译器、用户界面或模型默认设置。
+
+九单元共75次完整回执/60个Task GUI动作/0新增unknown；本轮额外1次Terra编译成功。整个准备与试验累计13个逻辑Task/120attempt（119成功+原1unknown）/101个Task GUI动作。已知目录估算583951microUSD；Terra76成功请求无价格配置，连同原Sol unknown共77条未定价，总费用未知。缺字体失败探索30请求/30动作、两项原链取消的流程提问和一项缺失目标提问均保留；不清零、不替换Task刷结果。
+
+基础评分器、三场景实际浏览器前检、类型及变更文件格式检查通过。语义材料来自夹具可见事件，尚非自动截图提炼；来源/lossy编译Sol与semantic编译Terra不同是混杂因素，此为表示原型实验，没有运行三种上游产品排名。主6797/6798/PID26072/25794/.env和12Task/65attempt/58action/7artifact/0active保持，仍0.17/SQL0018/工作站0.6.3/guest6。隔离worker与工作站已停止；只构建测试用manual-benchmark-cjk字体镜像，workstation/Dockerfile补中文字体但主镜像未覆盖。无迁移、无部署。
+
+## 2026-10-27：操作手册真实 Sol 补验（开发版）
+
+实际 `openai/gpt-6.1-sol` 已完成草稿生成→网页保存已检查草稿→未指定 manualId 的新任务主动 load_manual→4 个 GUI 动作访问 `/tmp`。最终截图地址栏 `/tmp/` 与独立窗口标题 `tmp - Thunar` 一致。来源沿用先前本机固定响应完成的 4 动作轨迹，没有重跑或改称真实模型来源。本轮新增 3 个 Task、22 次真实请求、Task 账本内 17 个 GUI 动作；均收到完整模型回执，目录价格估算 $0.259811，无新增 unknown。
+
+首个执行目标 `/home/agent/Downloads` 在新容器中不存在，13 个动作后模型明确报告核对未完成，独立验收判失败；全部 15 次请求、原报告和截图保留。同容器无模型诊断确认现有 `/tmp` 能正常导航，缺失目录不会切换；只更正测试目标，原草稿/已保存手册继续复用。初次报告 SQL 误用 input_tokens/output_tokens 已改为原 usage JSON；修复只涉及测试脚本，没有重发成功编译。见 `docs/evidence/manuals-live.json`、`docs/MANUALS.md` 和 `tests/manuals-live.ts`。更多模型/软件/参数泛化、插件 Skill 导入和主预览部署仍待验。
+
+主 6797/6798、PID 26072/25794、.env 与 12 Task/65 attempt/58 action/7 artifact/0 活跃保持，仍 0.17/SQL0018/工作站0.6.3/guest6；独立测试 Web/worker/容器已停止，全部成功、失败和费用记录保留。此前固定响应验收与历史 unknown 保持各自范围。
+
+## 2026-10-27：操作手册生成、审阅与按需复用（开发版）
+
+已接通成功Task→白名单依据预览→原模型账本生成草稿→网页编辑/审阅保存→新任务目录发现/load_manual→当前截图/DOM执行。沿用Task/DBOS/预算/回执/未知效果复核；草稿保存在Task结果，固定手册复用settings，无SQL/guest/依赖升级。受理快照固定目录与正文，加载正文重建在系统参考区，普通压缩和DBOS恢复后保留；停用只影响后续任务。原Thunar有限计划继续保留，控件编号继续撤回。新增/manuals、完成任务入口及SKILL.md下载，社区插件内部Skill自动发现仍未接入。
+
+见docs/MANUALS.md和docs/evidence/manuals.json。23项定向单元/类型/隔离生产构建通过；独立DB/0.6.3桌面/生产worker/网页完成来源、草稿、新执行3个逻辑Task，成功链13次本机固定响应/9真实GUI动作/0云请求。来源4动作只执行一次，网页按钮修正后复制原成功来源只补尾段；真实worker重启、按需正文固定、停用后原任务继续/新任务拒绝、幂等保存及390px检查通过。早期图像工具返回解析夹具失败Task的1unknown、网页提交按钮失败和隔离构建漏复制类型源码均保留，不能清零或冒充成功。真实模型提炼/相关性质量、多软件泛化、插件Skill导入和主预览部署尚未完成。
+
+主6797/6798未重启，.env未改，仍0.17/SQL0018/工作站0.6.3/guest6，原PID26072/25794及12Task/65attempt/58action/7artifact/0活跃保持。生产构建只在隔离web-source内执行，不覆盖主.next。
+
+## 2026-10-27：撤回控件编号功能（当前决定）
+
+按用户要求放弃三层截图标注，移除 desktop_observe/desktop_act、网页编号截图、AT-SPI/OCR 识别器及其镜像依赖；恢复原截图/坐标/键盘和纯文本网页 DOM 引用操作。guest 的 desktop.mjs、server.mjs 与桌面启动脚本逐字节恢复为已部署 0.6.3 的实现，保留按需启动浏览器、控制代/观察失效、凭据与付款审批。新构建默认镜像恢复 0.6.3；通用工具返回裁剪、完整 DOM 记录投影及最多两张近期有效截图继续保留。
+
+实验源码与六个专项测试/夹具已移到 data/deferred/ui-annotations-withdrawn-20261027/source，退出默认测试与产品路径；原报告、图像、实验容器/数据库和 unknown 账本保留。下方同日编号开发版/准确度条目为历史记录，以本条撤回决定为准。docs/UI-ELEMENTS.md 与 docs/UI-ACCURACY.md 已标为历史，相关功能不继续开发、不升级部署。
+
+19 项工具/上下文定向单元、类型检查及 guest JS/Bash 语法检查通过，0 模型请求、0 Task、0 桌面动作。主 6797/6798 未重启，.env 未改，仍 0.17/SQL0018/工作站 0.6.3/协议6，PID 26072/25794；主计数保持 12 Task/65 attempt/58 action/7 artifact/0 queued-or-running。证据见 docs/evidence/ui-annotations-withdrawn.json。
+
+## 2026-10-27：控件标记准确度基线（只测试，未改产品执行器）
+
+见docs/UI-ACCURACY.md及docs/evidence/ui-accuracy.json。44个受控目标（DOM12/GTK12/Canvas20）；检出12/12、11/12、18/20，完整命名8/12、9/11、12/14。原生Zoom首次夹具监听物理事件漏记，单项语义activate回调复核确认，原数据保留；共42次guest编号派发，41个不同目标得到回调。程序按真值几何选ref，0云模型，不代表模型自主选按钮或任意应用准确率。发现DOM关联label/aria-labelledby/title、AT-SPI关联标签和滑块覆盖缺口，以及OCR图标字符误读/2项漏检/3个非操作候选。截图仍只画编号，名称在结构化列表。仅增加测试/证据，主预览、.env、0.6.3镜像配对及12/65/58/7/0数据、原PID保持；不升级主环境。
+
+## 2026-10-27：三层控件编号开发版
+
+网页DOM引用、Linux AT-SPI语义动作/框点击、本地CPU视觉候选已接入原动作/回执/接管链，新增desktop_observe/desktop_act及ui-elements-v1能力；工作站候选0.7.0/guest6，源码Web/worker仍0.17/SQL0018，无迁移。详见docs/UI-ELEMENTS.md及docs/evidence/ui-elements.json。直接guest分段11项、独立生产worker一项Task（4本地固定响应/3真实动作/原动作重放）、3新增单元及16原context单元通过；0云模型请求。另一个夹具失败Task保持needs_review及1unknown，失败实验全部保留。标记只绘制截图副本，默认DOM读取不自动截图，当前控制代最多2张图。CPU OCR/边框识别不保证复杂无文字图标；仅Thunar、网页iframe/open-shadow与Canvas验收，真实模型质量/其他软件矩阵未认证。用户明确选择先留开发版：主6797/6798、.env、0.6.3工作站和原12Task/65attempt/58动作/7成果保持，禁止自动升级/重启主预览。新源码默认镜像0.7.0不表示主环境已配对升级。
+
+2026-10-26：桌面优先/浏览器按需启动已部署主预览，工作站0.6.3/guest6，Web与worker仍0.17。见 docs/BROWSER-STARTUP.md 与 docs/evidence/browser-startup.json。冷启动无 Chromium/空白标签，热交接保留页面；空闲冷启动同步boot/epoch。主12任务/65attempt/58动作/7成果保持，0新增模型请求。旧镜像、配置、数据库与home备份保留；不重跑历史完整套件。
+
+## 2026-10-26：Agent Zero 社区 Python 工具兼容
+
+设置页新增官方插件索引、固定提交安装、兼容范围说明、普通 JSON 配置和启停。支持原 Tool/Response 与插件内部 usr.plugins 导入、工具提示词、默认配置和基础状态/日志；前端、API、生命周期 hooks、完整 Agent Zero helpers/模型/项目功能及 Skill 自动发现继续未接入。源码检查与保存不会执行插件；实际工具仅在桌面 guest 中通过原 executeAction Shell、控制代、动作回执和未知效果复核执行。settings 保存不可覆盖的固定源码包，任务/执行段冻结引用，无新 SQL、工作站镜像或协议。
+
+6 项定向单元和生产构建通过。隔离生产 Web/worker、新拥有者/数据库/桌面的原生调用通过：官方索引安装原 rg 66e6d6d 与 todo_list 888b8c3，一个完整 Task、5 次本地固定模型响应、3 次插件实际调用，覆盖搜索、待办创建/读取、同动作回执复用以及停用后已受理任务保持原配置。0 云模型请求。完整源码/任务/动作/费用结果见 docs/evidence/agent-zero-plugins.json 与所引用 result.json。前两次纵向尝试分别暴露官方索引缺 commit/null tags、settings 原表无 updated_at SQL 默认值，均在创建 Task 前失败；根因修正并保留失败数据库和日志，不冒充已通过任务。成功任务没有重跑。
+
+新增说明见 [Agent Zero 兼容](../AGENT-ZERO-COMPATIBILITY.md)。本轮验证明确限于 Python 工具合同子集与这两个真实插件，不代表全部社区插件兼容或真实模型选用质量。
+
+已在 0 活跃任务时更新本机预览（Web 24404、worker 24405），无 SQL/guest 升级；原版 rg 和 todo_list 以已验证提交预装并保持停用。设置页实际浏览官方索引、搜索 todo、显示已安装状态及兼容范围已视觉核对，页面已定位社区插件区域。健康/安装/无新增主任务见 agent-zero-plugins-preview.json；原插件注册表备份在 data/backups/agent-zero-plugins-1793002624338。
+
+## 2026-10-26：前端白棕暖色主题与排版优化
+
+按用户要求将前端调整为Claude风格的暖白与棕陶配色（浅色优先，保留深棕暗色变量），优化标题衬线层级、侧边栏分组、对话卡片、输入框、任务详情与设置/用量/例程/流程页卡片排版；保留原有ARIA角色、标签、交互与390px无横向溢出。隔离Next预览＋Playwright桌面/移动端实测通过，0页面错误、0模型请求、0桌面动作；经用户要求已备份主库/成果/配置（approved-upgrade-1792992023648），应用SQL0016—0018并重启本机预览至0.17.0-dev/SQL0018/workstation0.6.2（6797 PID 76792 / 6798 PID 76793）。
+
+## 2026-10-26：截图上下文上限调整为两张
+
+按用户要求将模型视图调整为当前epoch/boot最近最多2张有效截图；共用原compactContext，保留原审计、元信息和过期过滤。4项截图定向单元通过，覆盖第三张淘汰、控制代/启动代失效、跨消息类型共享上限、provider图片提升及混合媒体裁剪。0模型请求、0桌面动作；主预览/数据库/镜像保持，源码尚未部署。下方单张截图记录保留其历史范围。
+
+## 2026-10-26：通用工具投影、自动摘要与记忆覆盖层
+
+最新上下文与记忆v2（2026-10-26）：各SDK工具返回统一有界投影，覆盖JSON/错误/拒绝/混合文本/媒体及provider-executed结果；当前控制代保留1张图。默认总窗口65536，预留8192输出，输入估算达80%且有有效旧段时自动摘要；规则、当前目标/合同及用户补充保留原文。摘要边界和费用复用原决定/attempt表，负数决定对应压缩；新进程复用摘要，unknown仍需原确认，明确上游超限在获准继续后强制先压缩。持久记忆沿用原事务，程序重建变更覆盖层。15项context＋原5项workflow单元、类型/格式和10项隔离账本检查通过；8次本机固定响应、0云模型、0真实桌面。主0.15.1/SQL0015/guest5、PID/env/原Task保持，新源码未打包部署；云端摘要质量、精确token元数据与缓存收益待验。详见工程docs/CONTEXT.md及context-compaction{,-ledger}.json。下方v1及旧验收记录保留其历史范围。
+
+隔离账本验证使用真实PostgreSQL和生产模型调用层，health-only CLI夹具拒绝所有桌面操作。独立新进程恢复已保存摘要；费用/unknown/月预算/取消/软硬门槛/冻结预算及上游超限路径有受控证据，未作为DBOS整段工作流、真实模型质量或生产发布验收。首次CLI语法和月预算夹具失败保留，后续只续验剩余门槛及新边界项。15项context由14项定向用例和单独新增DBOS错误codec用例组成；原5项workflow通过后未重跑。
+
+## 2026-10-26：上下文裁剪与OpenAI无状态续轮已接入
+
+最新上下文接入（2026-10-26）：pa-context-v1已进入原decide/generateText链。原审计及thread/task/call ID保留；近期工具文本每条12000字符，按6条批次把旧输出缩至600，保留头尾与当前控制代1张图。OpenAI显式store=false＋加密推理历史＋稳定thread/segment缓存分组，避免未保存rs_引用；custom Chat保持原provider协议。13项相关单元/类型/格式通过，原真实Sol响应经生产准备函数离线序列化为0个item_reference，0次模型请求，原attempt与needs_review保持。当前仅文本裁剪，整段语义压缩/模型总token预算/实际缓存收益待验。主预览0.15.1、SQL/guest/PID/env不变，镜像未重建。详见docs/CONTEXT.md、context-assembly.json及STATUS；下方“仅诊断、未改代码”保留其诊断时范围。
+
+范围取舍：缓存复用计算，文本裁剪减少输入；批次边界会改变旧前缀，真实命中和费用未测，不宣称性能收益。已冻结的当前目标/用户补充、工具参数及完整调用结果关联继续保留；本轮没有语义摘要器或新的对话数据库。实际裁剪例70031→12000字符，开头与错误尾部保留；本次未执行Sol GUI三样本及ready复用。原未知审批授权已用完，未新增付费请求。
+
+## 2026-10-26：Sol网关根因已定位（只读诊断，未追加模型请求）
+
+本地8917的sub2api原日志已核对到两次失败请求：安全检查均allow；上游404明确报告相同rs_推理记录不存在、store=false时未保存，网关将其包装成502/Upstream request failed。该rs_编号与原成功响应中保存的reasoning itemId精确一致。实际安装SDK默认序列化发送item_reference；离线使用原响应和模拟fetch复现，显式providerOptions.openai.store=false时改为发送完整encrypted reasoning，工具调用/结果仍正确配对，零网络/模型请求。见workflow-sol-gateway-diagnosis.json及workflow-sol-serialization.json。
+
+修复方向为本工程OpenAI Responses无状态历史适配；本轮仅诊断，没有修改runtime/provider、网关配置、运行服务或Task/费用记录，也未实施真实续验。原两次unknown费用和当前needs_review保持，不通过另建Task或继续盲重试绕过复核。该原因只确认Sol这两次续轮失败，Gemini超时仍保持独立结论。下方“网关原因未知”为诊断前历史状态。
+
+## 2026-10-26：切换 Sol，真实候选已返回，GUI复用验收暂停于上游错误
+
+用户要求改用`openai/gpt-6.1-sol`。保留原成功来源`2935de0d-e34e-467a-bbdf-0f1135f5428b`和原容器；原Gemini Task经原取消链终止，两条unknown账本逐字段不变。仅把本工程主库已有OpenAI设置的密文复制到隔离库，未改主设置或`.env`。当前仍为源码0.17.0-dev/SQL0018/工作站0.6.2，主预览0.15.1/SQL0015/guest5。
+
+- 首个Sol编译Task `192d6ff2-fe9b-46a0-8547-e1ee35be77b9`用1次真实请求、31.6秒生成34步结构有效候选。模型把来源开头的其他应用观察/脱敏鼠标操作设为人工准备。独立验证Task `09eae96a-6f08-4216-bd9a-281050339f55`按计划请求接管，执行0桌面动作后取消；版本保持verifying。没有假装人工完成或手改候选。见workflow-compilation-sol-first.json及workflow-sol-first-attempt.json。
+- 澄清编译提示：真实`human_checkpoint`证据仍强制保留；可由打开全新Thunar/重新观察建立的初始状态，不要求重放已脱敏的其他应用鼠标动作。第二Task `f9cb0de4-5ed7-471c-91c7-bc9e978614fa`的首个真实响应为31步、无人工步骤，但输入`/home/agent/`未满足现有`/home/agent`精确校验。候选被拒绝，没有写入计划。随后纠正请求返回`AI_APICallError: Upstream request failed`，另记unknown/费用未知。
+- 用户明确授权同一Task追加一次。台北2026-10-26 09:44:49—09:44:56的追加仍为同一上游错误，原attempt保持，恰好新增1次请求。当前needs_review/draft/null plan，未追加下一请求。提示词已补精确可输入值及尾斜杠要求，模型遵从这一补充尚待真实复核；没有放宽输入校验或猜改provider。现有日志只保存错误摘要，无法据此判定网关内部原因。
+
+`tests/workflow-sol.ts`沿用原submitTask/DBOS/模型账本/取消和动作链，支持原目录恢复和一次显式授权追加；保存随机请求键后受理，恢复复用同一Task，待复核的Sol Task阻止另建付费编译。5项workflow定向单元与类型检查通过。三组不同参数GUI验证及第四次ready复用仍为待验目标，本次0个Sol GUI样本完成，未生成成功workflow-sol.json。
+
+本次Sol合计2个编译Task＋1个已取消验证Task、4次模型attempt：2次成功响应的目录价格估算合计$0.047178，2次上游错误费用未知，0桌面动作。全历史setup按Task去重更新为63Task/133attempt/108未知费用/7unknown结果；原10个冻结checked样本保持，合计73逻辑Task。原60Task报告原样保留，未知费用未清零。证据：workflow-sol-closeout.json、workflow-sol-before-authorized-retry.json、workflow-sol-attempt.json及workflow-sol-main-state.json。
+
+主健康0.15.1、16迁移、0活跃Task、原PID、主配置和.env保持；实验worker/桌面已停，原来源容器未重建。 收尾36份源码/文档/报告/日志与本工程4个配置秘密值比对为0匹配，4份设计镜像逐字节一致；见workflow-sol-secret-scan.json。仅进程观察的首次子串匹配误计了父shell，改为完整命令行匹配后确认只剩原主worker，未重跑Task/GUI/API；原观测失败与修正见workflow-sol-closeout-trials.json。完整C4、真实模型修订质量、更多任务族、公网/VPS/长期运行和上游项目同条件比较继续未完成。下方旧统计保留各自历史范围。
+
+## 2026-10-26：C1单次授权追加仍超时；生产目录检查与最终复核修复
+
+**真实模型**：用户已明确同意同一原编译Task追加一次请求并接受费用。原Task `5b0ad29b-a729-439b-91a0-13f34fb090fc`的第二次Gemini请求在台北08:34:13—08:37:13运行180秒后超时；attempt1原记录逐字段保持，attempt2另记unknown。当前累计2次unknown/费用未知、0桌面动作，仍needs_review/空计划，没有第三次请求或替代付费Task。详情见workflow-compilation-authorized-retry.json。下方旧“等待首次授权”记录保留历史范围，当前授权已使用完。
+
+**生产失败根因**：首次0.17生产容器验收实际3Task/81GUI动作/0模型，2完成、1取消；原中文任务完成了正确的`已完成`目录。只读检查原home确认Unicode码点5df2/5b8c/6210；生产worker默认C locale使GNU tar把中文输出为八进制转义，目录匹配因此误报。固定tar子进程使用C.UTF-8，Linux生产镜像和Mac原生tar对同一保留归档读取正确；guest/xdotool/字体/SQL/依赖保持。旧失败、489条workflow_step事件和实际3Task指标分别保留于workflow-production-before-tar-fix、tar-diagnosis、failure-metrics报告。
+
+**最终复核**：修正执行完步骤后忽略blocked阶段、反复完成检查的条件；失败现在进入原workflow_review，末步骤说明为Fixed completion check。新定向真实GUI Task执行27动作后稳定等待；显式Continue仅重新只读检查，动作/检查点数量保持，版本未认证，再经原取消链终止。见workflow-final-review.json。首次测试夹具少算workflow_assert的1条检查点而退出，原Task/日志保留并已确认取消；修正计数后只重做该项定向Task，见trials报告。7项相关单元、类型检查通过。
+
+**生产续验**：新Web/worker镜像分别为fdfeac24fe14/df82548bd24a，两份运行时代码逐字节匹配；工作站仍0.6.2/guest6。独立Linux生产安装实际完成3组新参数验证与第4次ready复用，108动作/0模型，中文合同通过。之后观看夹具在任务释放控制权后寻找桌面而超时，原命令报告仍保留passed=false；修正为运行中观看，并在同一安装只补1个真实27动作UI任务，原4Task指标完全不变。合成验收workflow-production.json为5完成Task/135动作/0模型/0人工请求，保留核心4与UI1各自门槛。实际优化网页noVNC画面、CA验证的HTTPS/WSS、服务端丢弃观看输入、真实Web端点worker可达/guest阻断、guest无秘密/socket/端口、Web非root/只读、审阅下载与390px界面通过。实际截图已查看，详情见workflow-production-ui.json；这次没有重跑原4Task或历史基础套件。
+
+**成本与保护**：workflow-costs-production-closeout.json在原46个历史setup上加入C5、失败/成功生产、复核夹具及本次授权追加，当前60个唯一setup Task/129模型attempt/106未知费用/5unknown结果；原10个预冻结checked样本另列，合计70个逻辑Task。首个探索仍只计一次，旧46Task报告不改；缺匹配模型组/主动人工/环境成本，整体C4保持未通过。40份相关文件/日志对本工程9个配置秘密值扫描未见明文。专用VM、实验worker及桌面已停，保留数据；主health0.15.1/SQL0015的16迁移/0活跃Task、原PID和.env保持，见main-state报告。主预览未升级。真实模型候选质量、普通公网/VPS/长期运行及上游项目同条件比较继续未通过。
+
+## 2026-10-26：C5本地分享与独立安装重新验证通过
+
+当前源码为`0.17.0-dev / SQL0018 / 工作站0.6.2 / guest6`，没有新增依赖或guest能力。SQL0018增加导入包/请求键来源，允许本地来源Task引用为空，并以来源约束保留真实溯源。主预览仍`0.15.1-dev / SQL0015 / guest5`，未迁移、重启或覆盖生产构建。使用方法见 [流程包说明](../WORKFLOW-PACKAGES.md)。
+
+**实际实现**：ready版本经拥有者API生成白名单投影，使用新的包身份、中性名称/参数/步骤及三组虚构说明样例；删除原sourceValue、本地Task/版本/动作证据、修订来源、费用、截图与所有旧控制/授权信息。目录名必须参数化，任意固定生产目录/窗口文字拒绝便携导出。人工检查点保留，私有说明移除；下载前展示完整内容并要求审阅。外部包严格嵌套校验、有限Thunar操作、同源/owner/JSON/128KiB流式边界。导入只存draft，validated_environment为空，不建假来源任务、不启动桌面/模型；外部样例不计成功。原Task/DBOS/runtime/executeAction和三组独立认证机制直接复用，没有第二执行器。
+
+**真实纵向证据**：workflow-sharing.json对应`agent_flowshare_e1b366c4df2041ba81118894118926c9`。从保留C2来源复制隔离库并应用0018后导出，接收端从空数据库初始化新owner/密钥/INSTALL_ID/home，没有provider配置。实际Web上传、服务器已提交但回执被丢弃、刷新重新审阅、同键重试/并发重试返回同一版本，内容冲突409；导入后0Task/0工作站，draft禁止普通运行与再导出。三组新参数分别完成27动作，第三组后ready，第四新Task再复用27动作；共4完成Task/108真实GUI动作/0模型attempt/0人工请求，全部宿主program_checked。空格/中文/新路径检查通过；中文截图仍有缺字，与既有字体问题保持相同边界。
+
+7组纵向检查包含真实owner下载脱敏包、桌面/390px界面和无JS错误；原生桌面与Web截图已人工查看。来源原库/版本/Task数量和`.env`逐字节保持，原source环境与验证环境区分。目标版本`3ffe532e-3368-4c89-a19d-17b05741b4a9`拥有本机新身份，source/compilationTask为空，导入包不伪造本地成本来源。新库和源副本各19条业务迁移；原始C2库没有迁移。
+
+**定向与失败记录**：6项新增包单元+5项原流程单元、类型及改动文件格式通过。workflow-sharing-provenance.json另外3项合成事务检查验证缺来源拒绝、导入流程修订草稿继承包来源/实际修订Task引用、草稿显式验证和全部回滚；它们不计真实GUI或模型修订质量。首次纵向因默认Playwright浏览器不存在，在创建Task前退出；改用本机既有UI_BROWSER_PATH后通过，未重做已完成GUI。失败库/日志与成功一起保留在workflow-sharing-trials.json。24份当时新增JSON/log/报告检查未见本工程配置秘密明文，见secret-scan报告；main-state确认主16条迁移/0活跃Task、原PID与0.15.1health，原C1仍恰好1次unknown、needs_review/draft空计划。所有实验Web/worker/桌面均已停止。
+
+**边界与下一项**：这验证同一宿主/架构/镜像上的独立安装和home，不证明跨架构/远程云兼容。仅支持当前Thunar目录任务族，通用AT-SPI/按钮编号、网页与LibreOffice流程、市场/自动安装均未新增。C1真实模型提炼/修订质量仍未通过，已发送的C1重试授权问题继续等待，不重复发问或另建替代付费Task。完整C4匹配模型组/人工与环境全成本/消融、生产部署/普通公网/VPS/长运行和同条件上游项目比较仍未完成；C4原46Task成本报告保留原统计范围，本轮4个验证/复用Task单列，后续总成本收集需纳入。整体目标保持进行中。
+
+## 2026-10-26：C4 计量工具与10组确定性GUI样例通过，正式对照未完成
+
+源码仍`0.17.0-dev / SQL0017 / 工作站0.6.2 / guest6`，没有新依赖、迁移或guest镜像。新增`workflow:benchmark` CLI（freeze/submit/collect/report），复用原Task/DBOS/模型attempt/动作/人工请求/宿主检查，详见 [对照说明](../WORKFLOW-BENCHMARK.md)。主0.15.1/SQL0015未升级。
+
+**协议/通道**：预先固定恰好10组不同参数、独立三工作站、模型/指令/记忆、ready计划、实际验证镜像/协议/locale与坐标格式，私有manifest禁止覆盖。三个组使用同一目录路径但不同home，避免互相碰撞。受理比较冻结配置/安装/版本；新协议另固定provider端点，模型组在端点变化或旧协议缺端点时拒绝。`workstationChannel:desktop`可选字段在Task配置冻结；模型工具、runTool和executeAction共同限制为原生GUI/固定Thunar启动，直接Shell也在意图前拒绝。动作链按boot记录实际镜像/locale/协议的desktop_environment事件，只投影所需元数据，不输出容器环境。
+
+**10组真实GUI**：workflow-benchmark.json对应agent_flowbench_e7942c8cc8fb43a0a2c701187ac5ef5f。manifest在2026-10-25T19:40:07.202Z（台北10月26日03:40）冻结，全部样本随后受理。checked组10/10完成，每Task27动作，合计270实际工作站动作/0模型请求/0人工请求，空格/中文/大小写变化均通过原宿主目录检查。任务墙钟中位33.8455秒，范围33.553—35.828秒，只有该组原始耗时，不作为对照加速证据。ASCII和中文截图已实看，中文名称字节检查通过但guest仍缺部分中文字形。该早期manifest在端点冻结改动前生成；现明确禁止用它受理模型组，baseline/repair保持0/10。
+
+**本地通道夹具与恢复**：同库额外一个普通模型循环的本地固定响应Task完成目录检查，16请求，验证工具过滤、固定启动、逐次新观察、真实镜像事件和直接Shell拒绝。早期夹具把SDK截图的文本part数组误作metadata对象，在第二请求失败，形成1个成功响应/1个unknown后取消。修复仅针对夹具解析；resume保存旧失败result及日志，重复原source key/Task核对完整指标一致，10个已完成GUI样本没有重做。最终库12个新桌面Task（10确定性成功、1通道夹具失败取消、1修正夹具成功），原失败请求进入成本，不从新报告移除。没有追加云请求。
+
+**成本**：workflow-benchmark-closeout.json和该库benchmark-report-status-counts.json收集46个唯一历史setup Task：22完成（18宿主检查交付、4编译结构候选）、22取消、2未结束。128个实际模型attempt包含全部97次C0探索、成功/失败编译、C3修订和本地夹具；105条费用未知、4条请求结果unknown，原始价格/人工独立核对值与未知状态保留。逻辑Task/segment/decision/attempt去重，数据库克隆不增加调用数；冲突副本明确报错。首个已交付探索a459092e在各策略中各计一次，另10个新样本形成11个交付位置的账，未把历史探索冒充预冻结样本。费用、token、模型时间、任务墙钟、人工请求等待分别统计，等待区间取并集，终止任务在终止时截止，不把等待时间当主动劳动。
+
+**新协议定向检查**：workflow-benchmark-protocol.json对应agent_benchprotocol_4932f78f2c5341a6bb9ffa4495d8ee17。3检查通过：同工作站复用/端点改变/缺端点旧协议在模型组入队前拒绝；确定性组仍可零模型受理；相同端点基线受理冻结模型/合同，2个Task均只排队后取消，0桌面/0请求，不计真实GUI样本。
+
+**结论范围**：12项相关单元、类型和变更文件格式检查通过。缺失匹配组仍按10的分母列出，未结束/失败/合同/模型/环境/通道不匹配不产生节省结论；费用未知总额保持null，只有两组全部完成固定检查才计算API差。主动人工劳动、专属环境准备、参数提炼劳动、基础设施费用和无检查复放消融未测量，all-in收益保持空，fullC4Accepted=false。真实C1未知云请求未重试；真实模型提炼/修订质量、匹配基线、更多任务族、完整云部署和整体超过上游项目继续待验收。收尾扫描57份C4顶层JSON/日志/报告，未见当前配置provider密钥或生成夹具密钥明文。主health仍0.15.1、16条迁移、0活跃Task；原C1仍needs_review/1次unknown，确认未追加云请求。全部实验worker/桌面已停止，主服务保留。下一可独立推进部分为C5本地导出/导入/隐私与外部schema/独立环境复核；多Agent继续暂缓。
+
+## 2026-10-26：C3 有界局部修订与新草稿已接入
+
+源码仍`0.17.0-dev / SQL0017 / 工作站0.6.2 / guest6`，无新依赖/SQL/guest改动，主预览0.15.1/SQL0015保持。`workflowExecution.allowRepair`默认关闭；开启时受理阶段检查并冻结所选模型，网页展示可能产生费用并沿用全局预算/最多1个模型决定。普通确定性流程不要求provider，旧请求payload保持原值。
+
+**实现**：当前Thunar精确窗口条件等待10秒失败且本步未派发时，可沿原decide/模型账本生成一个局部候选。只提供失效步骤/下一步、当前截图/原生窗口、最近10条已确认键盘效果、参数和冻结完成合同；站立指令/记忆不进入修订。工具仅submit_workflow_repair，最多6个有限步骤；前缀可观察/关闭弹窗/打开适配对话框/导航，保留最后原定输入或按键。前缀不能重做创建/重命名、整段重启、Shell或修改合同。候选、失败、原观察/决定号和游标保存在checkpoint.repair，操作继续原runTool/executeAction。
+
+**恢复/版本**：已保存模型响应但variant事务未提交时，worker恢复先重新观察当前控制代并匹配原生窗口，再复用语义候选；旧observation不授权输入。人工交还/boot变化丢弃旧候选。第二处失效/非法候选转review；未知动作不进入修订，Continue只核对固定结果；响应丢失保留unknown，普通Continue不创建替代请求。完整走完且宿主program_checked、无unknown的修订运行，在原完成事务另存下一revision草稿/repairOrigin，源ready不变。修订样本不认证源方法。拥有者可显式用新参数验证草稿，仍需3组完整独立同环境样本才ready。
+
+**真实GUI核心7Task**：workflow-repair.json对应agent_flowrepair_c7b80f8aa7014e439bb8b5d187ab0e83，2完成/5取消、8检查。真实GUI Enter创建父目录后，测试控制台额外插入Create New Folder弹窗。成功Task f1eab809-066b-4b06-a9a1-511b4da1ce14在保存响应后/variant提交前SIGKILL；恢复只有1本地请求、父目录文字和escape各1次，45实际动作后固定检查通过并生成v2草稿。独立新参数Task在相同声明弹窗条件下29动作/0模型请求通过，v2仅verifying。另覆盖第二失效+Continue无新增请求/输入、非法整段重启拒绝、0费用上限请求前拒绝、真实目录效果后重启造成unknown不重派、模型回执丢失不自动重试。4本地请求3成功/1unknown，0云端请求；不据此证明模型判断能力。
+
+**在途控制3Task**：workflow-repair-controls.json对应agent_repaircontrol_f1759fb247a843c1852a2012e3c0efd4，3实际Task按预期取消。真实请求期间接管/迟到响应/显式交还拒绝旧候选；真实60秒总时限在请求期间耗尽后无新输入；取消中断在途模型并保留unknown。3本地请求2成功/1unknown。workflow-repair-certification.json另外4项合成事务检查覆盖修订样本排除源认证、原3样本认证、完成重放草稿去重、unknown不生成草稿，不计新GUI任务。
+
+**网页**：workflow-repair-ui.json在agent_repairui_c3746c0605004a0c9acb99ec9c0d5bba克隆库验证草稿/费用入口、显式修订checkbox、丢失响应刷新恢复checkbox/参数/同请求键、真实受理冻结模型/1决定预算、完成页显示修订及草稿。1WebTask只排队后取消，未启动worker/桌面/模型。桌面/390px截图已实看，无客户端错误。9相关单元、类型和变更文件格式通过，未重跑支付/Telegram等无关整套。
+
+**失败/余项**：首次恢复agent_flowrepair_751fd6740d4c4eb498bd9e4e6264723c失败：刷新观察覆盖repair阶段为act，已保存候选未再处理；根因修复为保留请求阶段、重新观察后复用。首项合成认证夹具删草稿违反独立run外键，改为可回滚事务内先移除关联夹具；原失败库保留，不属于产品GUI失败。真实云C1原unknown仍待先前问题的明确授权回复，未重试。收尾检查：28份C3顶层JSON/日志/报告扫描未见配置provider密钥明文；主health仍0.15.1、16条迁移、0活跃Task。原C1真实Task仍needs_review/1次unknown，确认没有追加云请求。所有实验worker/Web/桌面已停止，只有原主worker运行。当前修订草稿要求相应弹窗前置条件，未宣称任意界面自适应。真实模型提炼/修订质量、其他应用、C4冻结10组匹配基线/全成本、C5导入导出、生产候选部署与整体超过上游项目继续未完成。
+
+## 2026-10-26：C2 已有真实原生桌面复用与控制边界证据
+
+源码候选 `0.17.0-dev / SQL0017 / 工作站0.6.2 / guest6`。0017增加task_workflow_runs和版本validated_environment，只在独立副本应用，主预览/主SQL0015未改。guest协议仍6，0.6.2新增thunar-keyboard-v1能力声明和固定Thunar启动适配。ready流程精确绑定独立验证时的实际镜像，历史来源镜像单独保存；每次新boot复核镜像/协议/locale与能力，禁止旧协议6镜像假装支持新适配。
+
+**实际执行**：TaskInput.workflowExecution显式指定versionId、purpose=verify/run、参数与动作/时限；受理事务锁定版本、固定计划/参数/合同、创建运行记录并沿原Task/DBOS入队。普通任务仍原模型循环；流程下一步在同一runAgent里确定，经原runTool/executeAction派发。固定启动Thunar，其他文件修改只使用GUI键盘，无Shell/fs_*或宿主写入。每次输入先生成本控制代观察，核对当前Thunar精确标题；窗口移动不依赖旧坐标。动作后重新观察/前置检查，最终沿原完成入口只读提取目录树并独立核对。
+
+已知动作回执与流程步骤检查点分开保存；同Task恢复按相同动作身份复用回执，步骤推进/事件同事务防重复。新Task重新执行，旧observation/epoch/boot不跨次使用。输入效果未知时checkpoint=blocked并走原review；Continue只复核固定结果，无法重新派发未知输入。控制交还先清空操作观察，检测人工已完成的最终结果时可交付，但不计入自动验证样本。
+
+独立动作/总时限（默认120动作/300秒）覆盖零模型路径；界面等待上限10秒。达到限制后只读核对/请求处理，不继续输入。执行不需要配置provider，也不触发模型账本。3组不同参数、完整走完并通过检查且无unknown动作、同一实际环境，才能把verifying变成ready；提前人工完成或未知轨迹不会帮助认证。已受理Task使用冻结计划，版本状态变化不更改它。
+
+**原生实测**：workflow-execution-core.json对应agent_flowrun_2b122e03d4344f0985e94f316e77e1a1：4Task全部完成，每Task27工作站动作/0模型尝试；前3组变化路径与名称（含空格、中文），第4组使用ready版本。第2Task在真实key_type成功回执后、流程检查点事务提交前SIGKILL，恢复后同一文字只输入一次；固定目录检查均program_checked。4Task实测运行约35.761/37.262/32.236/32.681秒，不作为同条件速度收益。中文文件名宿主字节检查正确，当前镜像截图有中文字形缺失，保留视觉兼容边界。
+
+workflow-execution-controls.json对应agent_flowcontrol_83091083e85d4f8891e0d5ad98cb1b06：5实际Task/1完成4取消，0模型尝试。覆盖真实原生动作后取消与工作站停止；maxActions=1继续后无新增动作；实际10秒时限；接管后计数稳定/移动窗口/显式交还新epoch后继续完成；GUI Enter已创建目录但回执未完成时重启容器，unknown保留，Continue只检查结果且不重派，最终取消。原4Task较早版单独归档initial，新增期限用例不冒称原版已覆盖。
+
+workflow-execution-certification.json是独立数据库事务内基于保留真实样本的合成状态检查：提前完成/unknown样本排除，3条完整样本才认证。仅证明认证逻辑，不增加真实GUI Task数量。8项相关单元及类型通过；额外5项目录检查/CSV比较单元通过。最后补充原executeAction派发授权回调再次检查动作数/数据库墙钟，拒绝中断恢复后缓存的过期决定，4项认证事务检查含该边界；此前真实core/control/UI结果在这项窄授权复核之前，未无必要重跑全部真实任务。原test:runtime:cua的1项人工等待重启→交还→下载/CSV检查通过（agent_runtime_b05a9b5c747b4d35a9128057660a3cc5，SQL0017，原0.6.1通用guest），无需重复其余支付/Telegram/容量全套。
+
+**界面**：流程页新增样例验证/ready运行、工作站与新参数表单；未确认回执的参数和请求键重载恢复。原任务页显示版本模式、当前步骤/停止原因。workflow-execution-ui.json对应agent_flowui_503fce3cec7b4a00be014980588cba85：真实网页提交Task d1ccf7b1-e133-4aee-a0bf-ee1c46f2631d，27工作站动作/0模型请求并通过program_checked。截断第一次表单请求后重载，原工作站/参数/请求键恢复，第二次真实POST受理；桌面与390px表单/完成页实看，显示15/15步骤，无横向溢出或浏览器错误。页面使用既有样式，无新UI依赖。
+
+**失败与保留范围**：首次C2源适配用了Thunar不支持的--new-window，启动后窗口检查停在Chromium，无文件修改；保留agent_flowrun_464f52b62fe04d2599adef992fb92c70。核对容器原生--help后改为--window，并记录启动退出错误，后续真实样本通过。原始initial成功和最终boot/认证规则收紧后的4Task分别保存。Web检查中严格定位歧义/新页面开发热更新造成的失败分别保留，不转写成用户任务失败或模型费用。临时tsconfig方案未解决热更新，已移除；最终测试采用Next自带--webpack模式，暴露共享CSV比较UI经artifact-checks导入node:path。固定目录合同已保证无尾斜线，改用字符串末段提取同义basename，移除客户端Node依赖；目录/CSV相关5单元和实际Web任务通过。生产配置保持原样。
+
+C1真实模型成功候选仍未验收：原Gemini超时unknown1/费用未知，仍待明确追加授权，未重试。当前C2候选由受控提供者从真实来源的受理链生成，不能写成真实模型自动提炼并复用成功。C3局部修订、C4预先冻结10组匹配基线/全成本、C5本地导入导出及完整云部署/长期容量/上游项目对照继续未完成，整体目标保持active，多Agent继续暂缓。
+
+## 2026-10-26：C1 已接入并通过受控检查，首次真实编译请求暂停
+
+当前源码 `0.17.0-dev / SQL0016 / 工作站0.6.1 / guest6`。新增0016仅创建 `workflow_versions`，属于流程编译，与已归档且从未应用的0.16团队迁移分别保存；17条迁移只在独立实验副本应用。主6797/6798仍为0.15.1-dev/SQL0015/guest5，未升级、重启或改主配置。
+
+**已实现**：拥有者从已完成、单执行段、宿主目录树检查通过的任务声明目录名参数；受理时固定源段/动作序列、清洗轨迹和原完成合同，编译Task、版本草稿与DBOS入队同事务。模型沿原runtime/model/预算/计费链，仅能调用submit_workflow；固定JSON/Zod计划包含观察、Thunar启动意图、键盘操作、窗口断言、人工检查点，宿主只校验有限结构，无生成代码求值。源截图、秘密输入、指针坐标、浏览器/观察/控制引用和审批不进入编译输入；不明私有或人工片段保留检查点。原窗口标题仅保留与目录合同相符的allowlist。
+
+候选schema通过后和Task完成同事务保存为verifying，原检查合同由宿主绑定；仍然禁止作为ready流程运行。记录来源工作站实际镜像ID/协议/locale，拒绝在源容器重建后猜测原环境。网页新增“保存为流程”、目录参数/固定检查展示、可读步骤、来源和编译费用入口；提交回执丢失后保留自定义表单与同一请求键，刷新后可恢复。当前open_application仅为计划操作，实际驱动解释与新Task执行属于C2，尚未实现。
+
+**定向证据**：3项workflow单元通过，包含绑定/输入边界、秘密及旧引用清洗、人工检查点和编译专用上下文/工具；TypeScript通过。共享完成入口抽取为finishTask，原 `test:runtime:cua` 的1实际受控Task通过：DOM→人工桌面键盘→交还新观察→下载与宿主CSV检查，含worker在人工作业等待期间重启，原始 `agent_runtime_70add242a8654e009a658be9b015d32f`。没有重跑支付、容量、Telegram等无关全套。
+
+`workflow-compilation-controlled.json`：真实C0来源Task2935de0d的轨迹进入原受理/队列；受控本地提供者1次响应生成15步候选，0个工作站动作，3参数换为中文新值的固定合同绑定正确。owner越权/合同削弱/重复参数/来源键冲突、候选ready拒绝、认证API、桌面/390px页面和拦截模拟的表单回执丢失/刷新去重通过；自定义流程名和参数名恢复已验，截图实看无横向溢出。最后原始目录 `agent_compile_71ca1b29f16140aeb24f3b5b3c4449fb`。此前两个受控Task同样保存候选，整项分别因缺Playwright默认浏览器和开发时热更新导航中断而失败；另一个较早受控成功保留。四项均为本地固定响应，不作为真实模型提炼质量或模型费用收益证明。
+
+**真实模型未通过**：Task `5b0ad29b-a729-439b-91a0-13f34fb090fc` 在 `agent_compile_89b32692f49640c5b7887bb19091d06f` 的首个Gemini请求180秒超时。账本保留1次unknown/unpriced尝试，Task为needs_review，版本draft/plan=null，未自动重试。已向拥有者提出一次明确追加请求授权问题，回复前不再请求此验收。隔离worker已经停止。28份C1记录/日志和主.env扫描未见配置provider密钥明文（workflow-compilation-secret-scan.json）。报告 `workflow-compilation-real-attempt.json`，全部尝试见 `workflow-compilation-trials.json`。C0的97次成功/未定价请求与本次未知尝试分别保留，均不当成零费用。
+
+**余项**：C1真实模型成功候选及恢复验收未完成；C2确定性解释器/运行记录/变化输入/取消接管未知效果验收，C3局部修订、C4正式匹配成本对照与C5导入导出仍待实现。T19只具有上述受控范围，T20—T22未通过；尚无可复用的真实Thunar自动化闭环，也未证明整体超过上游项目。容量夹具关页多一次新截图，精确调用门槛由每轮7改为8；本轮未跑Linux容量套件，历史容量证据不改。
+
+## 2026-10-26：C0 已有无提示成功来源，C1 尚待接入
+
+源码候选 `0.17.0-dev / SQL0015 / 工作站0.6.1 / guest6`。复用原 Task/DBOS、模型和动作分步账本、控制权、取消、成果与价格记录，没有新数据库迁移。主预览6798实际仍报告0.15.1-dev；本轮未升级主库、配置或主服务。0.16团队代码保持归档。
+
+实际新增：每帧 observationId 与 epoch/boot 绑定；每帧只授权一次桌面输入；窗口变化、接管交还及控制器重启后旧观察拒绝；指针显式坐标格式和确定性转换；模型上下文只保留当前控制代最新一帧，原始审计图不删除；X11原生窗口标题/类别/客户区绝对位置；固定宿主目录树检查器。GUI能力目前是窗口状态和键盘/鼠标，尚无通用AT-SPI控件树或视觉按钮编号。
+
+`desktopCoordinateMode`由Task受理时固定，系统指令、工具literal schema与输入校验使用同一值；支持pixels/normalized_1000，默认pixels。禁止按坐标数值或模型名称自动猜格式。该字段已有任务API和定向验收入口，网页选择控件尚未新增。驱动记录原输入和实际像素输入。
+
+**已执行检查**：10项相关单元通过、TypeScript通过；`npm run test:c0:desktop`在0.6.1实容器通过10项，涵盖坐标映射、边界、一次消费、重复dispatch回执、接管、窗口尺寸变化、原生Thunar观察、控制器重启和动作后截图丢失，见 [desktop-observation.json](../evidence/desktop-observation.json)。此前并发试跑有一次状态轮询超时，原失败目录保留；当前检查按90秒实际期限轮询并保留动作状态/失败容器日志，不重派未知动作。`test:runtime:cua`一项受控Task通过，但发生在最终格式冻结/窗口修正之前，不作为最终候选全部回归结论。
+
+**真实任务来源**：Task `a459092e-9f6a-41fb-8af7-a13bfa2ba0a6` 无人工提示/桌面输入完成Thunar创建目录→Draft→Ready→分享截图；23次成功模型请求、22个工作站动作，仅screen/pointer/key工具，实际key_type仅目录名、Draft、Ready。宿主在完成入口只读提取目录快照、拒绝链接并核对Ready存在/Draft缺失，Task结果为program_checked。这次成功发生在0.6.0镜像，原始结果保留于 `data/experiments/agent_flow_90d5c576902249bc8bf4d21c11c6a425/result.json`。窗口位置修正后的0.6.1又完成独立Task `2935de0d-e34e-467a-bbdf-0f1135f5428b`，17次成功请求/16动作，新目录输入，无人工提示或桌面输入，宿主检查通过；截图已实看Ready。最新结果见 [flow-c0-baseline.json](../evidence/flow-c0-baseline.json)。两项均只通过GUI修改文件。
+
+前两次像素契约/模型自行选择格式的探索均在请求间隙取消，32+25次请求全部收到成功回执；与两次成功的23+17次合计97次，均未定价，金额未知，未知请求结果0。费用不清零，不将取消试跑从成本中删除，见 [flow-c0-trials.json](../evidence/flow-c0-trials.json)。该组未做同条件上游项目对照，也未证明净收益。
+
+窗口位置修正来自现场诊断：Xfwm下xdotool返回Thunar位置325,216，xwininfo实际客户区位置320,187；差值等于装饰边距5,29。0.6.1改读绝对客户区位置，并明确boundsSpace。源0.6.0证据保留其原范围，未覆盖为修正后结果。随后缺失截图程序的故障检查暴露spawn错误监听晚于异步fd.close的问题；修正为同步注册监听、在完成/失败后关闭fd。缺程序错误从崩溃变为明确回传，动作后截图失败保留成功回执、清空已消费观察，10项guest检查再次通过；未为该错误分支重复运行真实模型整任务。
+
+**后续关键路径**：C0已有两个无提示真实来源；将最新成功Task提炼为参数化候选（C1/T19），然后同执行链交付一个新Task可复用流程（C2/T20）。编译器、流程版本/运行记录、候选验证和修订尚未实现；多Agent、云部署余项和完整上游项目比较继续分别验收。
 
 ## 2026-10-26：流程编译已确认，设计待实现
 

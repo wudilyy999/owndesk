@@ -1,36 +1,39 @@
-# 归档文档
+# 历史归档
 
-更新：2026-12-03。
+当前信息：[文档入口](../README.md) · [状态](../STATUS.md) · [路线图](../ROADMAP.md)。
 
-这里保存已经完成的计划、撤回方案和旧交接。它们用于追溯当时的决定，**不表示当前路线或运行状态**。当前信息看 [ROADMAP](../ROADMAP.md)、[STATUS](../STATUS.md)、[设计文档索引](../design/README.md) 和根目录 [AGENTS.md](../../AGENTS.md)。
+## 开发历史
 
-## 已完成的计划与旧审计
+[2026 年 10 月记录](HISTORY-2026-10.md)完整保存原 STATUS 的版本、环境、失败与验收记录。重复的根目录/设计目录交接副本已移出当前树，原文可在[固定提交 820d741](https://github.com/wudilyy999/owndesk/tree/820d7411d170fb0648652b26e0a839a7b7726585/docs/archive)查看。
 
-| 原位置                                                                                                           | 归档原因                                                          | 当前对应                                               |
-| ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------ |
-| `docs/BASE-DELIVERY.md` → [基础交付单](BASE-DELIVERY.md)                                                         | 2026-10-25 单 Agent 基础交付计划；“多 Agent 暂缓”已被后续实现取代 | #23—#25、#40—#44；[路线](../ROADMAP.md)                |
-| `docs/DELIVERY-ROADMAP.md` → [七项能力交付](DELIVERY-ROADMAP.md)                                                 | 2026-11-08 七项能力已全部合入                                     | #13—#17、#19、#20                                      |
-| `docs/GROK-BOT-GAP-ANALYSIS.md` → [实现前缺口审计](GROK-BOT-GAP-ANALYSIS.md)                                     | 实现前源码审计；不能用来判断现在的能力                            | [七项交付](DELIVERY-ROADMAP.md)、[路线](../ROADMAP.md) |
-| `docs/design/self-evolution-dev-feedback.zh-CN.md` → [开发自测计划](design/self-evolution-dev-feedback.zh-CN.md) | 阶段 1、2 随 #32 完成，Worker 中断续办随 #33 完成                 | [自进化手册](../design/self-evolution-manual.md)       |
-| `docs/design/agent-zero-runtime-plan.md` → [共享运行层计划](design/agent-zero-runtime-plan.md)                   | PR #51 已合入                                                     | [兼容范围](../AGENT-ZERO-COMPATIBILITY.md)             |
-| `docs/design/agent-zero-host-services-plan.md` → [宿主服务计划](design/agent-zero-host-services-plan.md)         | PR #52 已合入；原工作树路径仅是开发记录                           | [兼容范围](../AGENT-ZERO-COMPATIBILITY.md)             |
-| `docs/design/主会话指导-流程编译.md` → [流程编译交接](design/主会话指导-流程编译.md)                             | 2026-10 的一次性主会话指导，已有分项实现                          | [流程编译设计](../design/CUA流程编译与自动化复用.md)   |
-| `docs/UI-ACCURACY.md`、`docs/UI-ELEMENTS.md` → [准确度实测](UI-ACCURACY.md)、[控件编号](UI-ELEMENTS.md)          | 用户已撤回控件编号方案；历史实验保留                              | 当前桌面观察见 [CONTEXT](../CONTEXT.md) 与 AT-SPI 文档 |
+| 文件                                                        | 历史范围与后续结果                                                |
+| ----------------------------------------------------------- | ----------------------------------------------------------------- |
+| [实现决策](DECISIONS.md)                                    | 原 D09 起的技术选择、取舍与逐次实验结果                           |
+| [基础交付单](BASE-DELIVERY.md)                              | 十月单 Agent 交付计划；多代理后续已在 #40—#44 交付                |
+| [七项能力交付](DELIVERY-ROADMAP.md)                         | #13—#17、#19、#20 全部合并的逐项记录                              |
+| [Grok Bot 类产品缺口审计](GROK-BOT-GAP-ANALYSIS.md)         | 2026-11-08 实现前审计，后续状态见 STATUS                          |
+| [原上下文策略](CONTEXT-history.md)                          | 十月策略与十一月接入记录；现行策略见 [CONTEXT](../CONTEXT.md)     |
+| [原陪伴阶段说明](companion-stages.md)                       | 阶段 1 / 2 / B1 / B2a 的旧规则与结果                              |
+| [开发反馈计划](design/self-evolution-dev-feedback.zh-CN.md) | #32 完成预览与自测，#33 完成隔离 Worker 续办                      |
+| [插件运行层计划](design/agent-zero-runtime-plan.md)         | #51 已合并                                                        |
+| [插件宿主计划](design/agent-zero-host-services-plan.md)     | #52 已合并；剩余范围见 [兼容说明](../AGENT-ZERO-COMPATIBILITY.md) |
+| [流程编译交接](design/主会话指导-流程编译.md)               | 十月的一次性交接文本                                              |
+| [控件编号](UI-ELEMENTS.md)、[准确度实验](UI-ACCURACY.md)    | 已撤回方案，保存原实验                                            |
 
-## 旧交接与状态摘录
+## 十月设计基线
 
-| 文件                                                           | 范围                                                    |
-| -------------------------------------------------------------- | ------------------------------------------------------- |
-| [根目录 AGENTS 2026-10](root-handoffs/AGENTS-2026-10.md)       | 原根目录开发文件前部的历史交接，原有规则已从历史段分离  |
-| [根目录 AGENTS 尾部历史](root-handoffs/AGENTS-2026-10-tail.md) | 旧版本与历史协议的原始约束；具体实现仍需结合现行代码    |
-| [根目录 agent 2026-10](root-handoffs/agent-2026-10.md)         | 原始 Agent 接手记录、实验边界和旧机器信息               |
-| [设计目录 AGENTS](design/AGENTS.md)                            | 旧设计包阅读顺序与实现约束                              |
-| [设计目录 agent](design/agent.md)                              | 旧设计目录的接手模板和阶段记录                          |
-| [2026-10 状态摘录](STATUS-2026-10-excerpt.md)                  | STATUS 中“仍需完成”“当前环境”等被后续实现取代的原始段落 |
+| 文档                                                       | 保存内容                                   |
+| ---------------------------------------------------------- | ------------------------------------------ |
+| [方案总览](design/2026-10/方案总览.md)                     | 原产品规划和报表案例                       |
+| [详细设计](design/2026-10/详细设计.md)                     | 原字段、状态与架构                         |
+| [开发准则](design/2026-10/开发准则.md)                     | 原开发约束与来源                           |
+| [流程设计](design/2026-10/流程设计.md)                     | F01—F17 原流程                             |
+| [模型执行与成果验证](design/2026-10/模型执行与成果验证.md) | 模型、记忆、费用、凭据和回执协议的历史补充 |
+| [控制协议](design/2026-10/实现控制协议.md)                 | 原工作站、接管与取消协议                   |
+| [凭据与授权](design/2026-10/凭据与授权设计.md)             | S1—S5 原设计和验收矩阵                     |
+| [迁移说明](design/2026-10/迁移说明.md)                     | 固定来源与各版本迁移                       |
+| [设计审查](design/2026-10/设计审查.md)                     | 当时决策与未验证项                         |
+| [实施与验收](design/2026-10/实施与验收.md)                 | P0—P7 原阶段和检查清单                     |
+| [证据与决策](design/2026-10/证据与决策.md)                 | 原来源、取舍和验收证据                     |
 
-## 使用约定
-
-- 文件保留原路径迁移记录；引用已经改到归档位置。
-- 归档中的“当前”“下一步”“待实现”描述各自日期的状态。
-- 新工作先查当前路线与源码；引用旧证据时同时核对提交、镜像、迁移和测试范围。
-- 继续有效的产品设计留在 `docs/design/`，并在页首标明实现状态。
+归档保留原日期和结论。引用实验时核对其提交、镜像和实际检查范围；新增路线只在 ROADMAP 维护。
