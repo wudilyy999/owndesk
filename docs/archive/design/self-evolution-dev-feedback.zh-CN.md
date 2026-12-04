@@ -2,9 +2,9 @@
 
 # 自改进开发计划：让 Agent 在改代码时验证效果
 
-> **已归档（2026-12-03）**：对应实施已合入；当前状态和剩余范围见 [ROADMAP](../../ROADMAP.md) 与 [Agent Zero 兼容说明](../../AGENT-ZERO-COMPATIBILITY.md)。
+> **已归档（2026-12-03）**：阶段 1、2 随 PR #32 合入，阶段 3 随 PR #33 完成；当前状态见 [STATUS](../../STATUS.md)。
 
-基线：OwnDesk main `81755f9`。阶段 1、2 已随 PR #32 合入 `main`。阶段 3 的 Worker 中断续办用例见下文。
+基线：OwnDesk main `81755f9`。阶段 1、2 已随 PR #32 合入 `main`。阶段 3 已由 PR #33 完成隔离 Worker 中断续办，证据见 [worker-resume.json](../../evidence/worker-resume.json)。
 
 一次改进沿用现有流程：收到需求 → 在实验室编辑源码 → 按需验证并修正 → 从最终提交构建候选 → 独立评测 → 主人采用。开发自测用于找错。采用资格仍由独立评测决定。
 
