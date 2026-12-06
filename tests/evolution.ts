@@ -303,6 +303,16 @@ try {
   await reply.text()
   assert.equal((await objectiveUsage(lastRound.objective.id)).steps, 1)
   assert.equal((await objectiveUsage(lastRound.objective.id)).costMicros, 2000)
+  assert.deepEqual(await lastRound.gateway.usage(), { requests: 1, costMicros: 2000 })
+  const cursor = lastRound.gateway.requests()
+  const foreign = await beginAttempt(lastRound.taskId, 2, spec)
+  await finishAttempt(foreign.id, foreign.price, { input: 5000, output: 5000 })
+  const nextReply = await request(lastRound.gateway)
+  await nextReply.text()
+  assert.deepEqual(await lastRound.gateway.usage(cursor), {
+    requests: 1,
+    costMicros: 2000,
+  })
   pass("maxRounds=1 allows its allocated round; gateway receipts count steps and cost")
 
   const capped = await gatewayFor({ maxCostMicros: 1000 })
@@ -381,6 +391,7 @@ try {
   await missingUsage.text()
   upstreamUsage = "full"
   assert.equal((await objectiveUsage(incomplete.objective.id)).unknownCost, 1)
+  assert.deepEqual(await incomplete.gateway.usage(), { requests: 1, costMicros: null })
   const blockedMissingUsage = await request(incomplete.gateway)
   assert.equal(blockedMissingUsage.status, 402)
   await blockedMissingUsage.text()

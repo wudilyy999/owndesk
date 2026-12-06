@@ -4,6 +4,7 @@
 // refused once the owner's limit for the improvement or the monthly budget is reached, and
 // the token dies with the candidate stack.
 import { randomBytes } from "node:crypto"
+import { pool } from "@/db"
 import { createServer, type IncomingMessage, type Server } from "node:http"
 import type { AddressInfo } from "node:net"
 import type { Objective } from "@/db/schema"
@@ -26,6 +27,7 @@ export type Gateway = {
   token: string
   requests: () => number
   refused: () => number
+  usage: (after?: number) => Promise<{ requests: number; costMicros: number | null }>
   close: () => Promise<void>
 }
 
@@ -85,6 +87,7 @@ export async function startGateway(input: {
 }): Promise<Gateway> {
   const token = randomBytes(24).toString("base64url")
   const target = await upstream(input.spec)
+  const attempts: string[] = []
   let total = 0
   let refused = 0
   let windowStart = Date.now()
@@ -141,6 +144,7 @@ export async function startGateway(input: {
         })
       }
       const { id: attempt, price } = admission
+      attempts.push(attempt)
       total++
       let response: Response
       try {
@@ -217,6 +221,22 @@ export async function startGateway(input: {
     token,
     requests: () => total,
     refused: () => refused,
+    usage: async (after = 0) => {
+      const ids = attempts.slice(after)
+      if (!ids.length) return { requests: 0, costMicros: 0 }
+      const {
+        rows: [usage],
+      } = await pool.query<{ known: string; unknown: number }>(
+        `SELECT COALESCE(sum(cost_micros),0)::text AS known,
+          count(*) FILTER (WHERE cost_micros IS NULL OR status='pending')::int AS unknown
+         FROM task_model_attempts WHERE id=ANY($1::bigint[])`,
+        [ids]
+      )
+      return {
+        requests: ids.length,
+        costMicros: usage.unknown ? null : Number(usage.known),
+      }
+    },
     close: () =>
       new Promise((resolve) => {
         server.closeAllConnections()

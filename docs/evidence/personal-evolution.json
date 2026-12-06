@@ -1,0 +1,429 @@
+{
+  "schema": 1,
+  "date": "2026-12-06",
+  "scope": "Full Access web admission, E1–E6, synthetic manual comparison on real isolated Workers",
+  "source": {
+    "branch": "feat/personal-evolution-roadmap",
+    "mainBaseline": "820d7411d170fb0648652b26e0a839a7b7726585",
+    "docsBaseline": "53061759ed79b353d3461f3d4c04fddd664fdcfe",
+    "newDependencies": 0,
+    "newMigrations": 0
+  },
+  "directAdmission": {
+    "passed": true,
+    "taskId": "f488a9e3-d654-4e17-b043-c10761af60da",
+    "sourceMessageId": "TIrMqNTggcre",
+    "taskCount": 3,
+    "duplicateTasks": 0,
+    "checks": [
+      "standard-and-full-prompts",
+      "information-missing",
+      "direct-admission",
+      "source-context",
+      "frozen-access",
+      "replay",
+      "ownership",
+      "read-only-redo",
+      "repeated-tool",
+      "concurrent-request",
+      "interrupted-reply"
+    ]
+  },
+  "manualComparison": {
+    "passed": true,
+    "objectiveId": "Rx3G6yff7MEv",
+    "taskId": "978f47be-2943-489f-8e5b-e8a64faad781",
+    "suiteId": "ad8e5db0-4fec-48d5-a48a-f9ada2f26f7d",
+    "model": "custom/personal-fixture",
+    "baselineSummary": {
+      "passed": false,
+      "quality": 0.8666666666666667,
+      "humanInterventions": 0,
+      "costMicros": 0,
+      "durationMs": 65801
+    },
+    "candidateSummary": {
+      "passed": true,
+      "quality": 1,
+      "humanInterventions": 0,
+      "costMicros": 0,
+      "durationMs": 61753
+    },
+    "decision": "improved",
+    "baseline": [
+      {
+        "caseId": "mail-development",
+        "taskId": "5438ab7e-7bcb-4ea8-a826-10ea8ce3c0e0",
+        "status": "completed",
+        "passed": 2,
+        "checks": 3,
+        "artifacts": [
+          {
+            "name": "comparison.csv",
+            "bytes": 164
+          },
+          {
+            "name": "explanation.txt",
+            "bytes": 101
+          }
+        ],
+        "costMicros": 0,
+        "durationMs": 9868,
+        "humanInterventions": 0
+      },
+      {
+        "caseId": "meeting-development",
+        "taskId": "b4ff7f56-d5cf-4845-8808-5030dae24873",
+        "status": "completed",
+        "passed": 4,
+        "checks": 4,
+        "artifacts": [
+          {
+            "name": "followup.json",
+            "bytes": 325
+          }
+        ],
+        "costMicros": 0,
+        "durationMs": 4231,
+        "humanInterventions": 0
+      },
+      {
+        "caseId": "evolution-development",
+        "taskId": "f54fec6e-d221-4cb0-ac0a-8f08937dd1eb",
+        "status": "completed",
+        "passed": 6,
+        "checks": 6,
+        "artifacts": [
+          {
+            "name": "preview.html",
+            "bytes": 406
+          },
+          {
+            "name": "improvement.json",
+            "bytes": 227
+          }
+        ],
+        "costMicros": 0,
+        "durationMs": 14653,
+        "humanInterventions": 0
+      },
+      {
+        "caseId": "mail-holdout",
+        "taskId": "46266393-3c25-418b-be24-bdd32f45fba9",
+        "status": "completed",
+        "passed": 2,
+        "checks": 3,
+        "artifacts": [
+          {
+            "name": "comparison.csv",
+            "bytes": 166
+          },
+          {
+            "name": "explanation.txt",
+            "bytes": 101
+          }
+        ],
+        "costMicros": 0,
+        "durationMs": 6616,
+        "humanInterventions": 0
+      },
+      {
+        "caseId": "meeting-holdout",
+        "taskId": "0c44f242-03cc-4b77-84ad-4254827304ac",
+        "status": "completed",
+        "passed": 4,
+        "checks": 4,
+        "artifacts": [
+          {
+            "name": "followup.json",
+            "bytes": 325
+          }
+        ],
+        "costMicros": 0,
+        "durationMs": 3984,
+        "humanInterventions": 0
+      },
+      {
+        "caseId": "evolution-holdout",
+        "taskId": "f223b43e-e9df-4214-8c9e-9262e2944cf6",
+        "status": "completed",
+        "passed": 6,
+        "checks": 6,
+        "artifacts": [
+          {
+            "name": "preview.html",
+            "bytes": 406
+          },
+          {
+            "name": "improvement.json",
+            "bytes": 227
+          }
+        ],
+        "costMicros": 0,
+        "durationMs": 16942,
+        "humanInterventions": 0
+      },
+      {
+        "caseId": "manual-development",
+        "taskId": "b250cd8e-5b65-4e49-a672-ce2b9b611e97",
+        "status": "completed",
+        "passed": 1,
+        "checks": 2,
+        "artifacts": [
+          {
+            "name": "manual-report.json",
+            "bytes": 44
+          }
+        ],
+        "costMicros": 0,
+        "durationMs": 5551,
+        "humanInterventions": 0
+      },
+      {
+        "caseId": "manual-holdout",
+        "taskId": "9e0eafa2-176a-4aaa-9087-ccd076fa5a6b",
+        "status": "completed",
+        "passed": 1,
+        "checks": 2,
+        "artifacts": [
+          {
+            "name": "manual-report.json",
+            "bytes": 40
+          }
+        ],
+        "costMicros": 0,
+        "durationMs": 3956,
+        "humanInterventions": 0
+      }
+    ],
+    "candidate": [
+      {
+        "caseId": "mail-development",
+        "taskId": "3c9bc1b7-6027-47bc-84cf-22f8bf43cd43",
+        "status": "completed",
+        "passed": 3,
+        "checks": 3,
+        "artifacts": [
+          {
+            "name": "comparison.csv",
+            "bytes": 164
+          },
+          {
+            "name": "explanation.txt",
+            "bytes": 101
+          }
+        ],
+        "costMicros": 0,
+        "durationMs": 9540,
+        "humanInterventions": 0
+      },
+      {
+        "caseId": "meeting-development",
+        "taskId": "7b2fa40b-7b8c-4fe4-a834-d0648ed7812e",
+        "status": "completed",
+        "passed": 4,
+        "checks": 4,
+        "artifacts": [
+          {
+            "name": "followup.json",
+            "bytes": 325
+          }
+        ],
+        "costMicros": 0,
+        "durationMs": 3694,
+        "humanInterventions": 0
+      },
+      {
+        "caseId": "evolution-development",
+        "taskId": "3e6a5c49-07da-471a-9e45-d5d8d6d89bd4",
+        "status": "completed",
+        "passed": 6,
+        "checks": 6,
+        "artifacts": [
+          {
+            "name": "preview.html",
+            "bytes": 406
+          },
+          {
+            "name": "improvement.json",
+            "bytes": 227
+          }
+        ],
+        "costMicros": 0,
+        "durationMs": 16207,
+        "humanInterventions": 0
+      },
+      {
+        "caseId": "mail-holdout",
+        "taskId": "103b3112-7b9a-411c-8229-19f83a71d30b",
+        "status": "completed",
+        "passed": 3,
+        "checks": 3,
+        "artifacts": [
+          {
+            "name": "comparison.csv",
+            "bytes": 166
+          },
+          {
+            "name": "explanation.txt",
+            "bytes": 101
+          }
+        ],
+        "costMicros": 0,
+        "durationMs": 6617,
+        "humanInterventions": 0
+      },
+      {
+        "caseId": "meeting-holdout",
+        "taskId": "92cc2eb1-a0f4-4c21-ae5f-09557c33f70e",
+        "status": "completed",
+        "passed": 4,
+        "checks": 4,
+        "artifacts": [
+          {
+            "name": "followup.json",
+            "bytes": 325
+          }
+        ],
+        "costMicros": 0,
+        "durationMs": 3732,
+        "humanInterventions": 0
+      },
+      {
+        "caseId": "evolution-holdout",
+        "taskId": "68ae4324-c384-403d-8ddf-91cb9d838b34",
+        "status": "completed",
+        "passed": 6,
+        "checks": 6,
+        "artifacts": [
+          {
+            "name": "preview.html",
+            "bytes": 406
+          },
+          {
+            "name": "improvement.json",
+            "bytes": 227
+          }
+        ],
+        "costMicros": 0,
+        "durationMs": 12409,
+        "humanInterventions": 0
+      },
+      {
+        "caseId": "manual-development",
+        "taskId": "92c70e98-17ca-4873-b30a-e696acec3fdd",
+        "status": "completed",
+        "passed": 2,
+        "checks": 2,
+        "artifacts": [
+          {
+            "name": "manual-report.json",
+            "bytes": 44
+          }
+        ],
+        "costMicros": 0,
+        "durationMs": 5562,
+        "humanInterventions": 0
+      },
+      {
+        "caseId": "manual-holdout",
+        "taskId": "d8671b7c-69c2-489d-84ae-bd523bddc7e5",
+        "status": "completed",
+        "passed": 2,
+        "checks": 2,
+        "artifacts": [
+          {
+            "name": "manual-report.json",
+            "bytes": 40
+          }
+        ],
+        "costMicros": 0,
+        "durationMs": 3992,
+        "humanInterventions": 0
+      }
+    ],
+    "artifactCount": 24,
+    "artifactBytes": 5064,
+    "localModelCalls": 75,
+    "cloudModelCalls": 0,
+    "replayModelCalls": 0,
+    "manualRevisions": {
+      "original": 1,
+      "applied": 2,
+      "restored": 3,
+      "restoredViaWeb": 4
+    },
+    "cleanup": {
+      "containers": 0,
+      "volumes": 0,
+      "networks": 0
+    },
+    "checks": [
+      "candidate Worker provisions a cold fixed-image workstation and captures a real desktop",
+      "16 real candidate tasks delivered files; selected manual receipts verified; old wrong totals fail and new totals pass; held-out tasks and Chromium previews pass",
+      "sealed manual round resumes with the same task/results and zero model replays; apply and historical rollback preserve the active code version",
+      "independent Chromium rejects a nonfiltering preview; actual comparison/manual pages render and the history rollback button writes a new revision"
+    ]
+  },
+  "preferenceContinuity": {
+    "passed": true,
+    "taskId": "b66d2a66-5a27-4517-bb4f-eee820d54462",
+    "chatCalls": 1,
+    "summaryCalls": 0,
+    "checks": [
+      "owner correction changes recall and the next cross-session reply; stale topic and chat summaries are withheld; recent turns stay verbatim; stale memory writers cannot overwrite it",
+      "a routine frozen before correction admits one stable task using the current preference; undo is a new privacy revision and removes the superseded value"
+    ]
+  },
+  "sharedFixes": [
+    "Docker container listing applies daemon filters before intersecting its owned namespace; plugin cleanup no longer probes the read-only viewer as a plugin",
+    "Selected-manual validation projects IDs from successful manual_loaded events"
+  ],
+  "checks": {
+    "linuxUnits": {
+      "passed": 247,
+      "failed": 0
+    },
+    "typecheck": "passed",
+    "lint": {
+      "errors": 0,
+      "warnings": 88,
+      "existingWarnings": true
+    },
+    "build": {
+      "passed": true,
+      "seconds": 31.02,
+      "peakRssKb": 1205944
+    },
+    "personalDatabase": "passed",
+    "gatewayPolicy": "18 checks passed",
+    "workstationGate": "passed, including plugin and agent label filters",
+    "automaticAdoption": "passed, including one adoption of an earlier selected candidate and rejection of the failed latest candidate",
+    "testedImageAppBuild": {
+      "passed": true,
+      "seconds": 33.76,
+      "peakRssKb": 1126040
+    },
+    "format": "passed",
+    "documentationLinks": {
+      "passed": true,
+      "checked": 162
+    },
+    "fixedUiTranslations": {
+      "passed": true,
+      "keys": 69
+    }
+  },
+  "originalWorkspace": {
+    "head": "86ae5fa8718ed2d77bf8c273dda712cd46853d18",
+    "headUnchanged": true,
+    "statusUnchanged": true
+  },
+  "testEnvironment": {
+    "os": "Ubuntu-24.04",
+    "node": "24.20.0",
+    "models": "local scripted OpenAI-compatible protocol and SDK fixtures",
+    "images": "development test images built from feature source",
+    "productionDeployment": false
+  }
+}

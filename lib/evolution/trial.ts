@@ -11,6 +11,8 @@ import { HttpError } from "@/lib/errors"
 import { CandidateSession, removeCandidateStack, startCandidateStack } from "./evaluator"
 import { startReviewBrowser } from "./browser"
 import { evolutionEnabled, readImprovement } from "./store"
+import { selectedCandidate } from "./candidate-search"
+import { candidateEligible } from "./comparison"
 import { trialViewport, type TrialCommand, type TrialFrame } from "./trial-input"
 
 const key = () => `trial-${env.INSTALL_ID}`
@@ -90,11 +92,13 @@ function touch(t: Trial) {
   t.timer.unref()
 }
 async function target(owner: string, goal: string, version: string) {
-  const item = await readImprovement(goal),
-    last = item?.candidates.at(-1)
+  const item = await readImprovement(goal)
   if (!item || item.ownerId !== owner) throw new HttpError(404, "找不到改进")
+  const last = selectedCandidate(item)
   if (
+    item.manualRevision ||
     item.status !== "ready" ||
+    !candidateEligible(item, last) ||
     last?.versionId !== version ||
     !last.evaluation?.passed ||
     !last.commit

@@ -215,6 +215,51 @@ try {
   ])
   await call(["start", viewer])
   assert.equal(
+    (
+      await call([
+        "ps",
+        "--filter",
+        "label=personal-agent.plugin",
+        "--format",
+        "{{.Names}}",
+      ])
+    )
+      .toString()
+      .trim(),
+    ""
+  )
+  assert.equal(
+    (
+      await call([
+        "ps",
+        "--filter",
+        "label=personal-agent.agent=another-agent",
+        "--format",
+        "{{.Names}}",
+      ])
+    )
+      .toString()
+      .trim(),
+    ""
+  )
+  assert.deepEqual(
+    (
+      await call([
+        "ps",
+        "--filter",
+        "label=personal-agent.agent=" + agent,
+        "--format",
+        "{{.Names}}",
+      ])
+    )
+      .toString()
+      .trim()
+      .split("\n")
+      .sort(),
+    [name, viewer].sort()
+  )
+  console.log("PASS daemon filters exclude nonplugin and other-agent containers")
+  assert.equal(
     await real(
       "inspect",
       "-f",

@@ -11,6 +11,7 @@ import {
   companions,
   objectives,
   objectiveBudgetSchema,
+  settings,
 } from "@/db/schema"
 import { HttpError } from "@/lib/errors"
 import { git, repoReady, resolveCommit } from "@/lib/evolution/repo"
@@ -24,12 +25,19 @@ import {
 } from "@/lib/evolution/store"
 import { createObjective } from "@/lib/objectives"
 import { importSource, requestSwitch, switchPending } from "@/lib/versions"
+import { ensurePersonalSuite } from "./personal-evaluation"
+import { candidateEligible } from "./comparison"
+import { selectedCandidate } from "./candidate-search"
 
 export const improvementProposalSchema = z.object({
   title: z.string().trim().min(1).max(60),
   request: z.string().trim().min(1).max(4000),
   checklist: z.array(z.string().trim().min(1).max(300)).min(1).max(12),
   budget: objectiveBudgetSchema.default({}),
+  candidateCount: z.number().int().min(2).max(100000).optional(),
+  personalEvaluation: z
+    .object({ priority: z.enum(["quality", "cost", "speed"]).default("quality") })
+    .optional(),
 })
 export type ImprovementProposal = z.infer<typeof improvementProposalSchema>
 
@@ -60,45 +68,71 @@ export async function createImprovement(
     fork?: NonNullable<Improvement["fork"]>
     merge?: NonNullable<Improvement["merge"]>
   },
-  autoAdopt = false
+  autoAdopt = false,
+  manualRevision?: Improvement["manualRevision"]
 ) {
   if (!(await evolutionEnabled()))
     throw new HttpError(409, "自我改进还没打开：到“设置 → 自我改进”里打开后再试")
   const proposal = improvementProposalSchema.parse(raw)
+  if (proposal.candidateCount && !proposal.personalEvaluation)
+    proposal.personalEvaluation = { priority: "quality" }
   const base = origin ?? (await baseVersion())
-  const objective = await createObjective(
-    ownerId,
-    {
-      agentId,
-      title: proposal.title,
-      objective: proposal.request,
-      doneCriteria: proposal.checklist.map((item) => `- ${item}`).join("\n"),
-      budget: proposal.budget,
-    },
-    `${IMPROVEMENT_PREFIX}${proposalKey}`
-  )
-  if (!(await readImprovement(objective.id)))
-    await writeImprovement(
+  return db.transaction(async (tx) => {
+    const objective = await createObjective(
+      ownerId,
       {
-        objectiveId: objective.id,
-        ownerId,
         agentId,
         title: proposal.title,
-        request: proposal.request,
-        checklist: proposal.checklist,
-        baseVersionId: base.versionId,
-        baseCommit: base.commit,
-        ...(origin?.fork ? { fork: origin.fork } : {}),
-        ...(origin?.merge ? { merge: origin.merge } : {}),
-        ...(autoAdopt ? { autoAdopt: "on_pass" as const } : {}),
-        status: "working",
-        candidates: [],
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+        objective: proposal.request,
+        doneCriteria: proposal.checklist.map((item) => `- ${item}`).join("\n"),
+        budget: proposal.budget,
       },
-      true
+      `${IMPROVEMENT_PREFIX}${proposalKey}`,
+      tx
     )
-  return objective
+    const existing = await tx
+      .select({ key: settings.key })
+      .from(settings)
+      .where(eq(settings.key, `evolution.improvement.${objective.id}`))
+    if (!existing.length) {
+      if (proposal.personalEvaluation)
+        await ensurePersonalSuite(objective.id, ownerId, tx)
+      await writeImprovement(
+        {
+          objectiveId: objective.id,
+          ownerId,
+          agentId,
+          title: proposal.title,
+          request: proposal.request,
+          checklist: proposal.checklist,
+          baseVersionId: base.versionId,
+          baseCommit: base.commit,
+          ...(manualRevision ? { manualRevision } : {}),
+          ...(proposal.candidateCount
+            ? { search: { candidateCount: proposal.candidateCount, startRound: 1 } }
+            : {}),
+          ...(proposal.personalEvaluation
+            ? {
+                personalEvaluation: {
+                  suiteKey: objective.id,
+                  priority: proposal.personalEvaluation.priority,
+                },
+              }
+            : {}),
+          ...(origin?.fork ? { fork: origin.fork } : {}),
+          ...(origin?.merge ? { merge: origin.merge } : {}),
+          ...(autoAdopt ? { autoAdopt: "on_pass" as const } : {}),
+          status: "working",
+          candidates: [],
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+        true,
+        tx
+      )
+    }
+    return objective
+  })
 }
 
 async function ownedProposal(ownerId: string, messageId: string) {
@@ -122,7 +156,9 @@ export async function confirmImprovementProposal(
   ownerId: string,
   messageId: string,
   checklist?: string[],
-  autoAdopt = false
+  autoAdopt = false,
+  personalEvaluation?: ImprovementProposal["personalEvaluation"],
+  candidateCount?: number
 ) {
   const message = await ownedProposal(ownerId, messageId)
   const meta = message.metadata as { proposal: ImprovementProposal; status: string }
@@ -138,7 +174,12 @@ export async function confirmImprovementProposal(
   const objective = await createImprovement(
     ownerId,
     message.agentId,
-    { ...meta.proposal, ...(checklist ? { checklist } : {}) },
+    {
+      ...meta.proposal,
+      ...(checklist ? { checklist } : {}),
+      ...(personalEvaluation ? { personalEvaluation } : {}),
+      ...(candidateCount ? { candidateCount } : {}),
+    },
     messageId,
     undefined,
     autoAdopt
@@ -244,6 +285,10 @@ export async function forkImprovement(
       request: note,
       checklist: source.checklist,
       budget: objective.budget,
+      ...(source.personalEvaluation
+        ? { personalEvaluation: { priority: source.personalEvaluation.priority } }
+        : {}),
+      ...(source.search ? { candidateCount: source.search.candidateCount } : {}),
     },
     `fork:${objectiveId}:${roundNo}:${requestId}`,
     {
@@ -267,7 +312,7 @@ export async function forkImprovement(
   return { objectiveId: result.id }
 }
 
-const latest = (improvement: Improvement) => improvement.candidates.at(-1)
+const latest = selectedCandidate
 
 async function reopen(objectiveId: string, reason: string | null) {
   await db
@@ -300,8 +345,8 @@ export async function adoptImprovement(
     return { started: true }
   if (
     improvement.status !== "ready" ||
-    !candidate?.evaluation?.passed ||
-    !candidate.versionId
+    !candidateEligible(improvement, candidate) ||
+    !candidate?.versionId
   )
     throw new HttpError(409, "只有全部测试都通过的版本才能采用")
   const {
@@ -349,13 +394,35 @@ export async function adoptImprovement(
     ))
   if (improvement.merge ? !mergedFromActive : !currentIsBase)
     throw new HttpError(409, "当前版本已更新，请基于当前版本重新发起改进后再采用")
-  const versionId = candidate.versionId
+  const versionId = candidate!.versionId!
+  if (improvement.manualRevision) {
+    await updateImprovement(objectiveId, async (value) => {
+      const current = latest(value)
+      if (
+        value.status !== "ready" ||
+        current?.versionId !== versionId ||
+        !candidateEligible(value, current)
+      )
+        throw new HttpError(409, "Manual candidate changed")
+      await (await import("./manual-evolution")).adoptManualImprovement(value, current)
+      delete value.autoAdopt
+      value.status = "adopted"
+      value.adoption = {
+        versionId,
+        roundNo: current.roundNo,
+        at: new Date().toISOString(),
+        outcome: "healthy",
+      }
+    })
+    return { started: true }
+  }
   await updateImprovement(objectiveId, async (value) => {
     const current = latest(value)
     if (
       value.status !== "ready" ||
       current?.versionId !== versionId ||
-      current.roundNo !== candidate.roundNo
+      current.roundNo !== candidate.roundNo ||
+      !candidateEligible(value, current)
     )
       throw new HttpError(409, "改进状态已变化，请刷新后再试")
     const at = new Date().toISOString()
@@ -376,7 +443,21 @@ export async function reviseImprovement(
   const improvement = await owned(ownerId, objectiveId)
   if (improvement.status === "abandoned" || improvement.status === "adopting")
     throw new HttpError(409, "这个改进现在不能再改")
-  await updateImprovement(objectiveId, (value) => {
+  await updateImprovement(objectiveId, async (value) => {
+    if (value.manualRevision) {
+      value.manualRevision.request += `\nOwner revision request: ${note}`
+      value.request = value.manualRevision.request
+      if (value.status === "adopted") {
+        const manual = (await (await import("@/lib/manuals")).listManuals(ownerId)).find(
+          (manual) => manual.id === value.manualRevision!.manualId
+        )
+        if (!manual) throw new HttpError(404, "Manual not found")
+        value.manualRevision.base = manual
+        const base = await baseVersion()
+        value.baseVersionId = base.versionId
+        value.baseCommit = base.commit
+      }
+    }
     delete value.autoAdopt
     value.feedback = `The owner reviewed the last candidate and wants changes:\n${note}`
     value.status = "working"
@@ -398,7 +479,7 @@ export async function abandonImprovement(ownerId: string, objectiveId: string) {
   )
   if (versionIds.length)
     await pool.query(
-      "UPDATE agent_versions SET status='rejected' WHERE id = ANY($1) AND status='ready'",
+      "UPDATE agent_versions SET status='rejected' WHERE id = ANY($1) AND status IN ('ready','evaluating','candidate')",
       [versionIds]
     )
   await db
@@ -599,6 +680,7 @@ export async function improvementOverview(ownerId: string) {
     .from(agentVersions)
   return {
     enabled: await evolutionEnabled(),
+    issues: await (await import("./weaknesses")).listWeaknesses(ownerId),
     improvements: items.map((item) => ({
       ...item,
       objective: rows.find((row) => row.id === item.objectiveId) ?? null,

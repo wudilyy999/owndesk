@@ -219,8 +219,14 @@ export async function startWorkstationGate(cfg) {
     }
     if (p === "/containers/json" && method === "GET") {
       keys(params, ["all", "filters", "limit", "size"])
+      const matching = new Set(
+        (await json("GET", "/containers/json?" + params.toString())).data.map(
+          (container) => container.Id
+        )
+      )
       const list = []
       for (const [name, id] of containers) {
+        if (!matching.has(id)) continue
         const c = await owned(id)
         if (params.get("all") === "1" || c.State.Running)
           list.push({

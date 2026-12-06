@@ -1,4 +1,7 @@
 import { openLabJournal, UnknownLabTurn } from "./journal"
+import { comparePersonalRuns } from "./comparison"
+import { runPersonalSuite } from "./personal-evaluation"
+import type { PersonalRun, PersonalSuite } from "./personal-suite"
 import type { ContextCheckpoint } from "@/lib/agent/context"
 import { stat as artifactStat } from "node:fs/promises"
 import { labContext } from "./context"
@@ -1502,6 +1505,16 @@ export type EvaluateInput = {
   log: Log
   // Tests may skip the expensive stages they do not exercise
   stopAfter?: StageResult["name"]
+  personal?: {
+    suite: PersonalSuite
+    priority: "quality" | "cost" | "speed"
+    baselineImages: { web: string; worker: string }
+    baseline?: PersonalRun
+    candidate?: PersonalRun
+    saveBaseline: (run: PersonalRun) => Promise<void>
+    saveCandidate: (run: PersonalRun) => Promise<void>
+    cancelled: () => Promise<boolean>
+  }
 }
 
 export async function evaluate(input: EvaluateInput) {
@@ -1517,7 +1530,13 @@ export async function evaluate(input: EvaluateInput) {
     evaluation.passed =
       evaluation.stages.every((stage) => stage.status !== "fail") &&
       evaluation.acceptance.every((item) => item.status === "pass") &&
-      evaluation.stages.some((stage) => stage.name === "e2e" && stage.status === "pass")
+      evaluation.stages.some(
+        (stage) => stage.name === "e2e" && stage.status === "pass"
+      ) &&
+      (!input.personal ||
+        evaluation.stages.some(
+          (stage) => stage.name === "personal" && stage.status === "pass"
+        ))
     return { evaluation, images }
   }
   const skipRest = (from: StageResult["name"][]) => {
@@ -1569,6 +1588,50 @@ export async function evaluate(input: EvaluateInput) {
     skipRest(["stack", "e2e"])
     return finish()
   }
+  let baseline: PersonalRun | undefined
+  if (input.personal) {
+    const options = input.personal,
+      baselineKey = `${input.key}-baseline`
+    const previous = options.baseline
+    if (
+      previous?.finishedAt &&
+      previous.suiteId === options.suite.id &&
+      previous.model === input.spec &&
+      previous.source === input.baseCommit &&
+      previous.results.length === options.suite.cases.length &&
+      previous.results.every((result) => result.status !== "blocked")
+    )
+      baseline = previous
+    else {
+      const base = await startCandidateStack({
+        key: baselineKey,
+        images: options.baselineImages,
+        workstation: true,
+        objective: input.objective,
+        taskId: input.taskId,
+        spec: input.spec,
+        onBlocked: input.onBlocked,
+        log: input.log,
+      })
+      try {
+        const session = new CandidateSession(base)
+        await session.signIn()
+        baseline = await runPersonalSuite({
+          suite: options.suite,
+          stack: base,
+          session,
+          model: input.spec,
+          source: input.baseCommit,
+          cancelled: options.cancelled,
+          save: options.saveBaseline,
+          previous,
+          log: input.log,
+        })
+      } finally {
+        await removeCandidateStack(baselineKey, base.gateway)
+      }
+    }
+  }
   let stack: CandidateStack | undefined
   try {
     const changed = (await changedFiles(input.baseCommit, input.commit)).map(
@@ -1578,7 +1641,7 @@ export async function evaluate(input: EvaluateInput) {
       stack = await startCandidateStack({
         key: input.key,
         images: built.images,
-        workstation: needsCandidateWorkstation(changed),
+        workstation: !!input.personal || needsCandidateWorkstation(changed),
         objective: input.objective,
         taskId: input.taskId,
         spec: input.spec,
@@ -1660,6 +1723,55 @@ export async function evaluate(input: EvaluateInput) {
       })
       evaluation.stages.push(acceptance)
       input.log(`stage acceptance: ${acceptance.status}`)
+    }
+    if (
+      input.personal &&
+      baseline &&
+      session &&
+      e2e.status === "pass" &&
+      evaluation.acceptance.every((item) => item.status === "pass")
+    ) {
+      const personalSession = session,
+        baseRun = baseline
+      const options = input.personal,
+        personal = await timed("personal", async () => {
+          const candidate = await runPersonalSuite({
+            suite: options.suite,
+            stack: running,
+            session: personalSession,
+            model: input.spec,
+            source: input.commit,
+            cancelled: options.cancelled,
+            save: options.saveCandidate,
+            previous: options.candidate,
+            log: input.log,
+          })
+          const comparison = comparePersonalRuns(
+            options.suite,
+            baseRun,
+            candidate,
+            options.priority
+          )
+          evaluation.personal = comparison
+          return {
+            status:
+              comparison.decision === "improved" || comparison.decision === "unchanged"
+                ? ("pass" as const)
+                : ("fail" as const),
+            detail: comparison.decision,
+            counts: {
+              passed: candidate.results.filter(
+                (result) =>
+                  result.status === "completed" &&
+                  result.checks
+                    .filter((check) => check.required)
+                    .every((check) => check.passed)
+              ).length,
+              total: options.suite.cases.length,
+            },
+          }
+        })
+      evaluation.stages.push(personal)
     }
     return finish(built.images)
   } finally {

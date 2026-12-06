@@ -8,6 +8,7 @@ import { companionChat } from "@/lib/companion/chat"
 const bodySchema = z.union([
   z.object({
     text: z.string().trim().max(4000),
+    clientRequestId: z.uuid().optional(),
     imageId: z.uuid().optional(),
     attachmentIds: z.array(z.uuid()).max(8).optional(),
     redo: z.literal("edit").optional(),
@@ -38,6 +39,8 @@ export async function POST(request: Request) {
               imageId: "imageId" in body ? body.imageId : undefined,
               attachmentIds: "attachmentIds" in body ? body.attachmentIds : undefined,
               redo: body.redo,
+              clientRequestId:
+                "clientRequestId" in body ? body.clientRequestId : undefined,
             },
             { playback: true },
             (event) => send(event.type, event)

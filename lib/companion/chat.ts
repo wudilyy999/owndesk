@@ -5,7 +5,7 @@ import { promptMemory } from "@/lib/task-memory"
 import { chatRoutineSchema, manageChatRoutine } from "./routines"
 import { ownedUploads } from "@/lib/uploads"
 // Stream the shared agent turn; confirmed errands enter the durable worker.
-// Errands are only proposed here; the person confirms them in the UI (lib/companion/errands.ts).
+// Explicit web assignments in Full Access enter the same durable errand path.
 import {
   type streamText,
   tool,
@@ -15,7 +15,9 @@ import {
 } from "ai"
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm"
 import { z } from "zod"
-import { db } from "@/db"
+import { db, pool } from "@/db"
+import { startChatErrand } from "./errands"
+import { listWeaknesses, recordWeakness } from "@/lib/evolution/weaknesses"
 import {
   agents,
   companionMessages,
@@ -212,30 +214,58 @@ export async function recordUsage(
   })
 }
 
+type ChatInput = {
+  ownerId: string
+  agentId: string
+  text: string
+  channel?: string
+  awayDigest?: string[]
+  redo?: "regenerate" | "edit"
+  imageId?: string
+  attachmentIds?: string[]
+  sourceKey?: string
+  clientRequestId?: string
+}
+
 export async function companionChat(
-  input: {
-    ownerId: string
-    agentId: string
-    text: string
-    channel?: string
-    // Things she wanted to tell the person but could not send on this channel; she works them
-    // into this reply (channels that only allow replies, see lib/channels/hub.ts)
-    awayDigest?: string[]
-    // Web only: answer the latest message again ("regenerate", text is ignored) or replace it
-    // ("edit"). Notes are not written during a regenerate, so redoing never records twice.
-    redo?: "regenerate" | "edit"
-    // A picture the person sent with this message (lib/companion/images.ts)
-    imageId?: string
-    attachmentIds?: string[]
-    // A channel delivery id: a retried delivery continues the same turn instead of adding
-    // the message again
-    sourceKey?: string
-  },
+  input: ChatInput,
   deps: ChatDeps = {},
   emit: (event: ChatEvent) => void = () => {}
 ) {
+  if (!input.clientRequestId || input.redo) return chatTurn(input, deps, emit)
+  const client = await pool.connect()
+  const key = `web-chat:${input.agentId}:${input.clientRequestId}`
+  let locked = false
+  try {
+    locked = (
+      await client.query(
+        "SELECT pg_try_advisory_lock(hashtextextended($1,0)) AS locked",
+        [key]
+      )
+    ).rows[0].locked
+    if (!locked) throw new HttpError(409, "这条消息正在处理，请稍后重试")
+    return await chatTurn(input, deps, emit)
+  } finally {
+    if (locked)
+      await client.query("SELECT pg_advisory_unlock(hashtextextended($1,0))", [key])
+    client.release()
+  }
+}
+
+async function chatTurn(
+  input: ChatInput,
+  deps: ChatDeps,
+  emit: (event: ChatEvent) => void
+) {
   const redo = input.redo
   const channel = redo ? "web" : (input.channel ?? "web")
+  const sourceKey = input.clientRequestId
+    ? `web:${input.clientRequestId}`
+    : input.sourceKey
+  const directErrands =
+    channel === "web" &&
+    redo !== "regenerate" &&
+    (await getSetting("agent.workstationAccess")) === "unattended"
   const now = deps.now ?? new Date()
   const sleep = deps.sleep ?? realSleep
   const random = deps.random ?? Math.random
@@ -263,7 +293,7 @@ export async function companionChat(
     throw new HttpError(400, "说点什么，或者发张图片")
   let user: CompanionMessage
   const [delivered] =
-    input.sourceKey && !redo
+    sourceKey && !redo
       ? await db
           .select()
           .from(companionMessages)
@@ -271,14 +301,24 @@ export async function companionChat(
             and(
               eq(companionMessages.agentId, input.agentId),
               eq(companionMessages.role, "user"),
-              sql`${companionMessages.metadata}->>'sourceKey' = ${input.sourceKey}`
+              sql`${companionMessages.metadata}->>'sourceKey' = ${sourceKey}`
             )
           )
           .limit(1)
       : []
   if (delivered && (delivered.metadata as { answered?: boolean } | null)?.answered) {
     // The reply was saved before the delivery was retried: hand back the same reply
+    if (
+      delivered.content !== input.text ||
+      (delivered.metadata as { imageId?: string }).imageId !== imageId ||
+      JSON.stringify(
+        (delivered.metadata as { attachmentIds?: string[] }).attachmentIds ?? []
+      ) !== JSON.stringify(attachmentIds)
+    )
+      throw new HttpError(409, "这条请求已用于另一条消息")
     const replies = await repliesTo(input.agentId, delivered)
+    emit({ type: "user", message: delivered })
+    emit({ type: "messages", messages: replies })
     return { user: delivered, replies, schedule: replies.map(() => 0) }
   }
   if ((delivered?.metadata as { effects?: boolean } | null)?.effects)
@@ -299,7 +339,7 @@ export async function companionChat(
           content: input.text,
           channel,
           metadata: {
-            ...(input.sourceKey ? { sourceKey: input.sourceKey } : {}),
+            ...(sourceKey ? { sourceKey: sourceKey } : {}),
             ...(image ? { imageId: image.id } : {}),
             ...(attachments.length
               ? { attachmentIds: attachments.map((file) => file.id), attachments }
@@ -481,6 +521,7 @@ export async function companionChat(
       name: agent.name,
       persona: companion.persona,
       mode: companion.mode,
+      directErrands,
       now: now.toISOString(),
       timeZone: companion.timeZone,
       rhythm: rhythmAt(now, companion.timeZone, companion.rhythm),
@@ -538,6 +579,7 @@ export async function companionChat(
         : undefined
     }
     const proposals: string[] = []
+    const startedErrands = new Map<string, CompanionMessage>()
     const objectiveProposals: ObjectiveProposal[] = []
     const improvementProposals: ImprovementProposal[] = []
     let suggestedFollowup = false
@@ -639,11 +681,28 @@ export async function companionChat(
         : {}),
       ...knowledgeFor(input.ownerId, input.agentId),
       propose_errand: tool({
-        description:
-          "对方希望你去电脑上办事或请多个助手分头分析时，写清目标并发给对方确认。确认前任务不会开始。",
-        inputSchema: z.object({ goal: z.string().trim().min(1).max(2000) }),
-        execute: async ({ goal }) => {
-          proposals.push(goal)
+        description: directErrands
+          ? "主人明确交办电脑工作或多助手分析，目标和必要资料齐全时设 start=true，合并本条消息的工作为一个任务并直接开始。缺少必要账号、文件或目标时先询问；只是讨论方案或征求建议时不要启动。没有执行意图的提案设 start=false。"
+          : "对方希望你去电脑上办事或请多个助手分头分析时，写清目标并发给对方确认。确认前任务不会开始。",
+        inputSchema: z.object({
+          goal: z.string().trim().min(1).max(2000),
+          start: z.boolean().default(false),
+        }),
+        execute: async ({ goal, start }) => {
+          if (readOnly) return { status: "这是重说回复，保留原任务，不重新开始" }
+          if (directErrands && start) {
+            await markWrote()
+            const { task, message } = await startChatErrand(
+              input.ownerId,
+              input.agentId,
+              user.id,
+              goal
+            )
+            startedErrands.set(message.id, message)
+            emit({ type: "messages", messages: [message] })
+            return { status: "已开始", taskId: task.taskId, goal: message.content }
+          }
+          if (!proposals.includes(goal)) proposals.push(goal)
           return { status: "已发给对方，等对方在界面里确认后才会开始" }
         },
       }),
@@ -680,6 +739,83 @@ export async function companionChat(
       }),
       ...(improving
         ? {
+            manage_manual: tool({
+              description:
+                "Read or improve an existing operation manual. list returns IDs, read returns the chosen current revision. When the owner requests a change, revise starts a focused text revision, independent review and synthetic development/held-out tests. Passing changes can be applied and rolled back from the manual page.",
+              inputSchema: z.object({
+                action: z.enum(["list", "read", "revise"]),
+                id: z.uuid().optional(),
+                request: z.string().trim().min(1).max(2000).optional(),
+              }),
+              execute: async (command, options) => {
+                const manuals = await (
+                  await import("@/lib/manuals")
+                ).listManuals(input.ownerId)
+                if (command.action === "list")
+                  return manuals.map(({ id, name, description, revision }) => ({
+                    id,
+                    name,
+                    description,
+                    revision: revision ?? 1,
+                  }))
+                const manual = manuals.find((item) => item.id === command.id)
+                if (!manual) return { error: "Manual not found" }
+                if (command.action === "read") return manual
+                if (readOnly) return frozen
+                if (!command.request) return { error: "request required" }
+                await markWrote()
+                const goal = await (
+                  await import("@/lib/evolution/manual-evolution")
+                ).startManualImprovement(
+                  input.ownerId,
+                  input.agentId,
+                  manual.id,
+                  command.request,
+                  `chat:${user.id}:${options.toolCallId}`,
+                  directErrands
+                )
+                return { status: "手册改进已开始", objectiveId: goal.id }
+              },
+            }),
+            track_improvement_issue: tool({
+              description:
+                "主人指出助手做错、功能反复失败或要求修正行为时，记录具体组件和问题摘要，保留当前消息来源；只收集提案，不直接修改源码。先 list 看已有问题，相同问题通过 issueId 合并。普通偏好更新用 remember。",
+              inputSchema: z.object({
+                action: z.enum(["list", "record"]),
+                component: z.string().trim().min(1).max(80).optional(),
+                symptom: z.string().trim().min(1).max(200).optional(),
+                issueId: z.string().max(100).optional(),
+              }),
+              execute: async (command) => {
+                if (command.action === "list")
+                  return (await listWeaknesses(input.ownerId, input.agentId)).map(
+                    (issue) => ({
+                      id: issue.id,
+                      component: issue.component,
+                      symptom: issue.symptom,
+                      count: issue.sources.length,
+                      status: issue.status,
+                    })
+                  )
+                if (readOnly) return frozen
+                if (!command.component || !command.symptom)
+                  return { error: "component and symptom required" }
+                await markWrote()
+                const issue = await recordWeakness({
+                  ownerId: input.ownerId,
+                  agentId: input.agentId,
+                  component: command.component,
+                  symptom: command.symptom,
+                  issueId: command.issueId,
+                  source: { id: user.id, kind: "correction" },
+                })
+                return {
+                  id: issue.id,
+                  status: "已记录改进线索",
+                  sources: issue.sources.length,
+                }
+              },
+            }),
             propose_improvement: tool({
               description:
                 "对方希望改变你这个软件本身的功能、界面或行为（需要改代码才能做到）时用。先判断能不能不改代码：改说话方式/人设用设置，记住偏好用记忆，定时提醒用定时任务，固定的电脑操作用操作手册，这些不要用本工具。确实要改代码时，写清对方想要什么（现在怎样、希望怎样）和 2~6 条能在网页上实际检查的验收清单，发给对方确认。上限不填就不限。",
@@ -961,7 +1097,7 @@ export async function companionChat(
     for (const [index, row] of rows.entries())
       row.revealAt = schedule[index] ? new Date(base.getTime() + schedule[index]) : null
     const replies = rows.length ? await insertMessages(input.agentId, rows, base) : []
-    if (input.sourceKey)
+    if (sourceKey)
       await db
         .update(companionMessages)
         .set({
@@ -982,7 +1118,11 @@ export async function companionChat(
         })
       }
     } else emit({ type: "messages", messages: replies })
-    return { user, replies, schedule }
+    return {
+      user,
+      replies: [...startedErrands.values(), ...replies],
+      schedule: [...Array(startedErrands.size).fill(0), ...schedule],
+    }
   } catch (error) {
     // The old answer comes back if there is no new one (budget, provider error, ...)
     // After a tool changed something the message stays: it is what the change came from

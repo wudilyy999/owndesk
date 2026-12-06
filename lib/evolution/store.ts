@@ -1,12 +1,14 @@
 // Improvement state (B1 adds no tables): one JSON document per improvement objective in the
 // settings key-value table, like manuals ("manual.*"). The objective row (A1) carries the
 // status, limits and rounds; this document carries what the lab did with each candidate.
-import { pool } from "@/db"
+import { db, pool } from "@/db"
+import { settings } from "@/db/schema"
+import type { PoolClient } from "pg"
 
 export const IMPROVEMENT_PREFIX = "improvement:"
 
 export type StageResult = {
-  name: "policy" | "build" | "checks" | "stack" | "e2e" | "acceptance"
+  name: "policy" | "build" | "checks" | "stack" | "e2e" | "acceptance" | "personal"
   status: "pass" | "fail" | "skip"
   counts?: { passed: number; total: number }
   durationMs: number
@@ -26,6 +28,7 @@ export type Evaluation = {
   passed: boolean
   startedAt: string
   finishedAt?: string
+  personal?: import("./comparison").PersonalComparison
 }
 export type DevelopmentCheck = {
   tree: string
@@ -48,6 +51,9 @@ export type Candidate = {
   evaluation?: Evaluation
   // A later round continues evaluation of this exact source after allowance renews.
   evaluationBlocked?: "steps" | "cost"
+  searchSlot?: number
+  personalRun?: import("./personal-suite").PersonalRun
+  manualDraft?: import("@/lib/manual-schema").ManualDraft
   versionId?: string
   images?: { web: string; worker: string }
   // Why this round was opened: owner feedback, an auto rollback, or a failed evaluation
@@ -62,7 +68,24 @@ export type Improvement = {
   checklist: string[]
   baseVersionId: string | null
   baseCommit: string
+  manualRevision?: {
+    manualId: string
+    base: import("@/lib/manual-schema").Manual
+    request: string
+  }
+  model?: string
+  search?: {
+    candidateCount: number
+    startRound: number
+    selectedRound?: number
+    completedAt?: string
+  }
   autoAdopt?: "on_pass" | "claimed"
+  personalEvaluation?: {
+    suiteKey: string
+    priority: "quality" | "cost" | "speed"
+    baseline?: import("./personal-suite").PersonalRun
+  }
   merge?: import("./official").OfficialOffer
   replay?: import("./rebase").ReplayReceipt[]
   fork?: { objectiveId: string; roundNo: number; commit: string }
@@ -93,19 +116,29 @@ export async function readImprovement(objectiveId: string): Promise<Improvement 
   return rows[0] ? (JSON.parse(rows[0].value) as Improvement) : null
 }
 
-export async function writeImprovement(value: Improvement, createOnly = false) {
+export async function writeImprovement(
+  value: Improvement,
+  createOnly = false,
+  store: Pick<typeof db, "insert"> = db
+) {
   value.updatedAt = new Date().toISOString()
-  await pool.query(
-    `INSERT INTO settings(key,value,updated_at) VALUES($1,$2,now())
-     ON CONFLICT(key) DO ${createOnly ? "NOTHING" : "UPDATE SET value=excluded.value,updated_at=now()"}`,
-    [key(value.objectiveId), JSON.stringify(value)]
-  )
+  const query = store.insert(settings).values({
+    key: key(value.objectiveId),
+    value: JSON.stringify(value),
+    updatedAt: new Date(),
+  })
+  await (createOnly
+    ? query.onConflictDoNothing()
+    : query.onConflictDoUpdate({
+        target: settings.key,
+        set: { value: JSON.stringify(value), updatedAt: new Date() },
+      }))
   return value
 }
 
 export async function updateImprovement(
   objectiveId: string,
-  change: (value: Improvement) => void | Promise<void>
+  change: (value: Improvement, client: PoolClient) => void | Promise<void>
 ) {
   const client = await pool.connect()
   try {
@@ -116,7 +149,7 @@ export async function updateImprovement(
     )
     if (!rows[0]) throw new Error(`Improvement ${objectiveId} not found`)
     const value = JSON.parse(rows[0].value) as Improvement
-    await change(value)
+    await change(value, client)
     value.updatedAt = new Date().toISOString()
     await client.query("UPDATE settings SET value=$2,updated_at=now() WHERE key=$1", [
       key(objectiveId),
