@@ -131,7 +131,11 @@
     "test:agent-zero:host": "node --import ./tests/setup-env.mjs --import tsx tests/agent-zero-host.ts",
     "test:agent-zero:ui": "node --import ./tests/setup-env.mjs --import tsx tests/agent-zero-ui.ts",
     "test:agent-zero:services": "node --import ./tests/setup-env.mjs --import tsx tests/agent-zero-services.ts",
-    "test:agent-zero:preparation": "node --import ./tests/setup-env.mjs --import tsx tests/agent-zero-preparation.ts"
+    "test:agent-zero:preparation": "node --import ./tests/setup-env.mjs --import tsx tests/agent-zero-preparation.ts",
+    "test:companion:auto-start": "tsx tests/companion-auto-start.ts",
+    "test:evolution:personal": "tsx tests/personal-evolution.ts",
+    "test:memory:preferences": "tsx tests/preference-continuity.ts",
+    "test:evolution:personal:runtime": "tsx tests/personal-candidate-runtime.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "4.0.78",

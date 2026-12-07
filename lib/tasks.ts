@@ -767,57 +767,69 @@ export async function getTask(ownerId: string, taskId: string) {
         .from(threads)
         .where(eq(threads.id, task.threadId))
     : []
-  const [files, requests, actions, controlRows, modelUsage, paymentRows, segments] =
-    await Promise.all([
-      db.select().from(artifacts).where(eq(artifacts.taskId, taskId)),
-      db.select().from(taskRequests).where(eq(taskRequests.taskId, taskId)),
-      db
-        .select({
-          segmentNo: taskActions.segmentNo,
-          actionNo: taskActions.actionNo,
-          kind: taskActions.kind,
-          status: taskActions.status,
-          createdAt: taskActions.createdAt,
-          finishedAt: taskActions.finishedAt,
-        })
-        .from(taskActions)
-        .where(eq(taskActions.taskId, taskId)),
-      // Project explicitly: the encrypted connection credential never enters Web JSON or SSE.
-      db
-        .select({
-          mode: workstationControl.mode,
-          epoch: workstationControl.epoch,
-          desiredMode: workstationControl.desiredMode,
-          updatedAt: workstationControl.updatedAt,
-        })
-        .from(workstationControl)
-        .where(eq(workstationControl.activeTaskId, taskId)),
-      pool.query<{
-        decisions: number
-        known_cost_micros: string
-        unknown_cost_attempts: number
-        uncertain_attempts: number
-      }>(
-        `SELECT (SELECT count(*)::int FROM task_model_decisions WHERE task_id=$1) + count(*) FILTER (WHERE segment_no<0 AND NOT EXISTS(SELECT 1 FROM task_model_decisions d WHERE d.task_id=task_model_attempts.task_id AND d.segment_no=task_model_attempts.segment_no AND d.decision_no=task_model_attempts.decision_no))::int AS decisions,COALESCE(sum(COALESCE(cost_micros,reconciled_cost_micros)),0)::text AS known_cost_micros,
+  const [
+    files,
+    requests,
+    actions,
+    controlRows,
+    modelUsage,
+    paymentRows,
+    segments,
+    manuals,
+  ] = await Promise.all([
+    db.select().from(artifacts).where(eq(artifacts.taskId, taskId)),
+    db.select().from(taskRequests).where(eq(taskRequests.taskId, taskId)),
+    db
+      .select({
+        segmentNo: taskActions.segmentNo,
+        actionNo: taskActions.actionNo,
+        kind: taskActions.kind,
+        status: taskActions.status,
+        createdAt: taskActions.createdAt,
+        finishedAt: taskActions.finishedAt,
+      })
+      .from(taskActions)
+      .where(eq(taskActions.taskId, taskId)),
+    // Project explicitly: the encrypted connection credential never enters Web JSON or SSE.
+    db
+      .select({
+        mode: workstationControl.mode,
+        epoch: workstationControl.epoch,
+        desiredMode: workstationControl.desiredMode,
+        updatedAt: workstationControl.updatedAt,
+      })
+      .from(workstationControl)
+      .where(eq(workstationControl.activeTaskId, taskId)),
+    pool.query<{
+      decisions: number
+      known_cost_micros: string
+      unknown_cost_attempts: number
+      uncertain_attempts: number
+    }>(
+      `SELECT (SELECT count(*)::int FROM task_model_decisions WHERE task_id=$1) + count(*) FILTER (WHERE segment_no<0 AND NOT EXISTS(SELECT 1 FROM task_model_decisions d WHERE d.task_id=task_model_attempts.task_id AND d.segment_no=task_model_attempts.segment_no AND d.decision_no=task_model_attempts.decision_no))::int AS decisions,COALESCE(sum(COALESCE(cost_micros,reconciled_cost_micros)),0)::text AS known_cost_micros,
       count(*) FILTER(WHERE cost_micros IS NULL AND reconciled_cost_micros IS NULL)::int AS unknown_cost_attempts,
       count(*) FILTER(WHERE status='unknown')::int AS uncertain_attempts FROM task_model_attempts WHERE task_id=$1`,
-        [taskId]
-      ),
-      pool.query<{ evidence: import("@/lib/payment-schema").PaymentResultReceipt }>(
-        "SELECT receipt->'output' AS evidence FROM task_actions WHERE task_id=$1 AND kind='payment_result' AND status='succeeded' ORDER BY segment_no,action_no",
-        [taskId]
-      ),
-      pool.query<{
-        segmentNo: number
-        agentId: string
-        name: string
-        model: string
-        brief: string | null
-      }>(
-        `SELECT segment_no AS "segmentNo",agent_id AS "agentId",snapshot->'config'->>'name' AS name,snapshot->'config'->>'model' AS model,snapshot->'handoff'->'input'->>'brief' AS brief FROM task_segments WHERE task_id=$1 ORDER BY segment_no`,
-        [taskId]
-      ),
-    ])
+      [taskId]
+    ),
+    pool.query<{ evidence: import("@/lib/payment-schema").PaymentResultReceipt }>(
+      "SELECT receipt->'output' AS evidence FROM task_actions WHERE task_id=$1 AND kind='payment_result' AND status='succeeded' ORDER BY segment_no,action_no",
+      [taskId]
+    ),
+    pool.query<{
+      segmentNo: number
+      agentId: string
+      name: string
+      model: string
+      brief: string | null
+    }>(
+      `SELECT segment_no AS "segmentNo",agent_id AS "agentId",snapshot->'config'->>'name' AS name,snapshot->'config'->>'model' AS model,snapshot->'handoff'->'input'->>'brief' AS brief FROM task_segments WHERE task_id=$1 ORDER BY segment_no`,
+      [taskId]
+    ),
+    pool.query<{ id: string }>(
+      "SELECT DISTINCT payload->>'id' AS id FROM task_events WHERE task_id=$1 AND type='manual_loaded'",
+      [taskId]
+    ),
+  ])
   return {
     ...task,
     workflowRun: task.configSnapshot.workflowExecution
@@ -864,6 +876,7 @@ export async function getTask(ownerId: string, taskId: string) {
       !task.configSnapshot.lifeSession,
     requests,
     actions,
+    loadedManualIds: manuals.rows.map((manual) => manual.id),
     paymentResults: paymentRows.rows.map((row) => row.evidence),
     control: controlRows[0] ?? null,
     usage: modelUsage.rows[0],

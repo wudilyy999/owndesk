@@ -157,7 +157,8 @@ async function assertAgent(agentId: string) {
 export async function createObjective(
   ownerId: string,
   raw: unknown,
-  proposalId?: string
+  proposalId?: string,
+  store: Pick<typeof db, "select" | "insert"> = db
 ): Promise<Objective> {
   const input: ObjectiveInput = objectiveInputSchema.parse(raw)
   await assertAgent(input.agentId)
@@ -167,7 +168,7 @@ export async function createObjective(
   if (input.schedulePlan && !nextRoundAt) {
     // Retrying an already confirmed one-time card must still return its original objective.
     if (proposalId) {
-      const [existing] = await db
+      const [existing] = await store
         .select()
         .from(objectives)
         .where(
@@ -177,7 +178,7 @@ export async function createObjective(
     }
     throw new HttpError(400, "计划时间已过")
   }
-  const [created] = await db
+  const [created] = await store
     .insert(objectives)
     .values({
       ownerId,
@@ -194,7 +195,7 @@ export async function createObjective(
     .onConflictDoNothing({ target: objectives.proposalId })
     .returning()
   if (created) return created
-  const [existing] = await db
+  const [existing] = await store
     .select()
     .from(objectives)
     .where(and(eq(objectives.proposalId, proposalId!), eq(objectives.ownerId, ownerId)))

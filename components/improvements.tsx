@@ -2,6 +2,9 @@
 // Self-improvement (B1): turn it on, follow each improvement, read the lab's report, and
 // adopt / revise / abandon. Only a candidate whose every test passed can be adopted.
 import { CandidateTrial } from "./candidate-trial"
+import { selectedCandidate } from "@/lib/evolution/candidate-search"
+import { candidateEligible } from "@/lib/evolution/comparison"
+import { PersonalComparisonView } from "./personal-comparison"
 import { EmptyState, PageLayout } from "@/components/page-header"
 import { useEffect, useState } from "react"
 import Link from "next/link"
@@ -122,8 +125,8 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
           const record = fresh?.improvements.find((x) => x.objectiveId === id)?.adoption
           if (
             record?.versionId === body.versionId &&
-            record.deploymentId &&
-            record.deploymentId !== previous
+            ((record.deploymentId && record.deploymentId !== previous) ||
+              record.outcome === "healthy")
           )
             return
           await new Promise((resolve) => setTimeout(resolve, 2000))
@@ -165,6 +168,13 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
     }
   }
 
+  const visibleIssues =
+    data.issues?.filter(
+      (issue) =>
+        issue.status !== "dismissed" &&
+        (issue.sources.length >= 2 ||
+          issue.sources.some((source) => source.kind === "correction"))
+    ) ?? []
   return (
     <PageLayout
       title={t("自我改进")}
@@ -218,6 +228,72 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
           {data.enabled ? t("关闭") : t("打开")}
         </Button>
       </section>
+      {!!visibleIssues.length && (
+        <section className="card space-y-3" aria-label={t("改进线索")}>
+          <h2 className="text-base font-semibold">{t("改进线索")}</h2>
+          {visibleIssues.map((issue) => (
+            <div
+              key={issue.id}
+              className="space-y-2 border-b border-edge py-3 last:border-0"
+            >
+              <p className="text-sm font-medium">
+                {issue.component} · {issue.symptom}
+              </p>
+              <p className="text-xs text-faint">
+                {t("来源 {0} 次", issue.sources.length)}
+              </p>
+              <div className="flex flex-wrap gap-2 text-xs">
+                {issue.sources.map((source) => (
+                  <Link
+                    key={source.id}
+                    className="underline"
+                    href={
+                      source.kind === "task"
+                        ? `/?task=${encodeURIComponent(source.id)}`
+                        : `/library?source=chat&id=${encodeURIComponent(source.id)}`
+                    }
+                  >
+                    {source.kind === "task" ? t("查看任务") : t("查看更正原话")}
+                  </Link>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  disabled={busy || issue.status === "proposed"}
+                  onClick={() =>
+                    run(() =>
+                      call("/api/improvements/issues", "POST", {
+                        id: issue.id,
+                        action: "start",
+                      })
+                    )
+                  }
+                >
+                  {issue.status === "proposed"
+                    ? t("已生成改进")
+                    : t("用合成数据复现并改进")}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() =>
+                    run(() =>
+                      call("/api/improvements/issues", "POST", {
+                        id: issue.id,
+                        action: "dismiss",
+                      })
+                    )
+                  }
+                >
+                  {t("暂不处理")}
+                </Button>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
       {data.improvements.length === 0 && (
         <EmptyState
           title={t("还没有改进")}
@@ -235,12 +311,15 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
         </EmptyState>
       )}
       {data.improvements.map((item) => {
-        const last = item.candidates.at(-1)
+        const chosen = selectedCandidate(item)
+        const last = chosen ?? item.candidates.at(-1)
         const evaluation = last?.evaluation
-        const canAdopt = item.status === "ready" && evaluation?.passed && last?.versionId
+        const canAdopt =
+          item.status === "ready" && candidateEligible(item, chosen) && chosen.versionId
         return (
           <article
             key={item.objectiveId}
+            id={item.objectiveId}
             aria-label={t("改进 {0}", item.title)}
             className="card space-y-4"
           >
@@ -266,8 +345,39 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
               </span>
             </div>
             <p className="text-sm text-muted-foreground">{item.request}</p>
+            {item.search && (
+              <section aria-label={t("独立候选比较")} className="space-y-2 text-sm">
+                <p>
+                  {t("独立候选比较")} · {item.search.candidateCount} ·{" "}
+                  {chosen
+                    ? t("已选择第 {0} 版", chosen.roundNo)
+                    : t("完成所有候选后选择")}
+                </p>
+                {item.candidates
+                  .filter((candidate) => candidate.roundNo >= item.search!.startRound)
+                  .map((candidate) => (
+                    <details key={candidate.roundNo}>
+                      <summary>
+                        {t("第 {0} 版", candidate.roundNo)} ·{" "}
+                        {candidate.roundNo === chosen?.roundNo
+                          ? t("胜出")
+                          : t(candidate.evaluation?.passed ? "通过" : "未通过")}
+                      </summary>
+                      {candidate.evaluation?.personal && (
+                        <PersonalComparisonView
+                          comparison={candidate.evaluation.personal}
+                        />
+                      )}
+                    </details>
+                  ))}
+              </section>
+            )}
             {item.autoAdopt === "on_pass" && (
-              <p className="text-sm">{t("检查全部通过后会自动上线。")}</p>
+              <p className="text-sm">
+                {item.manualRevision
+                  ? t("评测通过后应用手册")
+                  : t("检查全部通过后会自动上线。")}
+              </p>
             )}
             {item.autoAdopt === "claimed" && item.status === "ready" && (
               <p className="text-sm">
@@ -294,6 +404,9 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
                 )
               })}
             </ul>
+            {evaluation?.personal && (
+              <PersonalComparisonView comparison={evaluation.personal} />
+            )}
             {item.adoption?.outcome === "auto_rolled_back" && (
               <p className="text-sm text-destructive">
                 {t("新版本上线后出了问题，已经自动换回上一个版本：")}
@@ -431,11 +544,13 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
               <div className="space-y-3 border-t border-border pt-4">
                 {canAdopt && (
                   <div className="flex flex-wrap items-center gap-2">
-                    <CandidateTrial
-                      key={`${canAdopt}:${trialReset[item.objectiveId] ?? 0}`}
-                      objectiveId={item.objectiveId}
-                      versionId={canAdopt}
-                    />
+                    {!item.manualRevision && (
+                      <CandidateTrial
+                        key={`${canAdopt}:${trialReset[item.objectiveId] ?? 0}`}
+                        objectiveId={item.objectiveId}
+                        versionId={canAdopt}
+                      />
+                    )}
                     <Button
                       size="sm"
                       disabled={busy}
@@ -448,7 +563,7 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
                         )
                       }
                     >
-                      {t("上线这个版本")}
+                      {item.manualRevision ? t("应用这份手册") : t("上线这个版本")}
                     </Button>
                   </div>
                 )}

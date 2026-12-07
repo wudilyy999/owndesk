@@ -8,6 +8,10 @@ const bodySchema = z.union([
   z.object({
     action: z.literal("confirm"),
     autoAdopt: z.boolean().optional(),
+    candidateCount: z.number().int().min(2).max(100000).optional(),
+    personalEvaluation: z
+      .object({ priority: z.enum(["quality", "cost", "speed"]) })
+      .optional(),
     checklist: z.array(z.string().trim().min(1).max(300)).min(1).max(12).optional(),
   }),
   z.object({ action: z.literal("cancel") }),
@@ -34,6 +38,8 @@ export async function POST(
         messageId: id,
         checklist: body.checklist,
         autoAdopt: body.autoAdopt,
+        personalEvaluation: body.personalEvaluation,
+        candidateCount: body.candidateCount,
       }),
       { status: 201 }
     )

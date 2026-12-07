@@ -1,4 +1,5 @@
 import { pollWatches } from "@/lib/project-tracking"
+import { collectWeaknesses } from "@/lib/evolution/weaknesses"
 import { indexDocuments } from "@/lib/document-index"
 import { ZodError } from "zod"
 import { DBOS } from "@dbos-inc/dbos-sdk"
@@ -58,6 +59,7 @@ export const routineDispatcher = DBOS.registerWorkflow(
     await DBOS.runStep(dispatchRoutines, { name: "dispatch-due-routines" })
     await DBOS.runStep(() => companionTick(), { name: "companion-tick" })
     await DBOS.runStep(() => advanceObjectives(), { name: "advance-objectives" })
+    await DBOS.runStep(() => collectWeaknesses(), { name: "collect-improvement-issues" })
   },
   { name: "routine-dispatcher-v1" }
 )

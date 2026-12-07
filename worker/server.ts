@@ -297,6 +297,19 @@ export function workerHttpServer() {
             const body = z
               .discriminatedUnion("action", [
                 z.object({
+                  action: z.literal("manual"),
+                  id: z.uuid(),
+                  agentId: z.uuid(),
+                  request: z.string().trim().min(1).max(2000),
+                  requestId: z.uuid(),
+                  autoAdopt: z.boolean().default(false),
+                }),
+                z.object({
+                  action: z.literal("issue"),
+                  issueId: z.string().min(1).max(100),
+                  decision: z.enum(["start", "dismiss"]),
+                }),
+                z.object({
                   action: z.literal("fork"),
                   roundNo: z.number().int().positive(),
                   note: z.string().trim().min(1).max(4000),
@@ -311,6 +324,10 @@ export function workerHttpServer() {
                 z.object({
                   action: z.literal("confirm"),
                   autoAdopt: z.boolean().optional(),
+                  candidateCount: z.number().int().min(2).max(100000).optional(),
+                  personalEvaluation: z
+                    .object({ priority: z.enum(["quality", "cost", "speed"]) })
+                    .optional(),
                   messageId: z.string().min(1).max(100),
                   checklist: z
                     .array(z.string().trim().min(1).max(300))
@@ -326,46 +343,67 @@ export function workerHttpServer() {
               ])
               .parse(input)
             result =
-              body.action === "fork"
-                ? await forkImprovement(
-                    owner.userId,
-                    body.objectiveId,
-                    body.roundNo,
-                    body.note,
-                    body.requestId
-                  )
-                : body.action === "confirm"
-                  ? {
-                      objectiveId: (
-                        await confirmImprovementProposal(
+              body.action === "manual"
+                ? {
+                    objectiveId: (
+                      await (
+                        await import("@/lib/evolution/manual-evolution")
+                      ).startManualImprovement(
+                        owner.userId,
+                        body.agentId,
+                        body.id,
+                        body.request,
+                        body.requestId,
+                        body.autoAdopt
+                      )
+                    ).id,
+                  }
+                : body.action === "issue"
+                  ? await (
+                      await import("@/lib/evolution/weaknesses")
+                    ).decideWeakness(owner.userId, body.issueId, body.decision)
+                  : body.action === "fork"
+                    ? await forkImprovement(
+                        owner.userId,
+                        body.objectiveId,
+                        body.roundNo,
+                        body.note,
+                        body.requestId
+                      )
+                    : body.action === "confirm"
+                      ? {
+                          objectiveId: (
+                            await confirmImprovementProposal(
+                              owner.userId,
+                              body.messageId,
+                              body.checklist,
+                              body.autoAdopt,
+                              body.personalEvaluation,
+                              body.candidateCount
+                            )
+                          ).id,
+                        }
+                      : await withTrialClosed(
                           owner.userId,
-                          body.messageId,
-                          body.checklist,
-                          body.autoAdopt
+                          body.objectiveId,
+                          async () => {
+                            if (body.action === "adopt")
+                              return adoptImprovement(
+                                owner.userId,
+                                body.objectiveId,
+                                body.versionId
+                              )
+                            if (body.action === "revise")
+                              await reviseImprovement(
+                                owner.userId,
+                                body.objectiveId,
+                                body.note
+                              )
+                            else await abandonImprovement(owner.userId, body.objectiveId)
+                            return { status: body.action }
+                          },
+                          body.action === "adopt" ? body.versionId : undefined
                         )
-                      ).id,
-                    }
-                  : await withTrialClosed(
-                      owner.userId,
-                      body.objectiveId,
-                      async () => {
-                        if (body.action === "adopt")
-                          return adoptImprovement(
-                            owner.userId,
-                            body.objectiveId,
-                            body.versionId
-                          )
-                        if (body.action === "revise")
-                          await reviseImprovement(
-                            owner.userId,
-                            body.objectiveId,
-                            body.note
-                          )
-                        else await abandonImprovement(owner.userId, body.objectiveId)
-                        return { status: body.action }
-                      },
-                      body.action === "adopt" ? body.versionId : undefined
-                    )
           } else if (req.url === "/internal/versions/official") {
             const body = z
               .discriminatedUnion("action", [

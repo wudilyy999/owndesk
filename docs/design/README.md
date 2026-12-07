@@ -14,6 +14,8 @@
 | [插件兼容](../AGENT-ZERO-COMPATIBILITY.md) | 已适配接口、原插件验证和剩余范围                      |
 | [自进化使用手册](self-evolution-manual.md) | 提需求、试用、采用、自动上线和回退                    |
 
+[个人任务与自进化增量](personal-evolution-implementation.md)记录网页直接开办、E1—E6 的实现、采用条件和检查入口。
+
 ## 保留的设计依据
 
 | 文档                                                  | 状态                                                             |

@@ -80,6 +80,7 @@ function Bubble({
     libraryEntryId?: string
     followupSourceId?: string
     taskId?: string
+    automatic?: boolean
   }
   // Merge cards from before the model decided merges are no longer shown
   if (message.kind === "memory_merge") return null
@@ -103,7 +104,7 @@ function Bubble({
         {message.kind === "errand_proposal" ? (
           <div className="space-y-2">
             <p className="text-xs font-medium text-primary">
-              {t("要我去电脑上办这件事吗？")}
+              {meta.automatic ? t("已开始处理") : t("要我去电脑上办这件事吗？")}
             </p>
             <p className="font-medium">{meta.goal}</p>
             {meta.status === "pending" ? (
@@ -389,11 +390,13 @@ export function Chat({
           } else if (name === "error") throw new Error(translateMessage(data.error))
         }
       }
+      return true
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
       // A failed redo puts the old answer back; the server has already restored it
       running.current = false
       await refresh()
+      return false
     } finally {
       running.current = false
       setStreaming("")
@@ -411,11 +414,28 @@ export function Chat({
     setPicture(null)
     const attachmentIds = files.map((file) => file.id)
     setFiles([])
-    await run({
+    const payload = {
       text: value,
       imageId,
       ...(attachmentIds.length ? { attachmentIds } : {}),
-    })
+    }
+    const key = `personal-agent:chat-request:${agentId}`
+    const saved = sessionStorage.getItem(key)
+    const previous = saved
+      ? (JSON.parse(saved) as { payload: typeof payload; clientRequestId: string })
+      : null
+    const request =
+      previous && JSON.stringify(previous.payload) === JSON.stringify(payload)
+        ? previous
+        : { payload, clientRequestId: crypto.randomUUID() }
+    sessionStorage.setItem(key, JSON.stringify(request))
+    if (await run({ ...request.payload, clientRequestId: request.clientRequestId }))
+      sessionStorage.removeItem(key)
+    else {
+      setText(value)
+      setPicture(picture)
+      setFiles(files)
+    }
   }
 
   async function upload(file: File | undefined) {

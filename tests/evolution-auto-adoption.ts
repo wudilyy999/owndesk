@@ -27,7 +27,7 @@ mock.module(import.meta.resolve("../lib/versions.ts"), {
     },
   },
 })
-const { confirmImprovementProposal, dispatchAutoAdoption } =
+const { confirmImprovementProposal, dispatchAutoAdoption, adoptImprovement } =
   await import("@/lib/evolution/improvements")
 try {
   assert.equal((await pool.query("SELECT count(*)::int AS n FROM owners")).rows[0].n, 0)
@@ -137,12 +137,36 @@ try {
   assert.equal((await readImprovement(automatic))?.adoption?.deploymentId, "test-switch")
   assert.equal((await readImprovement(manual))?.status, "ready")
   assert.equal((await readImprovement(failed))?.status, "working")
+  const multi = await ready(true)
+  const { settleCandidateSearch, selectedCandidate } =
+    await import("@/lib/evolution/candidate-search")
+  await updateImprovement(multi, (value) => {
+    value.search = { candidateCount: 2, startRound: 1 }
+    const winner = value.candidates[0]
+    winner.searchSlot = 1
+    value.candidates.push({
+      ...winner,
+      roundNo: 2,
+      searchSlot: 2,
+      versionId: multi + "-failed",
+      evaluation: { ...winner.evaluation!, passed: false },
+    })
+    settleCandidateSearch(value)
+    assert.equal(selectedCandidate(value)?.versionId, multi)
+  })
+  await assert.rejects(adoptImprovement(owner, multi, multi + "-failed"), { status: 409 })
+  await Promise.all([dispatchAutoAdoption(), dispatchAutoAdoption()])
+  assert.deepEqual(switches.at(-1), [multi, "promote", "base"])
+  assert.equal(switches.length, 2)
+  console.log(
+    "PASS: selected earlier candidate is adopted once; the failed latest candidate is refused"
+  )
   const stale = await ready(true)
   await pool.query("UPDATE agent_versions SET git_commit=NULL WHERE id='base'")
   await dispatchAutoAdoption()
   await dispatchAutoAdoption()
   assert.equal((await readImprovement(stale))?.autoAdopt, "claimed")
-  assert.equal(switches.length, 1)
+  assert.equal(switches.length, 2)
   assert.equal(
     (
       await pool.query(

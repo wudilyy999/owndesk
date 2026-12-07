@@ -11,6 +11,7 @@ import {
   type ManualCompilation,
   type ManualDraft,
 } from "@/lib/manual-schema"
+import type { ManualHistoryEntry } from "@/lib/evolution/manual-evolution"
 import { translateMessage, useT } from "@/lib/i18n/client"
 
 const field = "field block p-2.5"
@@ -417,6 +418,7 @@ export function ManualActions({
           {t("下载 SKILL.md")}
         </Button>
       </div>
+      <ManualEvolutionControls manual={manual} agents={agents} />
       {manual.enabled && (
         <details>
           <summary className="cursor-pointer text-sm underline underline-offset-4">
@@ -496,5 +498,165 @@ export function ManualActions({
         </p>
       )}
     </div>
+  )
+}
+
+function ManualEvolutionControls({
+  manual,
+  agents,
+}: {
+  manual: Manual
+  agents: { id: string; name: string }[]
+}) {
+  const t = useT(),
+    router = useRouter()
+  const [history, setHistory] = useState<ManualHistoryEntry[] | null>(null)
+  const [request, setRequest] = useState(""),
+    [agentId, setAgentId] = useState(agents[0]?.id ?? ""),
+    [autoAdopt, setAutoAdopt] = useState(false)
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState("")
+  const key = `personal-agent:manual-revise:${manual.id}`
+  async function load() {
+    const response = await fetch(
+      `/api/manuals/evolution?id=${encodeURIComponent(manual.id)}`,
+      { cache: "no-store" }
+    )
+    const value = await response.json()
+    if (!response.ok) throw new Error(translateMessage(value.error))
+    setHistory(value)
+  }
+  async function run(action: () => Promise<void>) {
+    setBusy(true)
+    setError("")
+    try {
+      await action()
+    } catch (error) {
+      setError(error instanceof Error ? error.message : String(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <details className="space-y-3">
+      <summary
+        className="cursor-pointer text-sm"
+        onClick={() => {
+          if (!history) void run(load)
+        }}
+      >
+        {t("改进手册与修订历史")} · {t("修订 {0}", manual.revision ?? 1)}
+      </summary>
+      <form
+        className="space-y-3"
+        onSubmit={(event) => {
+          event.preventDefault()
+          void run(async () => {
+            const payload = {
+                action: "revise",
+                id: manual.id,
+                agentId,
+                request,
+                autoAdopt,
+              },
+              serialized = JSON.stringify(payload),
+              saved = sessionStorage.getItem(key)
+            const pending = saved
+              ? JSON.parse(saved)
+              : { payload: serialized, requestId: crypto.randomUUID() }
+            if (pending.payload !== serialized) throw new Error(t("请保持原输入重试受理"))
+            sessionStorage.setItem(key, JSON.stringify(pending))
+            const result = await api("/api/manuals/evolution", {
+              ...payload,
+              requestId: pending.requestId,
+            })
+            sessionStorage.removeItem(key)
+            router.push(`/improvements#${result.objectiveId}`)
+          })
+        }}
+      >
+        <label className="block text-sm">
+          {t("执行 Agent")}
+          <select
+            className={field}
+            value={agentId}
+            onChange={(event) => setAgentId(event.target.value)}
+          >
+            {agents.map((agent) => (
+              <option key={agent.id} value={agent.id}>
+                {agent.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-sm">
+          {t("希望改进的做法")}
+          <textarea
+            className={field}
+            required
+            maxLength={2000}
+            rows={3}
+            value={request}
+            onChange={(event) => setRequest(event.target.value)}
+          />
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={autoAdopt}
+            onChange={(event) => setAutoAdopt(event.target.checked)}
+          />
+          {t("评测通过后应用手册")}
+        </label>
+        <Button size="sm" disabled={busy || !agentId || !request.trim()}>
+          {t("开始手册改进")}
+        </Button>
+      </form>
+      {history?.map((entry) => (
+        <div className="border-t border-edge py-2 text-sm" key={entry.revision}>
+          <p>
+            {t("修订 {0}", entry.revision)} · {entry.at}
+            {entry.rollbackTo ? ` · ${t("恢复修订 {0}", entry.rollbackTo)}` : ""}
+          </p>
+          <details>
+            <summary>{t("查看操作步骤")}</summary>
+            <pre className="max-h-48 overflow-auto whitespace-pre-wrap">
+              {entry.draft.body}
+            </pre>
+          </details>
+          {entry.improvementId && (
+            <a className="underline" href={`/improvements#${entry.improvementId}`}>
+              {t("查看评测报告")}
+            </a>
+          )}
+          {entry.revision !== (manual.revision ?? 1) && (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  await api("/api/manuals/evolution", {
+                    action: "rollback",
+                    id: manual.id,
+                    revision: entry.revision,
+                    expectedRevision: manual.revision ?? 1,
+                  })
+                  await load()
+                  router.refresh()
+                })
+              }
+            >
+              {t("恢复这份手册")}
+            </Button>
+          )}
+        </div>
+      ))}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </details>
   )
 }

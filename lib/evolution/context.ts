@@ -27,6 +27,7 @@ export function labContext<T extends ToolSet>(input: {
   output: number
   signal?: AbortSignal
   onAttempt?: (id: string) => Promise<void>
+  onRequest?: () => Promise<void>
   timeout: number
   resume?: { checkpoint?: ContextCheckpoint }
   system?: (remaining: number | null) => string
@@ -57,6 +58,7 @@ export function labContext<T extends ToolSet>(input: {
     )
     let result: R
     try {
+      await input.onRequest?.()
       result = await call(receipt.remainingSteps)
     } catch (error) {
       await finishAttempt(receipt.id, receipt.price, null, String(error))

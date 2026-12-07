@@ -47,6 +47,7 @@ export const manualSchema = manualDraftSchema.extend({
   humanInvolvement: z.boolean(),
   enabled: z.boolean(),
   savedAt: z.string(),
+  revision: z.number().int().positive().optional(),
 })
 export type Manual = z.infer<typeof manualSchema>
 export type ManualReference = Omit<Manual, "ownerId" | "enabled" | "savedAt">

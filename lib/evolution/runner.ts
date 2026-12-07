@@ -22,6 +22,14 @@ import { replayPatches } from "./rebase"
 import { resolveInLab } from "./resolve-conflict"
 import { repoDir } from "./repo"
 import { evaluate } from "@/lib/evolution/evaluator"
+import { readPersonalSuite } from "./personal-evaluation"
+import { publicPersonalCases } from "./personal-suite"
+import {
+  prepareCandidate,
+  candidatePrevious,
+  settleCandidateSearch,
+  selectedCandidate,
+} from "./candidate-search"
 import {
   ensureLabImage,
   captureLabCommit,
@@ -85,7 +93,11 @@ export async function startImprovementRound(
 ) {
   const roundNo = round.input.objectiveRound!.roundNo
   const [agent] = await db.select().from(agents).where(eq(agents.id, objective.agentId))
-  const spec = await resolveModelSpec(agent?.model)
+  const resolved = await resolveModelSpec(agent?.model)
+  const saved = await updateImprovement(objective.id, (value) => {
+    value.model ??= resolved ?? "unknown"
+  })
+  const spec = saved.model
   const {
     rows: [task],
   } = await pool.query<{ id: string }>(
@@ -277,6 +289,9 @@ export function reformerBrief(
       ? `Previous round's working notes (verify these against the code; they are not evaluation results):\n${previous.claim}`
       : "",
     candidate.feedback ? `New information for this round:\n${candidate.feedback}` : "",
+    improvement.search
+      ? `Independent candidate ${candidate.searchSlot}/${improvement.search.candidateCount}; start from the frozen baseline. Other candidates do not supply source changes or held-out answers.`
+      : "",
     "Work in the project at the current directory. Find the feature's entry points, implement the smallest complete change, add a focused test, format changed files, run typecheck, and call finish. Continue from the previous working notes instead of repeating its exploration.",
   ]
     .filter(Boolean)
@@ -306,41 +321,44 @@ async function runRound(objectiveId: string, roundNo: number, taskId: string) {
     let improvement = (await readImprovement(objectiveId))!
     const current = await objective()
     const [agent] = await db.select().from(agents).where(eq(agents.id, current.agentId))
-    const spec = await resolveModelSpec(agent?.model)
+    const spec = improvement.model ?? (await resolveModelSpec(agent?.model))
     if (!spec) throw new Error("没有可用的模型")
     const trusted = improvement.merge?.official ?? (await trustedCommit(improvement))
+    if (improvement.manualRevision) {
+      const result = await (
+        await import("./manual-evolution")
+      ).runManualRound({
+        improvement,
+        roundNo,
+        taskId,
+        spec,
+        objective,
+        cancelled: () => cancelled(objectiveId, taskId),
+        log,
+      })
+      await postReport(result.improvement, result.candidate)
+      await finishTask(taskId, {
+        status: "completed",
+        achieved: result.achieved,
+        summary: result.achieved
+          ? "手册修订通过检查，可以采用。"
+          : "手册修订未通过，保留结果继续改进。",
+      })
+      return
+    }
     let candidate = improvement.candidates.find((item) => item.roundNo === roundNo)
     if (!candidate) {
       improvement = await updateImprovement(objectiveId, (value) => {
-        const previous = value.candidates.filter((item) => item.commit).at(-1)
-        const resumeEvaluation = previous?.evaluationBlocked && !value.feedback
-        value.candidates.push({
+        prepareCandidate(
+          value,
           roundNo,
-          branch: `cand/${shortId(objectiveId)}-${roundNo}`,
-          parent:
-            previous?.files?.length === 0
-              ? value.baseCommit
-              : (previous?.commit ?? value.fork?.commit ?? value.baseCommit),
           taskId,
-          phase: resumeEvaluation ? "evaluating" : "reforming",
-          ...(resumeEvaluation
-            ? {
-                commit: previous.commit,
-                claim: previous.claim,
-                files: previous.files,
-                development: previous.development,
-              }
-            : {}),
-          feedback: value.feedback,
-        })
-        value.feedback = undefined
-        value.status = "working"
+          `cand/${shortId(objectiveId)}-${roundNo}`
+        )
       })
       candidate = improvement.candidates.at(-1)!
     }
-    const previous = improvement.candidates
-      .filter((item) => item.roundNo < roundNo && item.commit)
-      .at(-1)
+    const previous = candidatePrevious(improvement, candidate)
     log(`round ${roundNo} phase ${candidate.phase} (trusted ${trusted.slice(0, 12)})`)
     const labImage = await ensureLabImage(trusted, (line) => log(`lab image: ${line}`))
     const key = roundKey(objectiveId, roundNo)
@@ -411,7 +429,11 @@ async function runRound(objectiveId: string, roundNo: number, taskId: string) {
           lab,
           preview,
           cancelled: () => cancelled(objectiveId, taskId),
-          brief: reformerBrief(improvement, candidate, previous),
+          brief:
+            reformerBrief(improvement, candidate, previous) +
+            (improvement.personalEvaluation
+              ? `\nDevelopment cases (synthetic; held-out cases are not provided):\n${JSON.stringify(publicPersonalCases(await readPersonalSuite(improvement.personalEvaluation.suiteKey, improvement.ownerId)))}`
+              : ""),
           rules: await rulesExcerpt(trusted),
           parent: candidate.parent,
           journal,
@@ -473,7 +495,40 @@ async function runRound(objectiveId: string, roundNo: number, taskId: string) {
     if (candidate.phase === "evaluating") {
       await git(["update-ref", `refs/heads/${candidate.branch}`, candidate.commit!])
       let blockedReason: LabBudgetError | undefined
+      const profile = improvement.personalEvaluation
+      const baseImages = profile
+        ? ((
+            await pool.query("SELECT images FROM agent_versions WHERE id=$1", [
+              improvement.baseVersionId,
+            ])
+          ).rows[0]?.images as { web: string; worker: string } | undefined)
+        : undefined
+      if (profile && !baseImages) throw new Error("个人任务评测需要可保留的基线镜像")
       const { evaluation, images } = await evaluate({
+        ...(profile
+          ? {
+              personal: {
+                suite: await readPersonalSuite(profile.suiteKey, improvement.ownerId),
+                priority: profile.priority,
+                baselineImages: baseImages!,
+                baseline: profile.baseline,
+                candidate: candidate.personalRun,
+                saveBaseline: async (run) => {
+                  improvement = await updateImprovement(objectiveId, (value) => {
+                    value.personalEvaluation!.baseline = run
+                  })
+                },
+                saveCandidate: async (run) => {
+                  improvement = await updateImprovement(objectiveId, (value) => {
+                    value.candidates.find(
+                      (entry) => entry.roundNo === roundNo
+                    )!.personalRun = run
+                  })
+                },
+                cancelled: () => cancelled(objectiveId, taskId),
+              },
+            }
+          : {}),
         key,
         baseCommit: improvement.baseCommit,
         trustedCommit: trusted,
@@ -505,14 +560,23 @@ async function runRound(objectiveId: string, roundNo: number, taskId: string) {
       let versionId: string | undefined
       if (evaluation.passed && images)
         versionId = await registerCandidate(improvement, candidate, images)
-      improvement = await updateImprovement(objectiveId, (value) => {
+      improvement = await updateImprovement(objectiveId, async (value, client) => {
         const item = value.candidates.find((entry) => entry.roundNo === roundNo)!
         item.evaluation = evaluation
         item.evaluationBlocked = blockedReason?.end
         item.images = images
         item.versionId = versionId
         item.phase = "done"
-        value.status = evaluation.passed ? "ready" : "working"
+        settleCandidateSearch(value)
+        if (value.search?.completedAt) {
+          const ids = value.candidates
+            .filter((candidate) => candidate.roundNo >= value.search!.startRound)
+            .flatMap((candidate) => (candidate.versionId ? [candidate.versionId] : []))
+          await client.query(
+            "UPDATE agent_versions SET status=CASE WHEN id=$2 THEN 'ready' ELSE 'rejected' END WHERE id=ANY($1) AND status IN ('evaluating','ready')",
+            [ids, selectedCandidate(value)?.versionId ?? null]
+          )
+        }
       })
       candidate = improvement.candidates.find((item) => item.roundNo === roundNo)!
       log(`evaluation ${evaluation.passed ? "PASSED" : "failed"}`)
@@ -527,7 +591,7 @@ async function runRound(objectiveId: string, roundNo: number, taskId: string) {
     await postReport(improvement, candidate)
     await finishTask(taskId, {
       status: "completed",
-      achieved: evaluation.passed,
+      achieved: improvement.status === "ready" && !!selectedCandidate(improvement),
       summary: evaluation.passed
         ? `实验室：第 ${roundNo} 版全部通过，报告已经准备好。`
         : `实验室：第 ${roundNo} 版没通过（${evaluation.stages
@@ -590,13 +654,13 @@ async function registerCandidate(
       webImageId: await id(images.web),
       workerImageId: await id(images.worker),
       images,
-      status: "ready",
+      status: improvement.search ? "evaluating" : "ready",
       summary: `${improvement.title}：${candidate.claim ?? ""}`.slice(0, 2000),
     })
     .onConflictDoUpdate({
       target: [agentVersions.webImageId, agentVersions.workerImageId],
       set: {
-        status: sql`CASE WHEN ${agentVersions.status} IN ('active','retained') THEN ${agentVersions.status} ELSE 'ready' END`,
+        status: sql`CASE WHEN ${agentVersions.status} IN ('active','retained') THEN ${agentVersions.status} ELSE EXCLUDED.status END`,
         images: sql`CASE WHEN ${agentVersions.status} IN ('active','retained') THEN ${agentVersions.images} ELSE EXCLUDED.images END`,
       },
     })

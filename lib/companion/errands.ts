@@ -1,5 +1,5 @@
-// An errand is a task the companion proposed in chat. Nothing starts until the person
-// confirms the card in the UI; typing "ok" in chat does not count.
+// Errands share task admission. Full Access starts explicit web assignments;
+// other proposals wait for their owner to confirm the card.
 import { and, eq, sql } from "drizzle-orm"
 import { db, pool } from "@/db"
 import { companionMessages, companions } from "@/db/schema"
@@ -7,6 +7,7 @@ import { HttpError } from "@/lib/errors"
 import { requestCancellation } from "@/lib/task-control"
 import type { WorkstationAccess } from "@/lib/agent/workstation-access"
 import { submitTask } from "@/lib/tasks"
+import { getSetting } from "@/lib/config"
 
 async function ownedProposal(ownerId: string, messageId: string) {
   const [row] = await db
@@ -58,6 +59,47 @@ export async function confirmErrand(
     completionContract: { requireHumanReview: false },
     budget: {},
   })
+}
+
+// One direct assignment per source message, including repeated tool calls and lost replies.
+export async function startChatErrand(
+  ownerId: string,
+  agentId: string,
+  sourceMessageId: string,
+  goal: string
+) {
+  const source = (
+    await pool.query(
+      `SELECT m.id FROM companion_messages m JOIN companions c ON c.agent_id=m.agent_id
+     WHERE m.id=$1 AND m.agent_id=$2 AND c.owner_id=$3 AND m.role='user'
+       AND m.channel='web' AND m.superseded_at IS NULL`,
+      [sourceMessageId, agentId, ownerId]
+    )
+  ).rows[0]
+  if (!source) throw new HttpError(404, "Source message not found")
+  const id = `direct:${sourceMessageId}`
+  const existing = (
+    await pool.query("SELECT id FROM companion_messages WHERE id=$1", [id])
+  ).rows[0]
+  if (!existing) {
+    if ((await getSetting("agent.workstationAccess")) !== "unattended")
+      throw new HttpError(409, "Full Access 已变更，请重新选择本次任务权限")
+    await db
+      .insert(companionMessages)
+      .values({
+        id,
+        agentId,
+        role: "assistant",
+        kind: "errand_proposal",
+        channel: "web",
+        content: goal,
+        metadata: { goal, status: "pending", sourceMessageId, automatic: true },
+      })
+      .onConflictDoNothing()
+  }
+  const task = await confirmErrand(ownerId, id, { workstationAccess: "unattended" })
+  const { message } = await ownedProposal(ownerId, id)
+  return { task, message }
 }
 
 export async function cancelErrand(ownerId: string, messageId: string) {
