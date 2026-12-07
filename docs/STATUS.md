@@ -1,6 +1,6 @@
 # OwnDesk 当前状态
 
-更新：2026-12-06。main 核对基线：[main / 820d741](https://github.com/wudilyy999/owndesk/commit/820d7411d170fb0648652b26e0a839a7b7726585)，包含功能 PR #52 与文档 PR #53。
+更新：2026-12-07。本次交付：[文档整理 #54](https://github.com/wudilyy999/owndesk/pull/54) 与 [个人任务和自进化 #55](https://github.com/wudilyy999/owndesk/pull/55)。功能验证源码为 [d014d6b](https://github.com/wudilyy999/owndesk/commit/d014d6be7bb0dba37c104059c50a061a96cab375)，在 main / 820d741 基线上完成；后续文档更新单独检查。
 
 [文档入口](README.md) · [下一步](ROADMAP.md) · [历史记录](archive/README.md)
 
@@ -19,23 +19,23 @@
 
 ## 已交付能力
 
-| 能力               | 当前行为                                                             | 合并与说明                                                                                                                                                       |
-| ------------------ | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 对话与任务         | 共享 Agent 轮次原语；后台任务保存进度、动作和文件                    | [#40](https://github.com/wudilyy999/owndesk/pull/40) · [执行内核](AGENT-RUNTIME.md)                                                                              |
-| 上下文             | 工具回执先限长、折叠重复正文；仍超窗才摘要，近期交互追加原文         | [#29](https://github.com/wudilyy999/owndesk/pull/29)—[#31](https://github.com/wudilyy999/owndesk/pull/31) · [上下文](CONTEXT.md)                                 |
-| 跨会话记忆         | 事实与主题、模型增改删、主人编辑/撤销；更正与删除使相关旧摘要失效    | [#6](https://github.com/wudilyy999/owndesk/pull/6)、[#7](https://github.com/wudilyy999/owndesk/pull/7)、[#31](https://github.com/wudilyy999/owndesk/pull/31)     |
-| 电脑与成果         | 浏览器、DOM、截图、原生控件、终端、文件、接管与交还；成果可下载      | [工作站](workstation.md) · [控制协议](control-protocol.md)                                                                                                       |
-| 中断续办           | 已保存模型响应和动作回执可复用；重启继续原任务；通知按回执去重       | [#33](https://github.com/wudilyy999/owndesk/pull/33)、[#34](https://github.com/wudilyy999/owndesk/pull/34)                                                       |
-| 长期目标与定时任务 | 连续或按计划开轮次，时区、漏跑、暂停/继续及跨轮文件交接              | [#23](https://github.com/wudilyy999/owndesk/pull/23)、[#35](https://github.com/wudilyy999/owndesk/pull/35)                                                       |
-| 自我改进           | 隔离改源码、开发自测/预览、独立评测、候选试用、采用和自动回退        | [#25](https://github.com/wudilyy999/owndesk/pull/25)、[#32](https://github.com/wudilyy999/owndesk/pull/32)、[#36](https://github.com/wudilyy999/owndesk/pull/36) |
-| 自动上线与谱系     | 一次改进可授权通过后上线；官方升级合并补丁，保留父版本、需求和结果   | [#37](https://github.com/wudilyy999/owndesk/pull/37)、[#38](https://github.com/wudilyy999/owndesk/pull/38)                                                       |
-| 子代理             | 分析、指导/分叉/取消；授权接手工作站；实验室隔离编辑与整合           | [#40](https://github.com/wudilyy999/owndesk/pull/40)—[#42](https://github.com/wudilyy999/owndesk/pull/42)                                                        |
-| Full Access        | 所有代理可设置默认值、每任务覆盖；本轮固定授权后范围内操作直接执行   | [#43](https://github.com/wudilyy999/owndesk/pull/43)、[#44](https://github.com/wudilyy999/owndesk/pull/44)                                                       |
-| 资料库与连接器     | 正文搜索、项目时间线、来源引用、Google 导入预览与 Gmail 跟进         | [#38](https://github.com/wudilyy999/owndesk/pull/38)、[#39](https://github.com/wudilyy999/owndesk/pull/39)                                                       |
-| 经验复用           | 示范、可编辑手册、参数化电脑流程与流程包导入/导出                    | [操作手册](MANUALS.md) · [流程包](WORKFLOW-PACKAGES.md)                                                                                                          |
-| 渠道与界面         | Telegram / QQ / 微信、中英文界面、PWA 和浏览器听写草稿               | [渠道](channels.md) · [#47](https://github.com/wudilyy999/owndesk/pull/47)                                                                                       |
-| 可选限额           | 步数、每日活动和月预算只有配置后才生效；空值不设上限                 | [#46](https://github.com/wudilyy999/owndesk/pull/46)                                                                                                             |
-| 社区插件           | 固定版本安装、原 Python 工具、宿主接口、Alpine 面板、JSON API 与后台 | [#50](https://github.com/wudilyy999/owndesk/pull/50)—[#52](https://github.com/wudilyy999/owndesk/pull/52) · [兼容范围](AGENT-ZERO-COMPATIBILITY.md)              |
+| 能力               | 当前行为                                                                 | 合并与说明                                                                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 对话与任务         | 共享 Agent 轮次原语；后台任务保存进度、动作和文件                        | [#40](https://github.com/wudilyy999/owndesk/pull/40) · [执行内核](AGENT-RUNTIME.md)                                                                              |
+| 上下文             | 工具回执先限长、折叠重复正文；仍超窗才摘要，近期交互追加原文             | [#29](https://github.com/wudilyy999/owndesk/pull/29)—[#31](https://github.com/wudilyy999/owndesk/pull/31) · [上下文](CONTEXT.md)                                 |
+| 跨会话记忆         | 事实与主题、模型增改删、主人编辑/撤销；更正与删除使相关旧摘要失效        | [#6](https://github.com/wudilyy999/owndesk/pull/6)、[#7](https://github.com/wudilyy999/owndesk/pull/7)、[#31](https://github.com/wudilyy999/owndesk/pull/31)     |
+| 电脑与成果         | 浏览器、DOM、截图、原生控件、终端、文件、接管与交还；成果可下载          | [工作站](workstation.md) · [控制协议](control-protocol.md)                                                                                                       |
+| 中断续办           | 已保存模型响应和动作回执可复用；重启继续原任务；通知按回执去重           | [#33](https://github.com/wudilyy999/owndesk/pull/33)、[#34](https://github.com/wudilyy999/owndesk/pull/34)                                                       |
+| 长期目标与定时任务 | 连续或按计划开轮次，时区、漏跑、暂停/继续及跨轮文件交接                  | [#23](https://github.com/wudilyy999/owndesk/pull/23)、[#35](https://github.com/wudilyy999/owndesk/pull/35)                                                       |
+| 自我改进           | 隔离改源码、开发自测/预览、独立评测、候选试用、采用和自动回退            | [#25](https://github.com/wudilyy999/owndesk/pull/25)、[#32](https://github.com/wudilyy999/owndesk/pull/32)、[#36](https://github.com/wudilyy999/owndesk/pull/36) |
+| 自动上线与谱系     | 一次改进可授权通过后上线；官方升级合并补丁，保留父版本、需求和结果       | [#37](https://github.com/wudilyy999/owndesk/pull/37)、[#38](https://github.com/wudilyy999/owndesk/pull/38)                                                       |
+| 子代理             | 分析、指导/分叉/取消；授权接手工作站；实验室隔离编辑与整合               | [#40](https://github.com/wudilyy999/owndesk/pull/40)—[#42](https://github.com/wudilyy999/owndesk/pull/42)                                                        |
+| Full Access        | 所有代理可设置默认值、每任务覆盖；固定授权直接执行，网页明确交办直接入队 | [#43](https://github.com/wudilyy999/owndesk/pull/43)、[#44](https://github.com/wudilyy999/owndesk/pull/44)、[#55](https://github.com/wudilyy999/owndesk/pull/55) |
+| 资料库与连接器     | 正文搜索、项目时间线、来源引用、Google 导入预览与 Gmail 跟进             | [#38](https://github.com/wudilyy999/owndesk/pull/38)、[#39](https://github.com/wudilyy999/owndesk/pull/39)                                                       |
+| 经验复用           | 示范、可编辑手册、参数化电脑流程与流程包导入/导出                        | [操作手册](MANUALS.md) · [流程包](WORKFLOW-PACKAGES.md)                                                                                                          |
+| 渠道与界面         | Telegram / QQ / 微信、中英文界面、PWA 和浏览器听写草稿                   | [渠道](channels.md) · [#47](https://github.com/wudilyy999/owndesk/pull/47)                                                                                       |
+| 可选限额           | 步数、每日活动和月预算只有配置后才生效；空值不设上限                     | [#46](https://github.com/wudilyy999/owndesk/pull/46)                                                                                                             |
+| 社区插件           | 固定版本安装、原 Python 工具、宿主接口、Alpine 面板、JSON API 与后台     | [#50](https://github.com/wudilyy999/owndesk/pull/50)—[#52](https://github.com/wudilyy999/owndesk/pull/52) · [兼容范围](AGENT-ZERO-COMPATIBILITY.md)              |
 
 ## 自进化阶段
 
@@ -51,9 +51,9 @@
 
 ## 个人任务与自进化增量
 
-本开发分支基于 main / 820d741 与文档 PR #54，按网页直接开办 → E1—E6 顺序实现；功能 PR 与本轮检查记录独立于上面的已合并能力。
+[PR #55](https://github.com/wudilyy999/owndesk/pull/55) 交付网页直接开办与 E1—E6，功能、实测和源码来源如下。
 
-| 阶段         | 本轮实现                                                                      | 实际验证                                                                                  |
+| 阶段         | 当前实现                                                                      | 实际验证                                                                                  |
 | ------------ | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | 网页直接开办 | Full Access 明确执行意图复用原任务入口；网页请求/来源去重，权限/聊天/附件快照 | PostgreSQL 与 DBOS 同任务身份检查                                                         |
 | E1 个人任务  | 三类合成开发/留出任务，共 6 项；可信成果字节与独立网页筛选检查                | 文件、错误总价、缺失/重复成果、留出失败定向检查                                           |
@@ -79,7 +79,7 @@
 | [插件运行层](evidence/agent-zero-runtime.json)          | 5 个固定原插件、9 次操作、并发依赖准备和离线复用                                                                                  |
 | [插件宿主服务](evidence/agent-zero-host-services.json)  | 原模型摘要、记忆、子代理、Todo 面板、后台恢复、依赖与备份；云模型调用和真实外部账号为 0                                           |
 
-最近一次功能门槛为 PR #52：Linux 单元 **235 通过 / 0 失败**，类型检查通过，lint **0 错误 / 88 警告**，格式与构建通过。数字引用该次证据；后续改动按影响运行检查，文档更新不重跑全部运行时套件。
+最近一次功能门槛为 [PR #55](https://github.com/wudilyy999/owndesk/pull/55)：Linux 单元 **247 通过 / 0 失败**，类型检查通过，lint **0 错误 / 88 条既有警告**，格式与构建通过。具体检查来源见[精选证据](evidence/personal-evolution.json)；后续改动按影响运行检查。
 
 ## 验证尚未覆盖的环境
 

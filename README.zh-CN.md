@@ -101,7 +101,7 @@ flowchart LR
 - **需要时多试几个方向。** 默认仍是一个候选。你指定数量后，每个候选从同一基线出发，串行构建和评测，全部比较结束再选择胜出版本。
 - **偏好变化有定向验证。** 更正后的记忆进入回复、召回与定时任务；相关旧摘要失效，近期轮次继续保留原文。
 
-这些是本轮已接入源码的 E1—E6 增量，发布状态与实测范围见 [STATUS](docs/STATUS.md#个人任务与自进化增量)，运行方法见[实现说明](docs/design/personal-evolution-implementation.md)。所有预算和步数上限继续由主人选择；合成评测按需开启。
+[PR #55](https://github.com/wudilyy999/owndesk/pull/55) 交付了这些 E1—E6 能力，发布状态与实测范围见 [STATUS](docs/STATUS.md#个人任务与自进化增量)，运行方法见[实现说明](docs/design/personal-evolution-implementation.md)。所有预算和步数上限继续由主人选择；合成评测按需开启。
 
 ![Personal task comparison](docs/images/personal-comparison.webp)
 

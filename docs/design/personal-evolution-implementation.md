@@ -1,6 +1,6 @@
 # 个人任务与自进化实现说明
 
-更新：2026-12-06。对应本轮开发分支 `feat/personal-evolution-roadmap`；当前 main 与本轮检查分别记录在 [STATUS](../STATUS.md#个人任务与自进化增量)。
+更新：2026-12-07。[PR #55](https://github.com/wudilyy999/owndesk/pull/55) 交付网页直接开办与 E1—E6；功能来源与检查记录见 [STATUS](../STATUS.md#个人任务与自进化增量)。
 
 本轮沿用现有 Agent 轮次、任务事务、隔离实验室、候选评测器、操作手册和 B0 更新器。评测记录存在 settings 与既有任务/成果表，无新增依赖或数据库迁移。
 

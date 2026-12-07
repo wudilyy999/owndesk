@@ -101,7 +101,7 @@ Enable personal task evaluation to give the baseline and candidate the same synt
 - **Try several directions when needed.** One candidate remains the default. Choose a count to start independent candidates from the same baseline, build and evaluate them serially, and select only after all candidates finish.
 - **Check changing preferences.** Corrections reach subsequent replies, recall, and routine task input; related old summaries are invalidated while recent turns remain verbatim.
 
-These E1–E6 additions are implemented in the current development increment. See [STATUS](docs/STATUS.md#个人任务与自进化增量) for release and validation scope and the [implementation guide](docs/design/personal-evolution-implementation.md). Budgets and step limits remain owner choices; synthetic evaluation is optional.
+[PR #55](https://github.com/wudilyy999/owndesk/pull/55) delivers these E1–E6 capabilities. See [STATUS](docs/STATUS.md#个人任务与自进化增量) for release and validation scope and the [implementation guide](docs/design/personal-evolution-implementation.md). Budgets and step limits remain owner choices; synthetic evaluation is optional.
 
 ![Personal task comparison](docs/images/personal-comparison.webp)
 
