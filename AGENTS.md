@@ -1,10 +1,43 @@
-# Development rules
+# OwnDesk 开发规则
 
-当前路线见 [docs/ROADMAP.md](docs/ROADMAP.md)，实现状态见 [docs/STATUS.md](docs/STATUS.md)。历史交接见 [docs/archive/root-handoffs](docs/archive/root-handoffs)；其中的旧版本和机器状态仅作记录。
+# 行为规则
 
-## 随工程保留的全局开发规范
+1. 不要假设，不要隐藏困惑；先核对代码、调用链和实际证据。
+2. 只实现当前要求的最小完整改动，保留用户已有修改；修复根因，保留明确错误。
+3. 先读 [STATUS](docs/STATUS.md) 和 [ROADMAP](docs/ROADMAP.md)，按本次改动查[设计](docs/design/README.md)。历史版本、机器、授权和任务数量只描述原实验。
+4. 成功标准应可观察；定向检查通过前持续修复。普通改动运行相关检查，完整产品验收在发布或确有影响时执行。
+5. 用户已经授予的权限继续有效。任务选定 Full Access 后，范围内操作直接执行，不逐次请求批准；缺少账号、文件或必要信息时才询问。
+6. 步数、目标轮数、每日活动和月预算只有主人配置后才限制；保留配置过的上限和费用核对。
+7. 未确认的外部效果和可能计费的请求先核对，不把丢失响应当作未发生，不自动重放未知提交。
+8. 未获用户授权不委派子 Agent、不创建其他聊天、不向外部人员发消息。跟随已有明确授权完成工作。
 
-# 全局回答规范
+## 执行与数据约束
+
+- 一个 npm 项目，Web 与 Worker 分工；只有可信 Worker / 更新器管理 Docker。继续复用既有模块和固定来源，保留许可证。
+- 任务提交、来源去重和 DBOS 入队同事务；同会话受理锁、工作站队列与执行段身份保持稳定。
+- 模型决定和工具动作分别持久化。保存可序列化的非秘密参数，已确认回执恢复复用；真实取消必须停止模型请求、进程与控制连接。
+- 工作站一次只有一个控制者。接管/交还撤销旧观察、票据和控制代；观看使用独立只读 sidecar，核对实际画面。冷重建保留 home/profile。
+- 工具回执先限长与折叠，再按实际输入窗口判断是否摘要；不以年龄删除唯一证据。用户当前目标和更正保留，坐标输入依据最新有效观察。
+- 记忆变更与回执同事务，旧回执不能复活后续删除。删除/更正使相关旧摘要失效；记忆会送给选定模型，不作为密钥库。
+- 凭据通过主人专用表单提供，密文存储、引用响应和 DBOS 唤醒同事务。通用回复不能批准提供新凭据；明文不进入模型、任务参数、事件或日志。
+- 凭据/付款动作绑定当前站点、字段、条目版本、控制代与来源证据；解密前核对期限。旧授权不通过刷新控制代继续使用，未知填写/提交不自动重复。
+- 成果由模型之外的代码验读。完成批准绑定原动作与成果，只能用于收尾；点击回执不代表付款成功，模型结论不代表程序验收。
+- 完成通知的 send=false 只静默该完成通知；问题、异常和取消保持原通知路径。实际派发保存 outbox 意图与回执，未知发送先核对；明确 429 拒绝沿原延迟重试处理。
+- 每次模型请求记录当时定价与实际用量，历史重放不新增花费；未知费用保持未知。配置月预算后，付费准入和预算修改使用原事务锁。
+- 例程与目标固定计划输入、预定时间和来源键后复用 submitTask 与单一 DBOS 调度器；编辑计划不改写已接受轮次。
+- Telegram 在持有租约的 Worker 中轮询，固定 inbox 意图后提交，处理完成才推进游标；回调绑定配对身份、代、通知与请求版本。
+- 保留 `tests/runtime.ts` 等套件的原用例和数量门槛，不能用通用套件通过替代凭据、付款、恢复或实际派发检查。
+- 部署使用正式更新器，先备份验读并核对在途任务，保留密钥、任务、成果和工作站 home；失败先回退，禁止手动覆盖掩盖结果。
+- 候选只能修改策略允许的路径；评测器、权限、网络、预算和已有测试继续由可信代码维护。候选数据使用脱敏设置与合成内容。
+
+## 文档与交付
+
+- 当前行为和检查在 `docs/STATUS.md`，未完成工作和优先顺序在 `docs/ROADMAP.md`，用户/开发导航在 `docs/README.md`。
+- 功能合并时同步对应状态与用户说明；研究方法的“已实现 / 下一步”同步中英文 README。旧日志只保留一份，完成或撤回的计划进入 `docs/archive/`。
+- 提交前核对改动、格式、链接与提交范围密钥扫描。只在用户明确要求时合并或部署；PR 标题和合并标题末尾加 `[skip ci]`，使用 merge commit 与 `--match-head-commit`，禁止 force push main。
+- 报告实际行为、来源、已运行检查和未覆盖条件；保持 STATUS 准确，入口或测试夹具不表示功能已经可用。
+
+## 全局回答规范
 
 - 修复代码及任何内容时只做根因修复，用正确逻辑直接覆盖，不要打补丁，禁止写否定的否定，直接写肯定性的描述。
 - 澄清性说明只集中出现一次。已经确认的信息不要重复询问，也不要在答案末尾追加无必要的确认。
@@ -12,58 +45,10 @@
 - 禁用 `smoketest` 和 `sha256`。
 - 提交 PR 时贡献者里禁止出现 Claude：commit 不加 Claude 的 Co-Authored-By，PR 正文、评论和回复不加 Claude 署名。
 
-# 行为规则
-
-1.不要假设。不要隐藏困惑。主动暴露权衡取舍。
-2.只写解决当前问题的最小代码，不做任何推测性功能。
-3.只修改必须改的地方，只清理自己产生的问题。
-4.明确定义成功标准，验证通过前持续迭代。
-
 ## 反过度工程/反防御性编程
 
-信任内部代码和框架保证。
-只在系统边界(用户输入、外部 API、网络）做校验。
-禁止为「不可能发生」的场景添加错误处理、回退、空值检查或验证。
-绝不吞掉错误（禁止 rescue nil / 宽泛 catch / 静默默认值)。
-禁止为一次性操作创建辅助函数、工具类或抽象。
--优先快速失败，而不是掩盖问题。
-
-## 工程规则
-
-Read README.md and docs/STATUS.md, then the relevant flow and acceptance ID in docs/design.
-The authoritative architecture is in docs/design/详细设计.md; decisions and measured changes
-belong in docs/decisions.md. Preserve user changes and upstream license attribution.
-
-当前状态和下一步见 docs/ROADMAP.md 与 docs/STATUS.md。
-历史版本、机器、权限和任务数量记录仅作证据；新工作保留现有 Full Access、子代理与自我改进路径。
-凭据、迁移和部署继续遵守下文的明确规则。
-
-- Reuse 上游项目 UI, provider compatibility, desktop, schemas and message formats where practical.
-- One npm project, separate Web and worker. Only worker can access Docker.
-- Task creation and DBOS enqueue use one PostgreSQL transaction. Business source keys deduplicate requests.
-- Separate model decisions from tool actions. Persist only serializable, non-secret data.
-- Unknown external effects require reconciliation; arbitrary Shell is never automatically retried.
-- Cancellation must stop real operations; desktop viewing is server-enforced read-only in a separate immutable sidecar.
-- Shell can modify its guest system layer. Cold containment discards that layer; preserve home/profile and explain the tradeoff.
-- A VNC handshake alone is insufficient: UI checks must confirm actual framebuffer content.
-- One workspace controller at a time; human handback invalidates previous observations and tickets.
-- Verify artifacts outside model-controlled code. Never report model confidence as program verification.
-- Persist model intent/result separately; uncertain billed requests require consent before another request.
-- Memory mutation and its event receipt commit together; replay must not resurrect a subsequently deleted note.
-- Memory snapshots reach the selected model provider; never use notes as a secret vault.
-- Accept one active task per conversation under the thread row lock. Snapshot prior goals, outcomes and human responses; old approvals/desktop observations never authorize new actions.
-- Telegram runs only in the leased worker. Freeze inbox intent before submitting; advance its cursor only after processing. Bind callbacks to the paired identity, generation, notice and request version.
-- Persist outbound send intent. Interrupted or unreceipted sends are unknown and require duplicate-risk consent; only an explicit 429 rejection is automatically retried.
-- Journal each actual model attempt with immutable request-time pricing. Historical replay creates no charge; owner reconciliation stays separate and audited.
-- Monthly admission and pricing/budget updates share the short transaction lock. A configured cap serializes paid requests; unknown cost is never silently zero. Local requests remain free.
-- Routines freeze run input and advance their cursor together, then reuse submitTask with the original source key. One DBOS dispatcher, no Web timers or second Agent executor.
-- Calendar schedules use explicit plan time zones; hourly schedules keep their absolute-time anchor. Accepted runs survive plan edits/archival and queue on the same workstation.
-- Root-cause fixes, explicit errors, boundary validation, no speculative frameworks or silent fallbacks.
-- Run targeted checks for changed behavior; full acceptance at release boundaries.
-- Do not delegate or create other chats without explicit user authorization.
-- Follow the parent AGENTS.md restrictions on tools, algorithms and attribution.
-
-## Next.js
+信任内部代码和框架保证。只在系统边界（用户输入、外部 API、网络）做校验；禁止为不可能发生的场景增加回退、空值检查或验证。
+绝不吞掉错误；禁止一次性辅助抽象、推测性功能和静默默认值。优先快速失败，保持已有数据保护和真实错误可见。
 
 <!-- BEGIN:nextjs-agent-rules -->
 
@@ -74,39 +59,3 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
-
-## 历史约束与协议兼容
-
-- Report comparison reads host-owned artifacts with fixed-point arithmetic and frozen user rules. Model summaries never authorize notification suppression.
-- Complete/send=false suppresses only that completion notice; human requests, failure and cancellation retain their original paths.
-- Resolved completion approval is bound to the same completion action and artifacts. Reclaim current control only to finalize/release; never refresh stale GUI authorization.
-- Vault provisioning uses only the dedicated owner form: ciphertext, reference response and DBOS wakeup commit together. Generic replies cannot approve a vault_secret request.
-- Vault envelopes bind installation, item and kind; existing service envelopes remain compatible. UI/model get masked metadata, never stored fields.
-- S1—S4 have controlled-service evidence at application 0.8.0-dev / migration 0011 / workstation 0.2.0. The main services/config are upgraded. S5, real models/services, deployment and overall comparison remain unverified. Ordinary action input and guest params are journaled: never pass plaintext vault values through browser_fill.text.
-- Preserve test:runtime:vaultfill's actual cases and thirteen-task count gate; an entry point or generic-suite pass does not verify filling. Follow docs/design/凭据与授权设计.md section 13. Do not refresh stale credential grants; unknown fill reviews allow continue/cancel only. Cached host/guest receipts do not require another decrypt/release; marked unreceipted attempts never automatically resend.
-- Bring forward private Linux deployment, guest-network negative checks and full restore rehearsal on a verified baseline. Richer UI/memory work does not block this rehearsal; release and public exposure retain their security and capability gates.
-
-- Application 0.8.1-dev transports desktop bytes via Docker exec stdio: no guest/viewer published ports; viewer network=none. Preserve the readonly sidecar, ticket/epoch revocation and binary/backpressure/EOF semantics. Legacy networking is rejected before start; drain/recreate with home/profile retained. See desktop-transport.json and migration notes. This does not certify guest egress isolation or full P7 deployment.
-- Real-model acceptance is authorized for the user's existing cloud API, without a spending cap. The current project has no configured provider/default model. Wait for local settings, never seek another project's credentials or repeat the service/budget questions; unknown billed attempts and unknown external effects still require explicit reconciliation.
-- Source 0.9.0-dev adds private Linux Compose/HTTPS and a scoped iptables guest profile; main remains 0.8.1-dev/0011. The deployment attempt is partial/failed, not release evidence. Read deployment-private-attempt.json and deploy/README.md. The local VM's public DNS is intercepted into 198.18/15 fake-IP space, correctly blocked; do not weaken reserved-range rules or replace ordinary-DNS acceptance with a DoH-only diagnostic. Do not rerun the same full attempt without a changed prerequisite. Preserve all raw failures.
-- Follow the design package and reuse pinned 上游项目 on uncertainty. F12, scoped network lifecycle and short-run capacity/idle wakeup have passed; continue the unresolved direct-DNS gate, long-running capacity and retained product features/matched comparison. Fixtures and packaging do not complete the product objective.
-- F12 now has controlled evidence across two separate Linux ARM VMs (restore.json): format-2 DB/artifacts/six homes/pinned images plus separate keys, auth/ticket/epoch fencing, paused routines and revoked Telegram generation, preserved unknown waits and a fresh cookie-using task. Read deploy/BACKUP.md; public DNS/VPS/ACME and cross-architecture remain unverified. Source and target VMs are stopped with evidence retained; main stays 0.8.1-dev.
-- Interrupted Shell results (signal or timedOut) require review at both guest-terminal and cached-host receipt boundaries. A source rehearsal reproduced the old SIGTERM-as-success bug and unwanted second model request; fixed candidate images reduced the external-submit and pending-model calls to one each without automatic regeneration. Do not relax that gate. Ordinary nonzero exits retain their semantics. Scope old-image upgrades by actual image ID and drain old executions.
-- network-lifecycle.json has ten live positive/negative endpoint pairs, controlled public allowance and three tamper/drain/reinitialize cases on the retained restored Linux VM; worker startup also rejects missing outbound rules. No task/action/model counts changed. This verifies scoped Linux checks, not ordinary public DNS, actual cloud isolation, continuous root-tamper defense or capacity. The initial test fixture-network overlap failure is retained. Keep the VM stopped when unused.
-- capacity-baseline.json and idle-workstations.json cover 8/9 actual controlled tasks. WORKSTATION_IDLE_MINUTES defaults to 15 (0 disables); the leased worker only stops idle/unreserved/no-desired-mode workstations without any nonterminal task, under the existing lifecycle lock. Stop viewer/guest, verify stopped, fence epoch/boot, preserve containers/home; future tasks use original ensure/acquire. Never enable the guest's independent idle timer. Seven eligibility fixtures are synthetic SQL states, not real human end-to-end evidence. Tested idle worker 54af95cddc0d; main remains 0.8.1-dev. Read deploy/RESOURCES.md; no minimum-spec/long-run/cloud conclusion.
-
-- Historical S5-A source is 0.10.0-dev/SQL0011, workstation0.3.0/protocol3. Identity reuses the exact-action sensitive fill with ten fields; missing values reject before release/consumption. Cards/UPI are still rejected. Pair actual health and container labels; old images need explicit drained recreation. Main stays0.8.1-dev/guest2; retained F12/network/capacity snapshots stay pinned. Identity ten-task and original thirteen-task login/code checks passed (controlled provider/site); do not claim all S5 or the product complete.
-
-- Keep runtime-vaultfill-0.8.0.json as the guest2 baseline. Historical guest3 reports are runtime-identity.json and runtime-vaultfill-0.10.0.json. Do not turn the identity sub-slice into complete S5/payment acceptance; UI/worker integrations are isolated host processes plus guest, production images are built but not a new cloud deployment.
-
-- Historical S5-B source is0.11.0-dev/SQL0011, workstation0.4.0/guest4. request_payment_approval captures actual main-frame t text sources, freezes merchant/amount/site/control/method versions and uses a dedicated owner choice endpoint. card/UPI vault_fill requires that single-use choice plus exact-field approval; host rechecks before decrypt and guest before each input. Consumption derives from the existing secret_released_at journal under Task/payment locks. Actual takeover/decision/DBOS send commit together. Fifteen controlled preparation tasks passed; source/guest3 baselines and main0.8.1 remain unchanged. S5-C submission/result verification and overall release remain open; run the affected original13, not unrelated complete suites.
-
-- Sensitive release deadlines use clock_timestamp() after payment DOM I/O and before decryption. Keep payment-deadline's one real task and preserved old-behavior failure;15 payment and13 login/code baselines preceded this narrow fix. Payment selection/fill approval never implies submission. DOM source/controller share the mutable guest; do not promise tamper resistance. See payment-preparation.json/D59-D61. Main and retained0.9 snapshots stay unchanged.
-
-S5-C source0.12.0-dev/SQL0012/workstation0.5.0/guest5 passed controlled mechanism gates: full original9 tasks (8 completed/1 cancelled) plus separate11 edge tasks. Preserve original9/edges11 count gates, both early failed attempts, the focused recovery1 report and payment-submission-1.18.json. Marker-before-send recovery is verified with a host-only test proxy, process-group death and gate removal before restart; unknown submits still allow continue/cancel only and never resend. UPI, no complete fill, three invalid results, cross-site/unsupported/iframe, guest recheck after host marker and host receipt before framework checkpoint all passed. The proxy never journals stdin and applies only to the edges worker PATH; no production hooks, runtime/controller code, lockfile or images changed. See credential16.3/16.4, D65 and payment-submission.json. Existing guest5 preparation15/login13 regressions stay valid; do not rerun unrelated full suites. Main0.8.1/SQL0011/guest2 remains unchanged. Real models/services, new-candidate cloud deployment, retained features and matched 上游项目 comparison remain open; S5/product goal stays active. Existing cloud API/unlimited-spend authorization remains, keys only through local settings.
-
-F07 source0.13.0-dev/SQL0013/guest5 now supports sequential delegate(agentId,brief,files). Original eleven actual tasks passed (nine completed/two cancelled), including real busy targets and original-thread follow-up. Keep the eleven-task gate. Use existing snapshot/collectArtifacts/releaseWorkspace/target DBOS partition; prepared event before release, segment+current task+enqueue+handoff receipt in one transaction. Segment snapshots freeze model/config/memory (never API values); host files transfer to new Transfers paths with byte checks. Old segment mutations/requests are fenced; known receipts remain reusable. All segments share task step/cost budget and original conversation anchor. Delegation is restricted to owner-approved per-task delegateAgentIds (default empty); models cannot expand the roster. Squad UI, Shell handoff/large files/long chains, real models and cloud/comparison remain open. Read F07 implementation/T16/migration0.13/STATUS. Main0.8.1/SQL0011/guest2 unchanged; do not apply new migrations or restart it implicitly. Runtime fixtures must pin protocol5 instead of inheriting old main WORKSTATION_IMAGE. Historical reports retain actual versions; new reports derive current source/migration metadata. Existing cloud API/unlimited-spend authorization stands, keys only local settings.
-
-Source0.14.0-dev/SQL0014 adds an explicit per-routine delegateAgentIds roster (empty by default). Freeze nonempty ids with the existing routine run input; preserve omitted task fields for empty rosters and old request keys. Plan edits/toggles never mutate accepted runs. Reuse assertDelegationRoster at plan save/Task admission and the same F07 worker/queue/segment; no second executor. Three actual controlled tasks passed (two no-file handoffs and one denied delegation), including actual DBOS timed trigger and phone form. Preserve the three-task gate, the initial fixture-history failure and historical0.13 eleven-task report; do not relabel earlier suites as0.14 regressions. Guest stays0.5.0/protocol5; provenance44/40/1. Telegram roster entry/squad UI/real models/new-candidate deployment remain open. Main0.8.1/SQL0011/guest2 unchanged;0012-0014 not applied. Keep existing cloud API/unlimited-spend authorization; configure only locally.
-
-Source0.15.0-dev/SQL0015 adds Telegram owner-approved delegation rosters to the existing connection. API grants bind generation+source agent; inbox first transaction freezes nonempty ids, empty input remains omitted. /use or Web agent selection, rotate/unpair/token/bot-identity changes clear permissions; /new preserves the same source. Already frozen inbox commands retain their roster after edits; revoke their generation or cancel an accepted Task explicitly. Same-context drafts survive polling; server rejects stale source/generation. New3 actual tasks and original8 groups/5 tasks passed (combined7 completed/1 cancelled;3 original Recovery Lab tasks); keep both count gates and historical reports. Tests pin guest5 and identify ask_user by name despite initialization screenshots. Main0.8.1/SQL0011/guest2 unchanged,0012-0015 not applied. Original squad selection/@member, retained features, real services/new deployment/comparison remain open. See model execution21/migration0.15/STATUS. Existing-cloud API/unlimited-spend authorization stays; credentials only in local settings.

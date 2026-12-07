@@ -71,7 +71,7 @@ Linux 私有服务器的 Compose、HTTPS 与网络配置见 [部署说明](../de
 
 ## 5. 继续开发时先读哪些文件
 
-1. 根目录 `AGENTS.md`：当前开发规则；历史交接在 `docs/archive/root-handoffs/`。
+1. 根目录 `AGENTS.md`：当前开发规则；历史交接见 [归档索引](archive/README.md)。
 2. `README.md`、`docs/STATUS.md`：当前能力、已验证范围与缺口。
 3. `docs/CONTEXT.md`：上下文裁剪、最多两张有效截图与摘要压缩。
 4. `docs/AT-SPI-MIGRATION.md`：Linux 原生控件与视觉能力。
