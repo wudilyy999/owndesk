@@ -19,7 +19,7 @@ type Recognition = {
   stop: () => void
   abort: () => void
 }
-function engine() {
+export function speechEngine() {
   const host = window as Window & {
     SpeechRecognition?: new () => Recognition
     webkitSpeechRecognition?: new () => Recognition
@@ -38,7 +38,7 @@ export function Dictation({
 
   const supported = useSyncExternalStore(
     subscribe,
-    () => !!engine(),
+    () => !!speechEngine(),
     () => false
   )
   const [state, setState] = useState<"idle" | "recording">("idle"),
@@ -65,7 +65,7 @@ export function Dictation({
       session.current.stop()
       return
     }
-    const Ctor = engine()
+    const Ctor = speechEngine()
     if (!Ctor) return
     const s = new Ctor()
     session.current = s

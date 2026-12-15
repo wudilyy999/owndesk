@@ -16,6 +16,7 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
+    "test:voice-mobile": "node --import ./tests/setup-env.mjs --import tsx tests/voice-mobile.ts",
     "test:capture:ui": "node --import ./tests/setup-env.mjs --import tsx tests/capture-ui.ts",
     "test:project-team": "node --import ./tests/setup-env.mjs --import tsx tests/project-team.ts",
     "test:task:team": "tsx tests/task-team.ts",

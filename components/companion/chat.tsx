@@ -7,6 +7,7 @@ import type { WorkstationAccess } from "@/lib/agent/workstation-access"
 import type { ObjectiveProposal } from "@/lib/companion/objectives"
 import { describeObjectiveSchedule } from "@/lib/schedule"
 import { ArrowUp, CalendarClock, Globe, ImagePlus, Sparkles } from "lucide-react"
+import { VoiceDialog } from "@/components/voice-dialog"
 import { Dictation } from "@/components/dictation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -312,6 +313,7 @@ export function Chat({
 }) {
   const t = useT()
 
+  const [voice, setVoice] = useState(false)
   const [files, setFiles] = useState<UploadReference[]>([])
   const [filesUploading, setFilesUploading] = useState(false)
   const [messages, setMessages] = useState<CompanionMessage[]>([])
@@ -358,7 +360,8 @@ export function Chat({
   }, [messages, streaming, typing])
 
   // One request: a new message, or a redo of the latest turn. Events come as bubbles are "typed".
-  async function run(body: unknown) {
+  async function run(body: unknown, read?: (message: string) => void) {
+    if (running.current) return false
     running.current = true
     setBusy(true)
     setError("")
@@ -393,6 +396,9 @@ export function Chat({
             setStreaming("")
             setTyping(false)
             setMessages((old) => addNew(old, data.messages))
+            if (read)
+              for (const row of data.messages as CompanionMessage[])
+                if (row.role === "assistant" && row.kind === "chat") read(row.content)
           } else if (name === "error") throw new Error(translateMessage(data.error))
         }
       }
@@ -411,8 +417,8 @@ export function Chat({
     }
   }
 
-  async function submit() {
-    const value = text.trim()
+  async function submit(spoken?: string, read?: (message: string) => void) {
+    const value = (spoken ?? text).trim()
     if ((!value && !picture && !files.length) || busy || uploading || filesUploading)
       return
     const imageId = picture?.id
@@ -435,12 +441,16 @@ export function Chat({
         ? previous
         : { payload, clientRequestId: crypto.randomUUID() }
     sessionStorage.setItem(key, JSON.stringify(request))
-    if (await run({ ...request.payload, clientRequestId: request.clientRequestId }))
+    if (
+      await run({ ...request.payload, clientRequestId: request.clientRequestId }, read)
+    ) {
       sessionStorage.removeItem(key)
-    else {
+      return true
+    } else {
       setText(value)
       setPicture(picture)
       setFiles(files)
+      return false
     }
   }
 
@@ -707,62 +717,81 @@ export function Chat({
         className="space-y-2 rounded-2xl border border-edge bg-surface p-2 shadow-raised transition-shadow focus-within:border-primary/40 focus-within:ring-3 focus-within:ring-ring/15"
         onSubmit={(event) => {
           event.preventDefault()
-          void submit()
+          if (!voice) void submit()
         }}
       >
         <Input
           value={text}
           onChange={(event) => setText(event.target.value)}
           placeholder={t("发消息")}
-          disabled={busy}
+          disabled={busy || voice}
           maxLength={4000}
           className="h-11 border-0 bg-transparent text-[15px] shadow-none focus-visible:ring-0"
         />
         <div className="flex flex-wrap items-center gap-1.5 px-1">
-          <UploadPicker
-            agentId={agentId}
-            files={files}
-            onChange={setFiles}
-            disabled={busy}
-            onBusy={setFilesUploading}
-          />
-          <input
-            ref={picker}
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif"
-            className="hidden"
-            data-testid="picture-input"
-            onChange={(event) => void upload(event.target.files?.[0])}
-          />
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-label={t("发图片")}
-            title={t("发图片（最大 10 MB）")}
-            disabled={busy || uploading}
-            onClick={() => picker.current?.click()}
-          >
-            <ImagePlus aria-hidden="true" />
-            {uploading ? t("上传中…") : t("图片")}
-          </Button>
-          <Dictation
-            disabled={busy}
-            onText={(value) => setText((previous) => (previous + value).slice(0, 4000))}
-          />
-          <Button
-            type="submit"
-            className="ml-auto"
+          <VoiceDialog
             disabled={
               busy ||
-              uploading ||
+              !!text ||
+              !!picture ||
+              !!files.length ||
               filesUploading ||
-              (!text.trim() && !picture && !files.length)
+              uploading ||
+              !!editing
             }
-          >
-            <ArrowUp aria-hidden="true" />
-            {t("发送")}
-          </Button>
+            onActive={setVoice}
+            send={async (value, read) => !!(await submit(value, read))}
+          />
+          {!voice && (
+            <>
+              <UploadPicker
+                agentId={agentId}
+                files={files}
+                onChange={setFiles}
+                disabled={busy}
+                onBusy={setFilesUploading}
+              />
+              <input
+                ref={picker}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                className="hidden"
+                data-testid="picture-input"
+                onChange={(event) => void upload(event.target.files?.[0])}
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-label={t("发图片")}
+                title={t("发图片（最大 10 MB）")}
+                disabled={busy || uploading}
+                onClick={() => picker.current?.click()}
+              >
+                <ImagePlus aria-hidden="true" />
+                {uploading ? t("上传中…") : t("图片")}
+              </Button>
+              <Dictation
+                disabled={busy}
+                onText={(value) =>
+                  setText((previous) => (previous + value).slice(0, 4000))
+                }
+              />
+              <Button
+                type="submit"
+                className="ml-auto"
+                disabled={
+                  busy ||
+                  uploading ||
+                  filesUploading ||
+                  (!text.trim() && !picture && !files.length)
+                }
+              >
+                <ArrowUp aria-hidden="true" />
+                {t("发送")}
+              </Button>
+            </>
+          )}
         </div>
       </form>
     </section>

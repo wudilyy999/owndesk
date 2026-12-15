@@ -1837,5 +1837,17 @@
   "切回原图": "Show original",
   "切到对照图": "Show comparison",
   "对照图只在本机查看，交办仍使用原图。": "The comparison stays on this device. Tasks still use the original.",
-  "每张图最多标注 24 处": "Up to 24 marks per image."
+  "每张图最多标注 24 处": "Up to 24 marks per image.",
+  "语音对话": "Voice chat",
+  "正在听，说完自动发送": "Listening · sends when you finish",
+  "这一段太长，请分开说": "Too long for one turn. Please split it up.",
+  "朗读已中断，回复保留在对话中": "Playback stopped. The reply is in your chat.",
+  "语音发送失败，请在对话里核对": "Voice message failed. Check the conversation.",
+  "此浏览器不支持连续语音，可以改用文字或听写。": "This browser lacks voice chat support. Use text or dictation.",
+  "一句说完自动发送，朗读后继续听": "Sends each utterance and resumes listening after the reply",
+  "正在等回复": "Waiting for a reply",
+  "正在朗读": "Reading aloud",
+  "打断朗读": "Interrupt",
+  "结束语音": "End voice chat",
+  "在这里处理任务": "Manage here"
 }

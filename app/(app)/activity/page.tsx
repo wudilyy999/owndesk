@@ -1,3 +1,4 @@
+import { ContinueTask } from "./continue"
 import Link from "next/link"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
@@ -138,24 +139,28 @@ export default async function ActivityPage({
             ) : (
               <div className="card divide-y divide-hairline py-0">
                 {entries.map((row) => (
-                  <Link
-                    key={row.href}
-                    href={row.href}
-                    className="group flex items-center justify-between gap-3 py-3.5 focus-visible:outline-primary"
-                  >
-                    <span className="min-w-0 space-y-1">
-                      <span className="block text-sm font-medium [overflow-wrap:anywhere] group-hover:text-primary">
-                        {row.title}
+                  <div key={row.href}>
+                    <Link
+                      href={row.href}
+                      className="group flex items-center justify-between gap-3 py-3.5 focus-visible:outline-primary"
+                    >
+                      <span className="min-w-0 space-y-1">
+                        <span className="block text-sm font-medium [overflow-wrap:anywhere] group-hover:text-primary">
+                          {row.title}
+                        </span>
+                        <span className="block text-xs leading-5 text-muted-foreground">
+                          {t(row.advice)}
+                        </span>
                       </span>
-                      <span className="block text-xs leading-5 text-muted-foreground">
-                        {t(row.advice)}
-                      </span>
-                    </span>
-                    <ArrowUpRight
-                      aria-hidden="true"
-                      className="size-4 shrink-0 text-muted-foreground group-hover:text-primary"
-                    />
-                  </Link>
+                      <ArrowUpRight
+                        aria-hidden="true"
+                        className="size-4 shrink-0 text-muted-foreground group-hover:text-primary"
+                      />
+                    </Link>
+                    {key !== "done" && row.href.startsWith("/tasks?task=") && (
+                      <ContinueTask id={row.href.slice("/tasks?task=".length)} />
+                    )}
+                  </div>
                 ))}
               </div>
             )}
