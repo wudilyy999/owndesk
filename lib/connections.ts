@@ -451,3 +451,74 @@ export async function openMailbox(owner: string, id: string, address: string) {
     throw new HttpError(409, "专用邮箱与 Google 连接中的账号不符")
   return { revision: row.revision, historyId: profile.historyId, get }
 }
+
+// The owner explicitly selects a connected calendar. This endpoint accepts
+// one all-day follow-up, with a stable event ID and no attendees or invitations.
+export async function meetingCalendar(owner: string, id: string, revision: number) {
+  const row = await connectionRow(owner, id)
+  if (
+    !row.enabled ||
+    row.kind !== "google" ||
+    row.revision !== revision ||
+    !["calendar_list", "calendar_create"].every((name) =>
+      row.tools.some((t) => t.name === name)
+    )
+  )
+    throw new HttpError(409, "日历连接已变化，请重新选择")
+  const token = await accessToken(
+    row,
+    decode<ConnectionConfig>(id, "config", row.config_cipher)
+  )
+  if (!token) throw new HttpError(401, "请授权 Google 连接")
+  return async (
+    event: {
+      id: string
+      summary: string
+      description: string
+      start: { date: string }
+      end: { date: string }
+    },
+    create: boolean
+  ): Promise<"saved" | "pending" | "rejected"> => {
+    const base = "https://www.googleapis.com/calendar/v3/calendars/primary/events"
+    let response: Response
+    try {
+      response = await fetch(
+        create ? base + "?sendUpdates=none" : base + "/" + encodeURIComponent(event.id),
+        {
+          method: create ? "POST" : "GET",
+          headers: {
+            Authorization: "Bearer " + token,
+            "Content-Type": "application/json",
+          },
+          body: create ? JSON.stringify(event) : undefined,
+          redirect: "error",
+          signal: AbortSignal.timeout(15000),
+        }
+      )
+    } catch {
+      throw new HttpError(502, "日历请求未取得回执，请核对原日程")
+    }
+    if (create && [400, 401, 403, 404, 422, 429].includes(response.status))
+      return "rejected"
+    if (!response.ok) return "pending"
+    const received = z
+      .object({
+        id: z.string(),
+        summary: z.string(),
+        status: z.string().optional(),
+        start: z.object({ date: z.string() }),
+        end: z.object({ date: z.string() }),
+      })
+      .safeParse(await response.json().catch(() => null))
+    if (!received.success) return "pending"
+    const actual = received.data
+    return actual.id === event.id &&
+      actual.status !== "cancelled" &&
+      actual.summary === event.summary &&
+      actual.start.date === event.start.date &&
+      actual.end.date === event.end.date
+      ? "saved"
+      : "pending"
+  }
+}

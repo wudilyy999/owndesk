@@ -122,6 +122,14 @@ export default async function LibraryPage({
   return (
     <PageLayout
       title={t("资料库")}
+      actions={
+        <Link
+          className={link}
+          href={entry ? "/meetings?id=" + encodeURIComponent(entry.id) : "/meetings"}
+        >
+          {t("会议准备与跟进")}
+        </Link>
+      }
       description={t(
         "搜索聊天、任务、文件和笔记，把邮件或文档挂到项目上，跟进还没回复的事。"
       )}

@@ -117,6 +117,34 @@ export const libraryEntries = pgTable(
   ]
 )
 
+export const meetingActions = pgTable(
+  "meeting_actions",
+  {
+    id: text().primaryKey(),
+    ownerId: text().notNull(),
+    meetingId: text()
+      .notNull()
+      .references(() => libraryEntries.id, { onDelete: "cascade" }),
+    followupId: text().references(() => libraryEntries.id, { onDelete: "set null" }),
+    assignee: text().notNull(),
+    title: text().notNull(),
+    due: date().notNull(),
+    evidence: text().notNull(),
+    connectionId: text(),
+    calendarStatus: text({ enum: ["ready", "pending", "rejected", "saved"] })
+      .notNull()
+      .default("ready"),
+    createdAt: timestamp().defaultNow(),
+  },
+  (t) => [
+    index("meeting_actions_entry_idx").on(t.ownerId, t.meetingId, t.due),
+    check(
+      "meeting_actions_calendar_status_check",
+      sql`${t.calendarStatus} IN ('ready','pending','rejected','saved')`
+    ),
+  ]
+)
+
 export const libraryProjectEvents = pgTable(
   "library_project_events",
   {

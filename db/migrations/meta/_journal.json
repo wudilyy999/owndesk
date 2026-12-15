@@ -316,6 +316,13 @@
       "when": 1797292804000,
       "tag": "0044_project_teams",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797292805000,
+      "tag": "0045_meeting_actions",
+      "breakpoints": true
     }
   ]
 }
