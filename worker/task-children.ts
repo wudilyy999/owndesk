@@ -7,6 +7,7 @@ import { childCommand } from "@/lib/agent/team-tools"
 import { tasks } from "@/db/schema"
 import { and, eq } from "drizzle-orm"
 import { db, pool } from "@/db"
+import type { Speaker, TeamReport } from "@/lib/teams"
 import type { Task } from "@/db/schema"
 import { agentTurn } from "@/lib/agent/turn"
 import { analysisAssignment, childHandle } from "@/lib/agent/team-tools"
@@ -97,6 +98,11 @@ export async function taskChildTool(
     action: "guide" | "fork"
     previous: ModelMessage[]
     sources: { id: string; text: string }[]
+  },
+  panel?: {
+    speaker: Speaker
+    stage: TeamReport["stage"]
+    sources: { id: string; text: string }[]
   }
 ): Promise<Record<string, unknown>> {
   if (name === "list_subagents")
@@ -121,10 +127,12 @@ export async function taskChildTool(
     return modelReceipt((await children(task.id, segment, id))[0])
   }
   const job = analysisAssignment.parse(raw),
-    spec = task.configSnapshot.model,
-    key = revision
-      ? `child-command:${revision.requestId}`
-      : `child-start:${segment}:${action}`
+    spec = panel?.speaker.model ?? task.configSnapshot.model,
+    key = panel
+      ? `team:${segment}:${action}:${panel.stage}`
+      : revision
+        ? `child-command:${revision.requestId}`
+        : `child-start:${segment}:${action}`
   const clean = await withdrawnMemory(task.agentId)
   const brief = redactSecrets(clean.text(job.brief))
   const sources: { id: string; text: string }[] = []
@@ -133,6 +141,9 @@ export async function taskChildTool(
     if ("error" in entry) return { error: entry.error }
     sources.push({ id, text: clean.text(entry.text!) })
   }
+  if (panel)
+    for (const source of panel.sources)
+      sources.push({ id: source.id, text: redactSecrets(clean.text(source.text)) })
   if (revision)
     sources.push(...revision.sources.map((s) => ({ ...s, text: clean.text(s.text) })))
   let messages: ModelMessage[]
@@ -140,7 +151,7 @@ export async function taskChildTool(
     messages = analystHistory(
       spec,
       [
-        ...clean.messages(revision?.previous ?? []),
+        ...clean.messages(panel ? history : (revision?.previous ?? [])),
         { role: "user", content: JSON.stringify({ brief, sources }) },
       ],
       modelContextWindow(spec)
@@ -212,7 +223,8 @@ export async function taskChildTool(
         ? "Wait for the pending paid request"
         : null) ||
       (u.active >= 3 ? "Collect outstanding children first" : null) ||
-      (parent.budget.maxSteps != null && u.steps + 1 >= parent.budget.maxSteps
+      (parent.budget.maxSteps != null &&
+      u.steps + (panel ? 0 : 1) >= parent.budget.maxSteps
         ? "Insufficient remaining task steps"
         : null) ||
       (parent.budget.maxCostMicros != null &&
@@ -226,7 +238,7 @@ export async function taskChildTool(
       await client.query("COMMIT")
       return { error: block }
     }
-    if (revision)
+    if (revision || panel)
       action = -(
         await client.query("SELECT next_event_seq+1 AS n FROM tasks WHERE id=$1", [
           task.id,
@@ -256,6 +268,13 @@ export async function taskChildTool(
       previous: revision?.id,
       command: revision?.action ?? "spawn",
       model: spec,
+      ...(panel
+        ? {
+            teamStage: panel.stage,
+            agentId: panel.speaker.id,
+            speaker: panel.speaker.name,
+          }
+        : {}),
       permissions: ["read_selected_receipts"],
       sourceSlices: sources,
       receipts: sources.map((s) => s.id),
@@ -372,6 +391,7 @@ export async function ownerChildControl(
       clientRequestId: cmd.requestId,
     })
   }
+  if (source.teamStage) throw new HttpError(409, "请在原团队会话继续讨论")
   const previous: ModelMessage[] = []
   let at: Record<string, unknown> | undefined = source
   while (at) {

@@ -16,6 +16,7 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
+    "test:project-team": "node --import ./tests/setup-env.mjs --import tsx tests/project-team.ts",
     "test:task:team": "tsx tests/task-team.ts",
     "test:evolution:subagents": "node --import ./tests/setup-env.mjs --import tsx tests/evolution-subagents.ts",
     "test:evolution:rebase": "tsx tests/evolution-historical-rebase.ts",

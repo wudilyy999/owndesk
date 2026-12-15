@@ -38,7 +38,7 @@ export async function listThreads(ownerId: string) {
       GREATEST(th.active_at,latest.updated_at,latest.created_at) AS "activeAt"
     FROM threads th JOIN LATERAL (
       SELECT id,status,thread_turn,updated_at,created_at FROM tasks WHERE thread_id=th.id AND owner_id=$1 ORDER BY thread_turn DESC LIMIT 1
-    ) latest ON true ORDER BY GREATEST(th.active_at,latest.updated_at,latest.created_at) DESC,th.id DESC LIMIT 50`,
+    ) latest ON true WHERE th.squad_id IS NULL ORDER BY GREATEST(th.active_at,latest.updated_at,latest.created_at) DESC,th.id DESC LIMIT 50`,
       [ownerId]
     )
   ).rows
@@ -54,7 +54,7 @@ export async function getThread(
   } = await pool.query<{ id: string; agentId: string; title: string }>(
     `
     SELECT th.id,th.agent_id AS "agentId",COALESCE(th.title,'新对话') AS title FROM threads th
-    WHERE th.id=$1 AND EXISTS(SELECT 1 FROM tasks WHERE thread_id=th.id AND owner_id=$2)`,
+    WHERE th.id=$1 AND th.squad_id IS NULL AND EXISTS(SELECT 1 FROM tasks WHERE thread_id=th.id AND owner_id=$2)`,
     [threadId, ownerId]
   )
   if (!thread) throw new HttpError(404, "Conversation not found")
@@ -110,7 +110,7 @@ export async function getThread(
 
 export async function renameThread(ownerId: string, threadId: string, title: string) {
   const result = await pool.query(
-    `UPDATE threads SET title=$3 WHERE id=$1
+    `UPDATE threads SET title=$3 WHERE id=$1 AND squad_id IS NULL
     AND EXISTS(SELECT 1 FROM tasks WHERE thread_id=threads.id AND owner_id=$2) RETURNING id,title`,
     [threadId, ownerId, title]
   )

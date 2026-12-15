@@ -58,6 +58,7 @@ export default async function TasksPage({
         agentId: t.agentId,
         conversationAgentId: t.conversationAgentId,
         threadId: t.threadId,
+        teamId: t.teamId,
         threadTurn: t.threadTurn,
         goal: t.goal,
         status: t.status,

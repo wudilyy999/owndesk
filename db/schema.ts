@@ -213,11 +213,19 @@ export const demonstrations = pgTable("demonstrations", {
 
 /* ───────────────────────────── squads ───────────────────────────── */
 
-export const squads = pgTable("squads", {
-  id: id(),
-  name: text().notNull(),
-  createdAt: timestamp(),
-})
+export const squads = pgTable(
+  "squads",
+  {
+    id: id(),
+    ownerId: text(),
+    name: text().notNull(),
+    sharedNote: text().notNull().default(""),
+    entryId: text().references(() => libraryEntries.id, { onDelete: "set null" }),
+    revision: integer().notNull().default(1),
+    createdAt: timestamp(),
+  },
+  (t) => [index("squads_owner_idx").on(t.ownerId, t.createdAt)]
+)
 
 export const squadMembers = pgTable(
   "squad_members",
@@ -784,6 +792,13 @@ export const completionContractSchema = z
 export type CompletionContract = z.infer<typeof completionContractSchema>
 
 export const taskInputSchema = z.object({
+  teamTurn: z
+    .object({
+      revision: z.number().int().positive(),
+      mode: z.enum(["discuss", "work"]),
+      reviewerId: z.string().min(1).max(100).optional(),
+    })
+    .optional(),
   agentId: z.string().min(1).max(100),
   companionProposalId: z.string().min(1).max(100).optional(),
   attachmentIds: z.array(z.uuid()).max(8).optional(),
@@ -895,6 +910,7 @@ export const tasks = pgTable(
       memories: string[]
       memorySummary?: string
       correctionIds?: string[]
+      team?: import("@/lib/teams").TeamSnapshot
       name?: string
       role?: string
       timeZone?: string

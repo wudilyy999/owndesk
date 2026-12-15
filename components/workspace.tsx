@@ -80,14 +80,17 @@ export function Workspace({
     (selectedSummary?.threadId
       ? threads.find((th) => th.id === selectedSummary.threadId)
       : undefined)
-  const conversationId =
-    (selectedSummary?.conversationAgentId === agentId
-      ? selectedSummary.threadId
-      : null) ??
-    (detail?.id === selected && detail.conversationAgentId === agentId
-      ? detail.threadId
-      : null) ??
-    (matchedThread?.agentId === agentId ? matchedThread.id : null)
+  const teamId =
+    selectedSummary?.teamId ?? (detail?.id === selected ? detail.teamId : undefined)
+  const conversationId = teamId
+    ? null
+    : ((selectedSummary?.conversationAgentId === agentId
+        ? selectedSummary.threadId
+        : null) ??
+      (detail?.id === selected && detail.conversationAgentId === agentId
+        ? detail.threadId
+        : null) ??
+      (matchedThread?.agentId === agentId ? matchedThread.id : null))
 
   function selectTask(id: string, targetAgentId?: string) {
     setNavigationOpen(false)
@@ -151,7 +154,7 @@ export function Workspace({
               )
             : [task, ...previous]
         )
-        if (task.threadId)
+        if (task.threadId && !task.teamId)
           setThreads((previous) => {
             const existing = previous.find((thread) => thread.id === task.threadId)
             if (existing && existing.turnCount > task.threadTurn!) return previous
@@ -322,14 +325,14 @@ export function Workspace({
             </p>
           )}
         </nav>
-        {(tasks.some((task) => !task.threadId) || tasks.length === 0) && (
+        {(tasks.some((task) => !task.threadId || task.teamId) || tasks.length === 0) && (
           <div className="px-5 pb-1.5 text-[11px] font-medium tracking-wider text-muted-foreground">
             {t("单次任务")}
           </div>
         )}
         <nav aria-label={t("单次任务")} className="px-3 pb-4">
           {tasks
-            .filter((task) => !task.threadId)
+            .filter((task) => !task.threadId || task.teamId)
             .map((task) => {
               const isSelected = selected === task.id
               return (
@@ -387,7 +390,15 @@ export function Workspace({
         aria-label={t("任务内容")}
         className="mx-auto min-h-0 w-full max-w-3xl min-w-0 flex-1 space-y-7 overflow-y-auto overscroll-contain px-4 py-5 sm:px-8 md:py-7"
       >
-        {!conversationId && (
+        {teamId && (
+          <Link
+            className="text-sm text-primary hover:underline"
+            href={"/teams?id=" + teamId}
+          >
+            {t("返回团队讨论")}
+          </Link>
+        )}
+        {!conversationId && !teamId && (
           <header className="space-y-1 border-b border-hairline pb-4">
             <h1 className="text-2xl font-semibold tracking-tight">{t("新任务")}</h1>
             {agentId ? (
@@ -446,217 +457,222 @@ export function Workspace({
             controlAction={controlAction}
           />
         )}
-        <Composer
-          key={draftKey}
-          draftKey={draftKey}
-          label={conversationId ? t("继续这个任务") : t("要做什么")}
-          continuing={!!conversationId}
-          busy={!!conversationActive}
-          allowSupplement={detail?.canSupplement === true}
-          sending={busy || controlBusy || uploading}
-          disabled={!agentId || (!!selected && !detail)}
-          onStop={() => {
-            const current = threads.find((thread) => thread.id === conversationId)
-            if (current) void controlAction(`/api/tasks/${current.latestTaskId}/cancel`)
-          }}
-          onSend={async (goal) => {
-            setBusy(true)
-            setError("")
-            if (conversationActive) {
-              const activeTaskId = threads.find(
-                (thread) => thread.id === conversationId
-              )!.latestTaskId
-              const storageKey = `personal-agent:supplement:${activeTaskId}`
-              try {
-                const saved = sessionStorage.getItem(storageKey)
-                const previous = saved
-                  ? (JSON.parse(saved) as {
-                      text: string
-                      clientRequestId: string
-                      attachmentIds?: string[]
-                    })
-                  : null
-                const payload =
-                  previous?.text === goal &&
-                  JSON.stringify(previous.attachmentIds ?? []) ===
-                    JSON.stringify(attachments.map((file) => file.id))
-                    ? previous
-                    : {
-                        text: goal,
-                        clientRequestId: crypto.randomUUID(),
-                        ...(attachments.length
-                          ? { attachmentIds: attachments.map((file) => file.id) }
+        {!teamId && (
+          <Composer
+            key={draftKey}
+            draftKey={draftKey}
+            label={conversationId ? t("继续这个任务") : t("要做什么")}
+            continuing={!!conversationId}
+            busy={!!conversationActive}
+            allowSupplement={detail?.canSupplement === true}
+            sending={busy || controlBusy || uploading}
+            disabled={!agentId || (!!selected && !detail)}
+            onStop={() => {
+              const current = threads.find((thread) => thread.id === conversationId)
+              if (current) void controlAction(`/api/tasks/${current.latestTaskId}/cancel`)
+            }}
+            onSend={async (goal) => {
+              setBusy(true)
+              setError("")
+              if (conversationActive) {
+                const activeTaskId = threads.find(
+                  (thread) => thread.id === conversationId
+                )!.latestTaskId
+                const storageKey = `personal-agent:supplement:${activeTaskId}`
+                try {
+                  const saved = sessionStorage.getItem(storageKey)
+                  const previous = saved
+                    ? (JSON.parse(saved) as {
+                        text: string
+                        clientRequestId: string
+                        attachmentIds?: string[]
+                      })
+                    : null
+                  const payload =
+                    previous?.text === goal &&
+                    JSON.stringify(previous.attachmentIds ?? []) ===
+                      JSON.stringify(attachments.map((file) => file.id))
+                      ? previous
+                      : {
+                          text: goal,
+                          clientRequestId: crypto.randomUUID(),
+                          ...(attachments.length
+                            ? { attachmentIds: attachments.map((file) => file.id) }
+                            : {}),
+                        }
+                  sessionStorage.setItem(storageKey, JSON.stringify(payload))
+                  const response = await fetch(`/api/tasks/${activeTaskId}/supplements`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload),
+                  })
+                  const result = await response.json()
+                  if (!response.ok) throw new Error(translateMessage(result.error))
+                  sessionStorage.removeItem(storageKey)
+                  await refreshRef.current()
+                  setAttachments([])
+                  return true
+                } catch (cause) {
+                  setError(cause instanceof Error ? cause.message : String(cause))
+                  return false
+                } finally {
+                  setBusy(false)
+                }
+              }
+              const completionContract = {
+                requireHumanReview: delivery.review,
+                ...(delivery.path.trim()
+                  ? {
+                      artifact: {
+                        path: delivery.path.trim(),
+                        requiredColumns: delivery.columns
+                          .split(",")
+                          .map((value) => value.trim())
+                          .filter(Boolean),
+                        minRows: delivery.minRows,
+                        ...(delivery.dateColumn.trim()
+                          ? { dateColumn: delivery.dateColumn.trim() }
                           : {}),
-                      }
-                sessionStorage.setItem(storageKey, JSON.stringify(payload))
-                const response = await fetch(`/api/tasks/${activeTaskId}/supplements`, {
+                        ...(delivery.dateFrom ? { dateFrom: delivery.dateFrom } : {}),
+                        ...(delivery.dateTo ? { dateTo: delivery.dateTo } : {}),
+                      },
+                    }
+                  : {}),
+              }
+              const payload = {
+                agentId,
+                ...(attachments.length
+                  ? { attachmentIds: attachments.map((file) => file.id) }
+                  : {}),
+                ...(access ? { workstationAccess: access } : {}),
+                ...(delegateAgentIds.length ? { delegateAgentIds } : {}),
+                goal,
+                ...(conversationId ? { threadId: conversationId } : {}),
+                budget: stepLimit.trim() ? { maxSteps: Number(stepLimit) } : {},
+                completionContract,
+              }
+              const serialized = JSON.stringify(payload)
+              try {
+                const storageKey = `personal-agent:pending:${draftKey}`
+                const stored = sessionStorage.getItem(storageKey)
+                if (stored) {
+                  const candidate: unknown = JSON.parse(stored)
+                  if (
+                    !candidate ||
+                    typeof candidate !== "object" ||
+                    !("key" in candidate) ||
+                    typeof candidate.key !== "string" ||
+                    !("payload" in candidate) ||
+                    typeof candidate.payload !== "string"
+                  )
+                    throw new Error(t("本地待提交记录损坏，请清理此站点的会话存储后重试"))
+                  if (candidate.payload === serialized)
+                    pendingRequest.current = {
+                      key: candidate.key,
+                      payload: candidate.payload,
+                    }
+                }
+                if (
+                  !pendingRequest.current ||
+                  pendingRequest.current.payload !== serialized
+                )
+                  pendingRequest.current = {
+                    key: crypto.randomUUID(),
+                    payload: serialized,
+                  }
+                const clientRequestId = pendingRequest.current.key
+                sessionStorage.setItem(storageKey, JSON.stringify(pendingRequest.current))
+                const response = await fetch("/api/tasks", {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify(payload),
+                  body: JSON.stringify({ ...payload, clientRequestId }),
                 })
                 const result = await response.json()
                 if (!response.ok) throw new Error(translateMessage(result.error))
-                sessionStorage.removeItem(storageKey)
-                await refreshRef.current()
+                pendingRequest.current = null
+                setTasks((previous) =>
+                  previous.some((task) => task.id === result.taskId)
+                    ? previous
+                    : [
+                        {
+                          id: result.taskId,
+                          agentId,
+                          conversationAgentId: agentId,
+                          threadId: result.threadId,
+                          threadTurn: result.threadTurn,
+                          goal,
+                          status: "queued",
+                          createdAt: new Date().toISOString(),
+                        },
+                        ...previous,
+                      ]
+                )
                 setAttachments([])
+                selectTask(result.taskId)
+                setDelegateAgentIds([])
+                setAccess("")
+                setDelivery(defaultDelivery)
+                try {
+                  sessionStorage.removeItem(storageKey)
+                } catch (cause) {
+                  setError(
+                    t(
+                      "任务已受理，本地待提交记录清理失败：{0}",
+                      cause instanceof Error ? cause.message : String(cause)
+                    )
+                  )
+                }
                 return true
-              } catch (cause) {
-                setError(cause instanceof Error ? cause.message : String(cause))
+              } catch (error) {
+                setError(error instanceof Error ? error.message : String(error))
                 return false
               } finally {
                 setBusy(false)
               }
-            }
-            const completionContract = {
-              requireHumanReview: delivery.review,
-              ...(delivery.path.trim()
-                ? {
-                    artifact: {
-                      path: delivery.path.trim(),
-                      requiredColumns: delivery.columns
-                        .split(",")
-                        .map((value) => value.trim())
-                        .filter(Boolean),
-                      minRows: delivery.minRows,
-                      ...(delivery.dateColumn.trim()
-                        ? { dateColumn: delivery.dateColumn.trim() }
-                        : {}),
-                      ...(delivery.dateFrom ? { dateFrom: delivery.dateFrom } : {}),
-                      ...(delivery.dateTo ? { dateTo: delivery.dateTo } : {}),
-                    },
-                  }
-                : {}),
-            }
-            const payload = {
-              agentId,
-              ...(attachments.length
-                ? { attachmentIds: attachments.map((file) => file.id) }
-                : {}),
-              ...(access ? { workstationAccess: access } : {}),
-              ...(delegateAgentIds.length ? { delegateAgentIds } : {}),
-              goal,
-              ...(conversationId ? { threadId: conversationId } : {}),
-              budget: stepLimit.trim() ? { maxSteps: Number(stepLimit) } : {},
-              completionContract,
-            }
-            const serialized = JSON.stringify(payload)
-            try {
-              const storageKey = `personal-agent:pending:${draftKey}`
-              const stored = sessionStorage.getItem(storageKey)
-              if (stored) {
-                const candidate: unknown = JSON.parse(stored)
-                if (
-                  !candidate ||
-                  typeof candidate !== "object" ||
-                  !("key" in candidate) ||
-                  typeof candidate.key !== "string" ||
-                  !("payload" in candidate) ||
-                  typeof candidate.payload !== "string"
-                )
-                  throw new Error(t("本地待提交记录损坏，请清理此站点的会话存储后重试"))
-                if (candidate.payload === serialized)
-                  pendingRequest.current = {
-                    key: candidate.key,
-                    payload: candidate.payload,
-                  }
-              }
-              if (
-                !pendingRequest.current ||
-                pendingRequest.current.payload !== serialized
-              )
-                pendingRequest.current = { key: crypto.randomUUID(), payload: serialized }
-              const clientRequestId = pendingRequest.current.key
-              sessionStorage.setItem(storageKey, JSON.stringify(pendingRequest.current))
-              const response = await fetch("/api/tasks", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ ...payload, clientRequestId }),
-              })
-              const result = await response.json()
-              if (!response.ok) throw new Error(translateMessage(result.error))
-              pendingRequest.current = null
-              setTasks((previous) =>
-                previous.some((task) => task.id === result.taskId)
-                  ? previous
-                  : [
-                      {
-                        id: result.taskId,
-                        agentId,
-                        conversationAgentId: agentId,
-                        threadId: result.threadId,
-                        threadTurn: result.threadTurn,
-                        goal,
-                        status: "queued",
-                        createdAt: new Date().toISOString(),
-                      },
-                      ...previous,
-                    ]
-              )
-              setAttachments([])
-              selectTask(result.taskId)
-              setDelegateAgentIds([])
-              setAccess("")
-              setDelivery(defaultDelivery)
-              try {
-                sessionStorage.removeItem(storageKey)
-              } catch (cause) {
-                setError(
-                  t(
-                    "任务已受理，本地待提交记录清理失败：{0}",
-                    cause instanceof Error ? cause.message : String(cause)
-                  )
-                )
-              }
-              return true
-            } catch (error) {
-              setError(error instanceof Error ? error.message : String(error))
-              return false
-            } finally {
-              setBusy(false)
-            }
-          }}
-        >
-          <UploadPicker
-            agentId={agentId}
-            files={attachments}
-            onChange={setAttachments}
-            disabled={busy || controlBusy}
-            onBusy={setUploading}
-          />
-          <details className="panel px-4 py-3 text-sm open:space-y-3">
-            <summary className="cursor-pointer font-medium">
-              {t("可以请哪些助手帮忙（可选）")}
-            </summary>
-            <p className="text-xs text-muted-foreground">
-              {t("勾选后，主助手可以把剩下的工作交给它们。")}
-            </p>
-            {agents.map((agent) => (
-              <label key={agent.id} className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  aria-label={t("可以交给 {0}", agent.name)}
-                  checked={delegateAgentIds.includes(agent.id)}
-                  onChange={(event) =>
-                    setDelegateAgentIds((previous) =>
-                      event.target.checked
-                        ? [...previous, agent.id]
-                        : previous.filter((id) => id !== agent.id)
-                    )
-                  }
-                />
-                {agent.name} · {agent.role}
-              </label>
-            ))}
-          </details>
-          <WorkstationAccessPicker value={access} onChange={setAccess} />
-          <DeliveryOptions
-            maxSteps={maxSteps}
-            stepLimit={stepLimit}
-            setStepLimit={setStepLimit}
-            delivery={delivery}
-            setDelivery={setDelivery}
-          />
-        </Composer>
+            }}
+          >
+            <UploadPicker
+              agentId={agentId}
+              files={attachments}
+              onChange={setAttachments}
+              disabled={busy || controlBusy}
+              onBusy={setUploading}
+            />
+            <details className="panel px-4 py-3 text-sm open:space-y-3">
+              <summary className="cursor-pointer font-medium">
+                {t("可以请哪些助手帮忙（可选）")}
+              </summary>
+              <p className="text-xs text-muted-foreground">
+                {t("勾选后，主助手可以把剩下的工作交给它们。")}
+              </p>
+              {agents.map((agent) => (
+                <label key={agent.id} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    aria-label={t("可以交给 {0}", agent.name)}
+                    checked={delegateAgentIds.includes(agent.id)}
+                    onChange={(event) =>
+                      setDelegateAgentIds((previous) =>
+                        event.target.checked
+                          ? [...previous, agent.id]
+                          : previous.filter((id) => id !== agent.id)
+                      )
+                    }
+                  />
+                  {agent.name} · {agent.role}
+                </label>
+              ))}
+            </details>
+            <WorkstationAccessPicker value={access} onChange={setAccess} />
+            <DeliveryOptions
+              maxSteps={maxSteps}
+              stepLimit={stepLimit}
+              setStepLimit={setStepLimit}
+              delivery={delivery}
+              setDelivery={setDelivery}
+            />
+          </Composer>
+        )}
       </section>
     </main>
   )

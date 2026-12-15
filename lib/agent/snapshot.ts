@@ -14,20 +14,17 @@ import { connectionSnapshot } from "@/lib/connections"
 import { evolutionEnabled } from "@/lib/evolution/store"
 import { taskMemoryContext } from "@/lib/task-memory"
 
-// Task acceptance and delegation freeze exactly the same model and memory policy.
-export async function agentSnapshot(
-  agent: Agent,
-  ownerId: string,
-  timeZone?: string,
+export async function agentModel(
+  spec: string | null,
   requireModel = true,
   requireConfiguredModel = true
 ) {
-  const runtime = agent.model === "fixture/durable-report" ? "fixture" : "agent"
+  const runtime = spec === "fixture/durable-report" ? "fixture" : "agent"
   const model = !requireModel
     ? "workflow/deterministic"
     : runtime === "fixture"
-      ? agent.model!
-      : ((await resolveModelSpec(agent.model)) ??
+      ? spec!
+      : ((await resolveModelSpec(spec)) ??
         (!requireConfiguredModel ? "custom/unconfigured" : null))
   if (!model)
     throw new HttpError(
@@ -39,6 +36,22 @@ export async function agentSnapshot(
     if (!parsed || !(await isProviderConfigured(parsed.provider)))
       throw new HttpError(409, "The selected model provider is not configured")
   }
+  return { runtime, model } as const
+}
+
+// Task acceptance and delegation freeze exactly the same model and memory policy.
+export async function agentSnapshot(
+  agent: Agent,
+  ownerId: string,
+  timeZone?: string,
+  requireModel = true,
+  requireConfiguredModel = true
+) {
+  const { runtime, model } = await agentModel(
+    agent.model,
+    requireModel,
+    requireConfiguredModel
+  )
   const memory =
     runtime === "agent"
       ? await taskMemoryContext(agent.id, modelContextWindow(model))

@@ -15,6 +15,7 @@ export type Summary = {
   id: string
   agentId: string
   conversationAgentId: string
+  teamId?: string
   threadId: string | null
   threadTurn: number | null
   goal: string
@@ -33,7 +34,7 @@ export type Detail = Summary & {
   thread: { id: string; title: string | null } | null
   updatedAt: string
   agentId: string
-  configSnapshot: { runtime: "fixture" | "agent" }
+  configSnapshot: { runtime: "fixture" | "agent"; teamMode?: "discuss" | "work" }
   usage: {
     decisions: number
     known_cost_micros: string
@@ -147,6 +148,9 @@ export function TaskDetail({
       .map((e) => [e.payload.id, e.payload])
   )
   const active = !["completed", "cancelled", "failed"].includes(detail.status)
+  const usesDesktop =
+    detail.configSnapshot.runtime !== "fixture" &&
+    detail.configSnapshot.teamMode !== "discuss"
   const progress = events.filter((e) => e.type in eventLabels)
   return (
     <section
@@ -245,7 +249,7 @@ export function TaskDetail({
           </Button>
         </div>
       )}
-      {!active && detail.configSnapshot.runtime !== "fixture" && (
+      {!active && usesDesktop && (
         <details className="panel mt-4 p-3 open:space-y-3">
           <summary className="cursor-pointer text-sm font-medium">
             {t("查看电脑屏幕")}
@@ -271,7 +275,7 @@ export function TaskDetail({
           />
         </details>
       )}
-      {active && detail.configSnapshot.runtime !== "fixture" && (
+      {active && usesDesktop && (
         <Desktop
           key={detail.agentId}
           agentId={detail.agentId}

@@ -63,6 +63,7 @@ export async function appendTaskSupplement(
     )
       throw new HttpError(409, "This task has ended; send a new conversation turn")
     if (
+      (task.config_snapshot.team as { mode: string } | undefined)?.mode === "discuss" ||
       task.config_snapshot.runtime !== "agent" ||
       task.config_snapshot.workflowExecution ||
       task.config_snapshot.workflowCompilation ||

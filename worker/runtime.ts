@@ -64,6 +64,7 @@ import {
   settleSegmentChildren,
   closeSegmentChildren,
 } from "./task-children"
+import { teamRound } from "./team-round"
 import { trackActivity } from "./activity"
 import { executeMemoryTool } from "./memory"
 import { executeLifeTool, lifePathAllowed, LIFE_DIR } from "./life"
@@ -391,7 +392,8 @@ async function finishTask(
 ): Promise<ToolResult> {
   if (task.configSnapshot.pluginOperation || task.configSnapshot.pluginParent)
     result = { ...result, notification: { send: false } }
-  await releaseWorkspace(task.id, task.agentId)
+  if (task.configSnapshot.team?.mode !== "discuss")
+    await releaseWorkspace(task.id, task.agentId)
   const client = await pool.connect()
   try {
     await client.query("BEGIN")
@@ -1049,6 +1051,20 @@ async function runTool(
       { last_response: input.summary, user_message: userMessage },
       epoch
     )
+    if (task.configSnapshot.team?.reviewer) {
+      const reviewed = await teamRound(task, segmentNo, actionNo, {
+        summary: String(input.summary),
+        files,
+        verification: result.verification,
+      })
+      return finishTask(
+        task,
+        segmentNo,
+        { ...result, ...reviewed },
+        undefined,
+        ownerMessageSeq
+      )
+    }
     return finishTask(task, segmentNo, result, undefined, ownerMessageSeq)
   } catch (error) {
     if (error instanceof ArtifactValidationError)
@@ -1097,6 +1113,28 @@ async function runSegment(taskId: string, segmentNo: number) {
     { name: "load-agent-task" }
   )
   const task = initial.task
+  if (task.configSnapshot.team?.mode === "discuss") {
+    const result = await DBOS.runStep(
+      async () => {
+        const started = await pool.query(
+          "UPDATE tasks SET status='running', updated_at=now() WHERE id=$1 AND active_segment=$2 AND status IN ('queued','running') AND cancel_requested_at IS NULL",
+          [task.id, segmentNo]
+        )
+        if (!started.rowCount) throw new TaskCancelled()
+        return teamRound(task, segmentNo, 0)
+      },
+      { name: "team-discussion" }
+    )
+    return DBOS.runStep(
+      () =>
+        finishTask(task, segmentNo, {
+          ...result,
+          files: [],
+          verification: { grade: "model_reported" },
+        }),
+      { name: "finish-team-discussion" }
+    )
+  }
   if (task.configSnapshot.pluginOperation) {
     let control = await DBOS.runStep(() => controlState(task), {
       name: "plugin-operation-control",
