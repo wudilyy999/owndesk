@@ -5,14 +5,15 @@ import { parseCsv } from "@/lib/artifact-checks"
 export type PersonalCheck = {
   name: string
   file: string
-  format: "json" | "csv" | "text"
+  format: "json" | "csv" | "text" | "exact"
   path?: (string | number)[]
   equals: unknown
   required: boolean
 }
 export type PersonalCase = {
   id: string
-  family: "mail-comparison" | "meeting-followup" | "evolution-plan" | "manual"
+  family:
+    "mail-comparison" | "meeting-followup" | "evolution-plan" | "manual" | "correction"
   split: "development" | "holdout"
   prompt: string
   checks: PersonalCheck[]
@@ -209,7 +210,9 @@ export function checkPersonalFiles(test: PersonalCase, files: Map<string, Buffer
         } else if (check.format === "csv") {
           const rows = parseCsv(text.replace(/^\uFEFF/, ""))
           actual = [rows[0], ...rows.slice(1).sort((a, b) => a[0].localeCompare(b[0]))]
-        } else actual = (check.equals as string[]).every((value) => text.includes(value))
+        } else if (check.format === "exact")
+          actual = text.replaceAll("\r\n", "\n").replace(/\n$/, "")
+        else actual = (check.equals as string[]).every((value) => text.includes(value))
         passed =
           check.format === "text"
             ? actual === true

@@ -1,8 +1,8 @@
 import { redactSecrets } from "@/lib/redact-secrets"
 import { randomUUID } from "node:crypto"
 import { db } from "@/db"
-import { settings } from "@/db/schema"
-import { eq } from "drizzle-orm"
+import { artifactCorrections, settings } from "@/db/schema"
+import { and, eq, isNull } from "drizzle-orm"
 import { setTimeout as delay } from "node:timers/promises"
 import {
   checkPersonalFiles,
@@ -20,13 +20,27 @@ const suiteKey = (id: string) => `evolution.suite.${id}`
 export async function ensurePersonalSuite(
   id: string,
   ownerId: string,
+  agentId: string,
   store: SuiteStore = db
 ) {
+  const suite = createPersonalSuite()
+  const learned = await store
+    .select({ evaluation: artifactCorrections.evaluation })
+    .from(artifactCorrections)
+    .where(
+      and(
+        eq(artifactCorrections.ownerId, ownerId),
+        eq(artifactCorrections.agentId, agentId),
+        eq(artifactCorrections.recurring, true),
+        isNull(artifactCorrections.revokedAt)
+      )
+    )
+  for (const row of learned) suite.cases.push(...row.evaluation.cases)
   await store
     .insert(settings)
     .values({
       key: suiteKey(id),
-      value: JSON.stringify({ ownerId, suite: createPersonalSuite() }),
+      value: JSON.stringify({ ownerId, suite }),
       updatedAt: new Date(),
     })
     .onConflictDoNothing()

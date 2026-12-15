@@ -9,6 +9,7 @@ import {
   BookOpen,
   Brain,
   CalendarClock,
+  ListRestart,
   ChartNoAxesCombined,
   GitBranch,
   Goal,
@@ -60,6 +61,7 @@ const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
   {
     title: "改进",
     items: [
+      { href: "/corrections", label: "个人做法", icon: ListRestart },
       { href: "/improvements", label: "自我改进", icon: Sparkles },
       { href: "/versions", label: "版本", icon: GitBranch },
     ],

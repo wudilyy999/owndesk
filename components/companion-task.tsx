@@ -1,5 +1,6 @@
 "use client"
 
+import { CorrectArtifact } from "@/components/correct-artifact"
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import { ArrowUpRight, FileText, Paperclip } from "lucide-react"
@@ -175,14 +176,16 @@ export function CompanionTask({ taskId }: { taskId: string }) {
         <div className="space-y-1.5">
           <p className="text-xs text-faint">{t("成果文件")}</p>
           {task.artifacts.map((file) => (
-            <a
-              key={file.id}
-              className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm hover:border-primary/40"
-              href={`/api/artifacts/${file.id}`}
-            >
-              <FileText className="size-4 shrink-0 text-primary" aria-hidden />
-              <span className="truncate">{file.name}</span>
-            </a>
+            <div className="flex min-w-0 items-center" key={file.id}>
+              <a
+                className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm hover:border-primary/40"
+                href={`/api/artifacts/${file.id}`}
+              >
+                <FileText className="size-4 shrink-0 text-primary" aria-hidden />
+                <span className="truncate">{file.name}</span>
+              </a>
+              {task.status === "completed" && <CorrectArtifact file={file} />}
+            </div>
           ))}
         </div>
       )}

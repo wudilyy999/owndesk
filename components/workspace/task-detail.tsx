@@ -1,3 +1,4 @@
+import { CorrectArtifact } from "@/components/correct-artifact"
 import { ChildControls } from "./child-controls"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
@@ -542,6 +543,7 @@ export function TaskDetail({
               {file.verification.grade === "program_checked" ? t(" · 格式已检查") : ""}
             </p>
           </div>
+          {detail.status === "completed" && <CorrectArtifact file={file} />}
           <a className="text-sm underline" href={`/api/artifacts/${file.id}`}>
             {t("下载")}
           </a>

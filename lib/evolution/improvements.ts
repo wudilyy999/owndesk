@@ -96,7 +96,7 @@ export async function createImprovement(
       .where(eq(settings.key, `evolution.improvement.${objective.id}`))
     if (!existing.length) {
       if (proposal.personalEvaluation)
-        await ensurePersonalSuite(objective.id, ownerId, tx)
+        await ensurePersonalSuite(objective.id, ownerId, agentId, tx)
       await writeImprovement(
         {
           objectiveId: objective.id,

@@ -19,6 +19,7 @@
     "test:task:team": "tsx tests/task-team.ts",
     "test:evolution:subagents": "node --import ./tests/setup-env.mjs --import tsx tests/evolution-subagents.ts",
     "test:evolution:rebase": "tsx tests/evolution-historical-rebase.ts",
+    "test:artifact-corrections": "node --import ./tests/setup-env.mjs --import tsx tests/artifact-corrections.ts",
     "test:pages:ui": "node --import ./tests/setup-env.mjs --import tsx tests/project-pages-ui.ts",
     "test:mailbox": "node --import ./tests/setup-env.mjs --import tsx tests/mailbox.ts",
     "test:activity": "node --import ./tests/setup-env.mjs --import tsx tests/activity.ts",

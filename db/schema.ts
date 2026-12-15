@@ -894,6 +894,7 @@ export const tasks = pgTable(
       instructions: string
       memories: string[]
       memorySummary?: string
+      correctionIds?: string[]
       name?: string
       role?: string
       timeZone?: string
@@ -1189,6 +1190,47 @@ export const artifacts = pgTable(
     createdAt: timestamp(),
   },
   (t) => [uniqueIndex("artifact_task_path_idx").on(t.taskId, t.storagePath)]
+)
+
+export const artifactCorrections = pgTable(
+  "artifact_corrections",
+  {
+    id: id(),
+    ownerId: text().notNull(),
+    agentId: text()
+      .notNull()
+      .references(() => agents.id, { onDelete: "cascade" }),
+    artifactId: text()
+      .notNull()
+      .references(() => artifacts.id, { onDelete: "cascade" }),
+    fileName: text().notNull(),
+    rule: jsonb().notNull().$type<import("@/lib/evolution/correction-rules").Rule>(),
+    evaluation: jsonb()
+      .notNull()
+      .$type<import("@/lib/evolution/correction-rules").Evaluation>(),
+    recurring: boolean().notNull(),
+    createdAt: timestamp().defaultNow(),
+    revokedAt: pgTimestamp({ withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("artifact_corrections_active")
+      .on(t.ownerId, t.agentId, t.fileName)
+      .where(sql`${t.recurring} AND ${t.revokedAt} IS NULL`),
+  ]
+)
+export const artifactCorrectionChecks = pgTable(
+  "artifact_correction_checks",
+  {
+    correctionId: text()
+      .notNull()
+      .references(() => artifactCorrections.id, { onDelete: "cascade" }),
+    artifactId: text()
+      .notNull()
+      .references(() => artifacts.id, { onDelete: "cascade" }),
+    outcome: text({ enum: ["matched", "recurred", "unverified"] }).notNull(),
+    createdAt: timestamp().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.correctionId, t.artifactId] })]
 )
 
 export const taskActionAttempts = pgTable(

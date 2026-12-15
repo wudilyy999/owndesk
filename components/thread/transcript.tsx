@@ -1,6 +1,7 @@
 "use client"
 
 // User/reply layout and grouped tool presentation adapted from the pinned MIT upstream's transcript.
+import { CorrectArtifact } from "@/components/correct-artifact"
 import { useEffect, useState } from "react"
 import { useStickToBottom } from "use-stick-to-bottom"
 import { Markdown } from "@/components/thread/markdown"
@@ -290,6 +291,7 @@ export function Transcript({
                         >
                           {file.name}
                         </a>
+                        {turn.status === "completed" && <CorrectArtifact file={file} />}
                         <span className="ml-2 text-muted-foreground">
                           {file.verification.grade === "program_checked"
                             ? t("格式已检查")

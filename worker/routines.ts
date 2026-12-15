@@ -1,3 +1,4 @@
+import { monitorCorrections } from "@/lib/evolution/corrections"
 import { deliverBrief } from "@/lib/activity"
 import { pollWatches } from "@/lib/project-tracking"
 import { collectWeaknesses } from "@/lib/evolution/weaknesses"
@@ -71,6 +72,9 @@ const libraryMaintenance = DBOS.registerWorkflow(
     await DBOS.runStep(() => indexDocuments(), { name: "index-library-documents" })
     await DBOS.runStep(() => deliverBrief(), { name: "daily-activity-brief" })
     await DBOS.runStep(() => stageMailboxRoutines(), { name: "follow-mailbox-events" })
+    await DBOS.runStep(() => monitorCorrections(), {
+      name: "observe-artifact-corrections",
+    })
   },
   { name: "library-maintenance-v1" }
 )

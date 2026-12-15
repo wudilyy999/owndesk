@@ -172,7 +172,8 @@ export function Improvements({ initial }: { initial: ImprovementOverview }) {
     data.issues?.filter(
       (issue) =>
         issue.status !== "dismissed" &&
-        (issue.sources.length >= 2 ||
+        (issue.component === "deliverables" ||
+          issue.sources.length >= 2 ||
           issue.sources.some((source) => source.kind === "correction"))
     ) ?? []
   return (
