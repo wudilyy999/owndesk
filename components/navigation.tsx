@@ -23,6 +23,7 @@ import {
   Sparkles,
   Workflow,
   UsersRound,
+  ScanLine,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -40,6 +41,7 @@ const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
       { href: "/activity", label: "活动中心", icon: Inbox },
       { href: "/tasks", label: "任务", icon: ListChecks },
       { href: "/teams", label: "助手团队", icon: UsersRound },
+      { href: "/capture", label: "圈选交办", icon: ScanLine },
       { href: "/room", label: "动态", icon: Activity },
     ],
   },

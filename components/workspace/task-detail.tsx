@@ -16,6 +16,7 @@ export type Summary = {
   agentId: string
   conversationAgentId: string
   teamId?: string
+  requestPayload?: { capture?: { source: string } }
   threadId: string | null
   threadTurn: number | null
   goal: string
@@ -169,6 +170,14 @@ export function TaskDetail({
         )}
       </div>
       <p className="text-sm break-words">{detail.goal}</p>
+      {detail.requestPayload?.capture && (
+        <Link
+          className="inline-flex text-sm text-primary hover:underline"
+          href={"/capture?task=" + detail.id}
+        >
+          {t("查看标注与比对")}
+        </Link>
+      )}
       {detail.segments.length > 1 && (
         <section aria-label={t("助手交接记录")} className="panel mt-4 p-3.5 text-sm">
           <h4 className="font-medium">{t("参与的助手")}</h4>

@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "OwnDesk Clip",
+  "version": "1.0.0",
+  "description": "Select a region in the current tab, then annotate and assign it in your own OwnDesk instance.",
+  "permissions": ["activeTab", "storage"],
+  "action": {
+    "default_title": "OwnDesk · 圈选当前页面 / Clip this page"
+  },
+  "background": {
+    "service_worker": "capture.js"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+U"
+      }
+    }
+  }
+}

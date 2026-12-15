@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>OwnDesk Clip</title>
+    <link rel="stylesheet" href="clip.css" />
+  </head>
+  <body>
+    <main>
+      <header><strong>OwnDesk Clip</strong><span id="hint"></span></header>
+      <p id="source"></p>
+      <canvas id="view" hidden></canvas>
+      <form>
+        <label
+          >OwnDesk
+          <input
+            type="url"
+            id="host"
+            required
+            placeholder="https://desk.example.com" /></label
+        ><button type="button" id="all"></button><button disabled id="send"></button>
+      </form>
+      <p role="status" id="status"></p>
+    </main>
+    <script src="clip.js"></script>
+  </body>
+</html>

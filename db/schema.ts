@@ -19,6 +19,7 @@ import { sql } from "drizzle-orm"
 import { createInsertSchema } from "drizzle-zod"
 import { nanoid } from "nanoid"
 import { z } from "zod"
+import { captureSchema } from "@/lib/capture"
 import {
   workstationAccessSchema,
   type WorkstationAccess,
@@ -792,6 +793,7 @@ export const completionContractSchema = z
 export type CompletionContract = z.infer<typeof completionContractSchema>
 
 export const taskInputSchema = z.object({
+  capture: captureSchema.optional(),
   teamTurn: z
     .object({
       revision: z.number().int().positive(),

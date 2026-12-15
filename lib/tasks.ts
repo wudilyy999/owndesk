@@ -268,6 +268,17 @@ export async function submitTask(
       throw new HttpError(400, "附件需要普通办事任务")
     config.attachments = await ownedUploads(ownerId, agent.id, attachmentIds)
   }
+  if (input.capture) {
+    if (source !== "web" || input.companionProposalId)
+      throw new HttpError(422, "请从圈选页面交办")
+    const { captureInstructions } = await import("./capture-tasks")
+    config.instructions += await captureInstructions(
+      ownerId,
+      agent.id,
+      input.capture,
+      config.attachments ?? []
+    )
+  }
   if (input.manualCompilation) {
     if (
       config.runtime !== "agent" ||
