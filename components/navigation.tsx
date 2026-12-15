@@ -24,6 +24,7 @@ import {
   Workflow,
   UsersRound,
   ScanLine,
+  WalletCards,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -57,6 +58,7 @@ const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
     items: [
       { href: "/pages", label: "跟踪页", icon: PanelsTopLeft },
       { href: "/library", label: "资料库", icon: Library },
+      { href: "/wallet", label: "钱包", icon: WalletCards },
       { href: "/memory", label: "记忆", icon: Brain },
       { href: "/manuals", label: "操作手册", icon: BookOpen },
       { href: "/workflows", label: "电脑流程", icon: Workflow },

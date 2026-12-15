@@ -8,7 +8,7 @@ import type { VaultItemView, VaultKind } from "@/lib/vault-schema"
 import { translateMessage, useT } from "@/lib/i18n/client"
 
 const addable: VaultKind[] = ["login", "identity", "card", "upi"]
-export function VaultPanel() {
+export function VaultPanel({ paymentsOnly = false }: { paymentsOnly?: boolean } = {}) {
   const t = useT()
 
   const [items, setItems] = useState<VaultItemView[] | null>(null)
@@ -26,20 +26,28 @@ export function VaultPanel() {
       const response = await fetch("/api/vault")
       const data = await response.json()
       if (!response.ok) throw new Error(translateMessage(data.error))
-      setItems(data)
+      setItems(
+        paymentsOnly
+          ? data.filter(
+              (item: VaultItemView) => item.kind === "card" || item.kind === "upi"
+            )
+          : data
+      )
     })().catch((cause) =>
       setError(cause instanceof Error ? cause.message : String(cause))
     )
-  }, [])
+  }, [paymentsOnly])
   return (
     <section aria-label={t("凭据保险箱")} className="card space-y-4">
       <h2 className="flex items-center gap-2 text-[17px] font-semibold">
         <LockIcon className="size-4" />
-        {t("账号与付款")}
+        {t(paymentsOnly ? "付款方式" : "账号与付款")}
       </h2>
       <p className="text-sm leading-6 text-muted-foreground">
         {t(
-          "保存常用网站账号、身份信息和银行卡，助手登录或付款时可以直接填写。卡片不保存安全码。"
+          paymentsOnly
+            ? "沿用保险箱里按网站授权的银行卡和 UPI。移除后，助手无法再用该条目付款。"
+            : "保存常用网站账号、身份信息和银行卡，助手登录或付款时可以直接填写。卡片不保存安全码。"
         )}
       </p>
       {error && (
@@ -53,22 +61,24 @@ export function VaultPanel() {
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        {addable.map((kind) => (
-          <Button
-            type="button"
-            key={kind}
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setError("")
-              setMessage("")
-              setForm({ kind, id: crypto.randomUUID() })
-            }}
-          >
-            <PlusIcon className="size-3.5" />
-            {t("添加{0}", t(VAULT_FORMS[kind].title))}
-          </Button>
-        ))}
+        {addable
+          .filter((k) => !paymentsOnly || k === "card" || k === "upi")
+          .map((kind) => (
+            <Button
+              type="button"
+              key={kind}
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setError("")
+                setMessage("")
+                setForm({ kind, id: crypto.randomUUID() })
+              }}
+            >
+              <PlusIcon className="size-3.5" />
+              {t("添加{0}", t(VAULT_FORMS[kind].title))}
+            </Button>
+          ))}
       </div>
       {items === null ? (
         <p className="text-sm text-muted-foreground">{t("正在读取条目…")}</p>

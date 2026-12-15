@@ -3,6 +3,7 @@ import {
   type AnyPgColumn,
   index,
   integer,
+  numeric,
   bigint,
   primaryKey,
   pgTable,
@@ -1355,6 +1356,31 @@ export const taskRequests = pgTable(
     resolvedAt: pgTimestamp({ withTimezone: true }),
   },
   (t) => [index("task_requests_pending_idx").on(t.status)]
+)
+
+export const walletReviews = pgTable(
+  "wallet_reviews",
+  {
+    submissionId: text()
+      .notNull()
+      .references(() => taskRequests.id, { onDelete: "cascade" }),
+    revision: integer().notNull(),
+    outcome: text({ enum: ["paid", "not_charged", "refunded", "open"] }).notNull(),
+    currency: text(),
+    amount: numeric({ precision: 20, scale: 4 }),
+    createdAt: timestamp().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.submissionId, t.revision] }),
+    check(
+      "wallet_reviews_outcome_check",
+      sql`${t.outcome} IN ('paid','not_charged','refunded','open')`
+    ),
+    check(
+      "wallet_review_amount",
+      sql`CASE WHEN ${t.outcome}='paid' THEN ${t.amount} IS NOT NULL AND ${t.amount}>0 AND ${t.currency} IS NOT NULL AND ${t.currency} ~ '^[A-Z]{3}$' ELSE ${t.amount} IS NULL AND ${t.currency} IS NULL END`
+    ),
+  ]
 )
 
 export const desktopTickets = pgTable("desktop_tickets", {
