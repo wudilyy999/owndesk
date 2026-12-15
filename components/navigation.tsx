@@ -13,6 +13,7 @@ import {
   GitBranch,
   Goal,
   Library,
+  PanelsTopLeft,
   ListChecks,
   LogOut,
   MenuIcon,
@@ -49,6 +50,7 @@ const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
   {
     title: "资料",
     items: [
+      { href: "/pages", label: "跟踪页", icon: PanelsTopLeft },
       { href: "/library", label: "资料库", icon: Library },
       { href: "/memory", label: "记忆", icon: Brain },
       { href: "/manuals", label: "操作手册", icon: BookOpen },

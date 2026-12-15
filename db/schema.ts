@@ -130,6 +130,30 @@ export const libraryProjectEvents = pgTable(
   },
   (t) => [primaryKey({ columns: [t.entryId, t.origin] })]
 )
+export const projectPages = pgTable("project_pages", {
+  id: id(),
+  ownerId: text().notNull(),
+  title: text().notNull(),
+  routineId: text().references((): AnyPgColumn => routines.id, { onDelete: "set null" }),
+  revision: integer().notNull().default(1),
+  updatedAt: timestamp().defaultNow(),
+})
+export const projectPageRows = pgTable(
+  "project_page_rows",
+  {
+    pageId: text()
+      .notNull()
+      .references(() => projectPages.id, { onDelete: "cascade" }),
+    entryId: text()
+      .notNull()
+      .references(() => libraryEntries.id, { onDelete: "cascade" }),
+    label: text().notNull().default(""),
+    note: text().notNull().default(""),
+    addedAt: timestamp().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.pageId, t.entryId] })]
+)
+
 export const libraryMailWatches = pgTable(
   "library_mail_watches",
   {
