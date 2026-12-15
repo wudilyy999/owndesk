@@ -330,6 +330,13 @@
       "when": 1797292806000,
       "tag": "0046_wallet_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797292807000,
+      "tag": "0047_health_snapshots",
+      "breakpoints": true
     }
   ]
 }

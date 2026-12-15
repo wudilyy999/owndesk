@@ -1358,6 +1358,13 @@ export const taskRequests = pgTable(
   (t) => [index("task_requests_pending_idx").on(t.status)]
 )
 
+export const healthSnapshots = pgTable("health_snapshots", {
+  ownerId: text().primaryKey(),
+  revision: text().notNull(),
+  cipher: text().notNull(),
+  updatedAt: timestamp().defaultNow(),
+})
+
 export const walletReviews = pgTable(
   "wallet_reviews",
   {
