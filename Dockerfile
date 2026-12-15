@@ -23,6 +23,10 @@ RUN DATABASE_URL=postgresql://build:build@127.0.0.1/build \
  && rm -rf .next/cache
 
 FROM node:24.20.0-bookworm-slim AS web
+# Attachment previews and background document indexing share the same reader.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends poppler-utils python3 \
+ && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 ARTIFACT_DIR=/app/data/artifacts
 COPY --from=build /app/node_modules ./node_modules
@@ -56,7 +60,7 @@ COPY --from=secret-scanner /usr/bin/gitleaks /usr/local/bin/gitleaks
 COPY --from=docker-cli /usr/local/libexec/docker/cli-plugins/docker-compose /usr/local/libexec/docker/cli-plugins/docker-compose
 COPY --from=docker-cli /usr/local/libexec/docker/cli-plugins/docker-buildx /usr/local/libexec/docker/cli-plugins/docker-buildx
 RUN apt-get update \
- && apt-get install -y --no-install-recommends iptables iproute2 git poppler-utils python3 \
+ && apt-get install -y --no-install-recommends iptables iproute2 git \
  && rm -rf /var/lib/apt/lists/*
 EXPOSE 6798
 CMD ["node", "--import", "tsx", "worker/main.ts"]

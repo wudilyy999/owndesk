@@ -1,3 +1,4 @@
+import { z } from "zod"
 import { randomUUID } from "node:crypto"
 import { AjvJsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/ajv-provider.js"
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
@@ -119,7 +120,7 @@ const oauthConfig = (config: ConnectionConfig) =>
         clientId: config.clientId,
         clientSecret: config.clientSecret,
         scope:
-          "https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/calendar.events",
+          "https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.compose https://www.googleapis.com/auth/calendar.events",
       }
     : config.kind === "mcp_http"
       ? config.oauth
@@ -409,4 +410,44 @@ export async function readWatchedThread(
     chunks.push(value)
   }
   return JSON.parse(Buffer.concat(chunks).toString("utf8"))
+}
+
+// A dedicated Google mailbox can be separate from the owner's personal account.
+// Pin its address and use Gmail's history cursor, so reconnecting does not replay old mail.
+export async function openMailbox(owner: string, id: string, address: string) {
+  const row = await connectionRow(owner, id)
+  if (
+    row.kind !== "google" ||
+    !row.enabled ||
+    !["email_read", "email_attachment"].every((name) =>
+      row.tools.some((t) => t.name === name)
+    )
+  )
+    throw new HttpError(409, "请启用 Google 连接并重新发现工具")
+  const token = await accessToken(
+    row,
+    decode<ConnectionConfig>(id, "config", row.config_cipher)
+  )
+  if (!token) throw new HttpError(401, "请授权 Google 连接")
+  async function get(path: string) {
+    const response = await fetch(
+      "https://gmail.googleapis.com/gmail/v1/users/me/" + path,
+      {
+        headers: { Authorization: "Bearer " + token },
+        redirect: "error",
+        signal: AbortSignal.timeout(12000),
+      }
+    )
+    if (response.status === 404 && path.startsWith("messages/")) return null
+    if (response.status === 404 && path.startsWith("history?"))
+      throw new HttpError(409, "邮件历史已过期。核对未处理邮件后，请暂停并重新启用例程。")
+    if (!response.ok) throw new HttpError(502, "Google returned " + response.status)
+    return response.json()
+  }
+  const profile = z
+    .object({ emailAddress: z.email(), historyId: z.string().regex(/^\d+$/) })
+    .parse(await get("profile"))
+  if (profile.emailAddress.toLowerCase() !== address.toLowerCase())
+    throw new HttpError(409, "专用邮箱与 Google 连接中的账号不符")
+  return { revision: row.revision, historyId: profile.historyId, get }
 }

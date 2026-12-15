@@ -138,6 +138,39 @@ export async function projectEvents(owner: string, id: string) {
     )
   ).rows
 }
+// Rebind only after a fresh read proves the selected thread overlaps the saved
+// timeline. Preserve the original cursor so mail received during the gap is read.
+export async function resumeWatch(owner: string, entry: string) {
+  const {
+    rows: [watch],
+  } = await pool.query<{ connection_id: string; thread_id: string; revision: number }>(
+    "SELECT w.connection_id,w.thread_id,w.revision FROM library_mail_watches w JOIN library_entries l ON l.id=w.entry_id WHERE l.owner_id=$1 AND w.entry_id=$2",
+    [owner, entry]
+  )
+  if (!watch) throw new HttpError(404, "跟进已结束或已停止同步")
+  const row = await connectionRow(owner, watch.connection_id)
+  const thread = threadData.parse(
+    await readWatchedThread(owner, row.id, row.revision, watch.thread_id)
+  )
+  if (thread.id !== watch.thread_id) throw new HttpError(409, "邮件会话已变化")
+  const update = await pool.query(
+    `UPDATE library_mail_watches w SET revision=a.revision,last_error=NULL,last_checked=NULL,next_check=now()
+    FROM app_connections a WHERE w.entry_id=$1 AND w.connection_id=a.id AND w.revision=$2
+    AND a.owner_id=$3 AND a.id=$4 AND a.revision=$5 AND a.enabled
+    AND EXISTS(SELECT 1 FROM library_project_events e WHERE e.entry_id=w.entry_id AND e.origin=ANY($6::text[]))`,
+    [
+      entry,
+      watch.revision,
+      owner,
+      row.id,
+      row.revision,
+      thread.messages.map((m) => gmailLink(m.id)),
+    ]
+  )
+  if (!update.rowCount)
+    throw new HttpError(409, "未找到原会话中的邮件，请核对 Google 账号")
+}
+
 export async function pollWatches(now = new Date()) {
   const { rows } = await pool.query<{
     entry_id: string
@@ -159,10 +192,11 @@ export async function pollWatches(now = new Date()) {
       if (thread.id !== w.thread_id) throw new HttpError(409, "会话与授权不匹配")
     } catch (error) {
       await pool.query(
-        "UPDATE library_mail_watches SET last_error=$2 WHERE entry_id=$1",
+        "UPDATE library_mail_watches SET last_error=$2 WHERE entry_id=$1 AND revision=$3",
         [
           w.entry_id,
           error instanceof HttpError ? error.message : "无法读取邮件，稍后重试",
+          w.revision,
         ]
       )
       continue

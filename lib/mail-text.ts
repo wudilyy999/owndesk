@@ -2,14 +2,20 @@ import { z } from "zod"
 type Part = {
   mimeType?: string
   filename?: string
-  body?: { data?: string }
+  body?: { data?: string; attachmentId?: string; size?: number }
   parts?: Part[]
 }
 const part: z.ZodType<Part> = z.lazy(() =>
   z.object({
     mimeType: z.string().optional(),
     filename: z.string().optional(),
-    body: z.object({ data: z.string().optional() }).optional(),
+    body: z
+      .object({
+        data: z.string().optional(),
+        attachmentId: z.string().optional(),
+        size: z.int().nonnegative().optional(),
+      })
+      .optional(),
     parts: z.array(part).optional(),
   })
 )
@@ -25,8 +31,15 @@ export const mail = z.object({
   payload: z
     .object({
       mimeType: z.string().optional(),
+      filename: z.string().optional(),
       headers: z.array(z.object({ name: z.string(), value: z.string() })).optional(),
-      body: z.object({ data: z.string().optional() }).optional(),
+      body: z
+        .object({
+          data: z.string().optional(),
+          attachmentId: z.string().optional(),
+          size: z.int().nonnegative().optional(),
+        })
+        .optional(),
       parts: z.array(part).optional(),
     })
     .optional(),
@@ -67,3 +80,17 @@ export function mailText(message: z.infer<typeof mail>, currentOnly = false) {
 }
 export const mailHeader = (m: z.infer<typeof mail>, name: string) =>
   m.payload?.headers?.find((h) => h.name.toLowerCase() === name)?.value
+
+export function mailFiles(message: z.infer<typeof mail>) {
+  const files: { part: string; name: string; body: NonNullable<Part["body"]> }[] = []
+  function visit(item: Part, part: string) {
+    if (item.filename && item.body) {
+      files.push({ part, name: item.filename, body: item.body })
+      return
+    }
+    if (item.mimeType === "message/rfc822") return
+    item.parts?.forEach((child, n) => visit(child, part + "." + n))
+  }
+  if (message.payload) visit(message.payload, "0")
+  return files
+}

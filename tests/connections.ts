@@ -212,7 +212,82 @@ try {
       await callGoogle("token", "calendar_update", { eventId: "event/1", event })
       await callGoogle("token", "calendar_delete", { eventId: "event/1" })
       assert.equal(requests.length, 7)
-      assert.equal(googleTools.length, 7)
+      const newAccess = { email_draft: false, email_attachment: true }
+      assert.equal(googleTools.length, 9)
+      for (const [name, readOnly] of Object.entries(newAccess))
+        assert.equal(googleTools.find((tool) => tool.name === name)?.readOnly, readOnly)
+      await callGoogle("token", "email_draft", {
+        to: ["owner@example.com"],
+        subject: "草稿",
+        body: "仅供审阅",
+      })
+      assert.equal(new URL(requests[7].url).pathname, "/gmail/v1/users/me/drafts")
+      assert.match(
+        Buffer.from(JSON.parse(requests[7].body).message.raw, "base64url").toString(),
+        /To: owner@example.com/
+      )
+      const allDay = {
+        summary: "Review",
+        start: { date: "2027-01-01" },
+        end: { date: "2027-01-02" },
+        recurrence: ["RRULE:FREQ=WEEKLY;BYDAY=FR"],
+      }
+      await callGoogle("token", "calendar_create", { event: allDay })
+      assert.deepEqual(JSON.parse(requests[8].body), allDay)
+      assert.equal(new URL(requests[3].url).searchParams.get("singleEvents"), "true")
+      await assert.rejects(
+        callGoogle("token", "calendar_create", {
+          event: { ...allDay, end: allDay.start },
+        })
+      )
+      await assert.rejects(
+        callGoogle("token", "calendar_create", {
+          event: { ...event, recurrence: allDay.recurrence },
+        })
+      )
+      await assert.rejects(
+        callGoogle("token", "calendar_create", { event: { ...event, end: allDay.end } })
+      )
+      assert.equal(requests.length, 9)
+      const data = Buffer.from("total,freight\n7000,120")
+      globalThis.fetch = async (url) => {
+        const path = new URL(String(url)).pathname
+        if (path.endsWith("/attachments/a1"))
+          return Response.json({ data: data.toString("base64url") })
+        assert.equal(path, "/gmail/v1/users/me/messages/m1")
+        return Response.json({
+          id: "m1",
+          payload: {
+            parts: [
+              {
+                mimeType: "text/plain",
+                body: { data: Buffer.from("See attached").toString("base64url") },
+              },
+              { filename: "quote.csv", body: { attachmentId: "a1", size: data.length } },
+              { filename: "embedded.txt", body: { data: data.toString("base64url") } },
+              {
+                filename: "big.pdf",
+                body: { size: 21000000, attachmentId: "too-large" },
+              },
+            ],
+          },
+        })
+      }
+      const result = await callGoogle("token", "email_read", { id: "m1" })
+      assert.equal(result.body, "See attached")
+      assert.equal(result.files.length, 3)
+      assert(!JSON.stringify(result).includes(data.toString("base64url")))
+      for (const file of result.files.slice(0, 2)) {
+        const part = await callGoogle("token", "email_attachment", {
+          id: "m1",
+          part: file.part,
+        })
+        assert.equal(part.text, data.toString())
+      }
+      await assert.rejects(
+        callGoogle("token", "email_attachment", { id: "m1", part: result.files[2].part }),
+        /20 MB/
+      )
       assert.match(requests[1].url, /message%2Fwith%20path/)
       assert.match(
         Buffer.from(JSON.parse(requests[2].body).raw, "base64url").toString(),
@@ -230,7 +305,7 @@ try {
       globalThis.fetch = nativeFetch
     }
     checks.push(
-      "All seven Gmail/calendar adapters construct correct requests and reject header injection (controlled HTTP responses)"
+      "Nine Gmail/calendar tools: inline and fetched attachment text, oversized file rejection, native draft, calendar recurrence and date checks (controlled Google responses)"
     )
     passed = true
   } finally {

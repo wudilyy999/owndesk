@@ -1,6 +1,12 @@
 "use server"
+import { callConnection, connectionRow } from "@/lib/connections"
 import { pool } from "@/db"
-import { startWatch, attachSource, changeWatchCompletion } from "@/lib/project-tracking"
+import {
+  startWatch,
+  resumeWatch,
+  attachSource,
+  changeWatchCompletion,
+} from "@/lib/project-tracking"
 import { googleDrafts, type LibraryDraft } from "@/lib/library-google"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
@@ -79,6 +85,42 @@ export async function updateLibrary(form: FormData) {
   redirect(location)
 }
 
+export async function previewMailFile(
+  _state: { name: string; text: string; message: string },
+  form: FormData
+) {
+  const { userId } = await requireOwner(await headers())
+  try {
+    const { id, part, connection, revision } = z
+      .object({
+        id: z.string().min(1).max(200),
+        part: z.string().min(1).max(200),
+        connection: z.uuid(),
+        revision: z.coerce.number().int().positive(),
+      })
+      .parse(Object.fromEntries(form))
+    const current = await connectionRow(userId, connection)
+    if (current.kind !== "google" || current.revision !== revision)
+      throw new HttpError(409, "Google 连接已变化")
+    const file = z.object({ name: z.string(), text: z.string() }).parse(
+      await callConnection(userId, connection, revision, "email_attachment", {
+        id,
+        part,
+      })
+    )
+    return {
+      name: file.name.slice(0, 180),
+      text: file.text.slice(0, 8000),
+      message: file.text.length > 8000 ? "仅预览前 8000 字，可编辑后保存。" : "",
+    }
+  } catch (e) {
+    if (e instanceof HttpError) return { name: "", text: "", message: e.message }
+    if (e instanceof z.ZodError)
+      return { name: "", text: "", message: "请求或服务返回的数据格式不匹配。" }
+    throw e
+  }
+}
+
 export async function previewGoogle(
   _previous: { drafts: LibraryDraft[]; message: string },
   form: FormData
@@ -127,6 +169,9 @@ export async function projectAction(form: FormData) {
           id: form.get("sourceId"),
         })
         break
+      case "resume":
+        await resumeWatch(userId, entry)
+        break
       case "condition":
         await changeWatchCompletion(userId, entry, form.get("completion"))
         break
@@ -142,7 +187,9 @@ export async function projectAction(form: FormData) {
   } catch (e) {
     if (!(e instanceof HttpError) && !(e instanceof z.ZodError)) throw e
     redirect(
-      "/library?error=" +
+      "/library?" +
+        (entry ? "entry=" + encodeURIComponent(entry) + "&" : "") +
+        "error=" +
         encodeURIComponent(
           e instanceof HttpError ? e.message : "请检查项目名称、会话和日期"
         )

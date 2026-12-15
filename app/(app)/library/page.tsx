@@ -73,7 +73,7 @@ export default async function LibraryPage({
   const watch = entry
     ? (
         await pool.query(
-          "SELECT last_error,last_checked,completion FROM library_mail_watches WHERE entry_id=$1",
+          "SELECT w.last_error,w.last_checked,w.completion,(w.revision<>a.revision OR NOT a.enabled OR a.tokens_cipher IS NULL) AS stale FROM library_mail_watches w JOIN app_connections a ON a.id=w.connection_id WHERE w.entry_id=$1",
           [entry.id]
         )
       ).rows[0]
@@ -437,9 +437,20 @@ export default async function LibraryPage({
             >
               <input type="hidden" name="entry" value={entry.id} />
               <p role="status" className="text-sm text-muted-foreground">
-                {watch.last_error ||
+                {(watch.stale && t("连接已变化，请重新核对账号")) ||
+                  (watch.last_error && t(watch.last_error)) ||
                   (watch.last_checked ? t("正在跟踪邮件回复") : t("等待首次检查"))}
               </p>
+              {(watch.stale || watch.last_error) && (
+                <>
+                  <Link href="/settings?section=apps#connections" className={link}>
+                    {t("检查 Google 连接")}
+                  </Link>
+                  <Button type="submit" name="action" value="resume" size="sm">
+                    {t("核对并恢复跟进")}
+                  </Button>
+                </>
+              )}
               <Button
                 type="submit"
                 variant="outline"

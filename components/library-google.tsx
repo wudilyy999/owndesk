@@ -1,10 +1,69 @@
 "use client"
 import { useActionState } from "react"
-import { previewGoogle, updateLibrary, projectAction } from "@/app/(app)/library/actions"
+import {
+  previewMailFile,
+  previewGoogle,
+  updateLibrary,
+  projectAction,
+} from "@/app/(app)/library/actions"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { useT } from "@/lib/i18n/client"
+
+function FilePreview({ draft }: { draft: import("@/lib/library-google").LibraryDraft }) {
+  const t = useT()
+  const [file, action, busy] = useActionState(previewMailFile, {
+    name: "",
+    text: "",
+    message: "",
+  })
+  return (
+    <div className="space-y-2 border-t border-hairline pt-3 text-sm">
+      <form action={action} className="flex flex-wrap gap-2">
+        <input type="hidden" name="connection" value={draft.connection} />
+        <input type="hidden" name="revision" value={draft.revision} />
+        <input type="hidden" name="id" value={draft.messageId} />
+        <select
+          className="min-w-0 flex-1 basis-48"
+          name="part"
+          aria-label={t("邮件附件")}
+        >
+          {draft.files?.map((f) => (
+            <option key={f.part} value={f.part}>
+              {f.name}
+            </option>
+          ))}
+        </select>
+        <Button type="submit" disabled={busy} variant="outline">
+          {busy ? t("正在读取…") : t("预览附件正文")}
+        </Button>
+      </form>
+      {file.message && <p role="status">{t(file.message)}</p>}
+      {file.text && (
+        <form action={updateLibrary} className="grid gap-2" key={file.name + file.text}>
+          <input type="hidden" name="action" value="save" />
+          <input type="hidden" name="kind" value="note" />
+          <Input
+            name="title"
+            defaultValue={file.name}
+            maxLength={180}
+            aria-label={t("附件标题")}
+          />
+          <Textarea
+            name="body"
+            defaultValue={file.text}
+            maxLength={8000}
+            aria-label={t("附件正文")}
+          />
+          <Button type="submit" variant="outline">
+            {t("保存附件文字到资料库")}
+          </Button>
+        </form>
+      )}
+    </div>
+  )
+}
 
 export function WatchCondition({ value = "reply" }: { value?: string }) {
   const t = useT()
@@ -100,6 +159,7 @@ export function GoogleImport({
                   </Button>
                 </div>
               </form>
+              {!!d.files?.length && <FilePreview draft={d} key={d.messageId} />}
               {d.thread && (
                 <form
                   action={projectAction}

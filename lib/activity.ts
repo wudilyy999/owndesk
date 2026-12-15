@@ -51,8 +51,9 @@ export async function activityFor(owner: string, now = new Date(), expand?: stri
              updated_at,4 FROM objectives WHERE owner_id=$1 AND (proposal_id IS NULL OR proposal_id NOT LIKE 'improvement:%')
           AND (status IN ('active','budget_limited') OR (status='achieved' AND updated_at >= $2::timestamptz - interval '24 hours'))
       UNION ALL
-      SELECT CASE WHEN last_status='failed' THEN 'decide' ELSE 'watch' END,
-             name,'/routines#routine-'||id, CASE WHEN last_status='failed' THEN '上次运行失败，请检查计划'
+      SELECT CASE WHEN last_status='failed' OR (event_trigger->>'kind'='mailbox' AND last_error IS NOT NULL) THEN 'decide' ELSE 'watch' END,
+             name,'/routines#routine-'||id, CASE WHEN event_trigger->>'kind'='mailbox' AND last_error IS NOT NULL THEN '邮件同步异常，检查连接'
+               WHEN last_status='failed' THEN '上次运行失败，请检查计划'
                WHEN event_trigger IS NOT NULL THEN '等待事件触发' ELSE '按计划执行' END,coalesce(last_run_at,created_at),5
         FROM routines WHERE enabled AND deleted_at IS NULL AND EXISTS (SELECT 1 FROM today)
     ), ranked AS (

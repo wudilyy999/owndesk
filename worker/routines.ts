@@ -9,7 +9,7 @@ import { db, pool } from "@/db"
 import { routineRuns } from "@/db/schema"
 import { HttpError } from "@/lib/errors"
 import { companionTick } from "@/lib/companion/tick"
-import { stageChangedRoutines } from "@/lib/routine-events"
+import { stageChangedRoutines, stageMailboxRoutines } from "@/lib/routine-events"
 import { advanceObjectives } from "@/lib/objectives"
 import { stageDueRoutines } from "@/lib/routines"
 import { submitTask } from "@/lib/tasks"
@@ -48,7 +48,7 @@ export async function dispatchRoutines() {
   await pool.query(`UPDATE routine_runs rr SET status=CASE t.status WHEN 'completed' THEN 'ok' WHEN 'cancelled' THEN 'stopped' ELSE 'failed' END,
     detail=t.error,finished_at=t.updated_at FROM tasks t WHERE rr.task_id=t.id AND rr.status='running' AND t.status IN ('completed','cancelled','failed')`)
   await pool.query(`UPDATE routines r SET last_run_at=rr.started_at,
-    last_status=CASE WHEN rr.status='queued' THEN 'running' ELSE rr.status END,last_error=rr.detail
+    last_status=CASE WHEN rr.status='queued' THEN 'running' ELSE rr.status END,last_error=CASE WHEN r.event_trigger->>'kind'='mailbox' THEN r.last_error ELSE rr.detail END
     FROM (SELECT DISTINCT ON(routine_id) routine_id,started_at,status,detail FROM routine_runs ORDER BY routine_id,started_at DESC,id DESC) rr
     WHERE rr.routine_id=r.id`)
 }
@@ -70,6 +70,7 @@ const libraryMaintenance = DBOS.registerWorkflow(
     await DBOS.runStep(() => pollWatches(), { name: "follow-selected-mail" })
     await DBOS.runStep(() => indexDocuments(), { name: "index-library-documents" })
     await DBOS.runStep(() => deliverBrief(), { name: "daily-activity-brief" })
+    await DBOS.runStep(() => stageMailboxRoutines(), { name: "follow-mailbox-events" })
   },
   { name: "library-maintenance-v1" }
 )

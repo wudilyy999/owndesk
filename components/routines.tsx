@@ -48,6 +48,7 @@ export function Routines({ initial }: { initial: Overview }) {
     delegateAgentIds: [],
   }
   const [draft, setDraft] = useState<RoutinePlan>(empty)
+  const mailbox = draft.eventTrigger?.kind === "mailbox" ? draft.eventTrigger : null
   const [editing, setEditing] = useState<{ id: string; version: number } | null>(null)
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -195,10 +196,12 @@ export function Routines({ initial }: { initial: Overview }) {
           />
         </label>
         <div className="grid gap-4 sm:grid-cols-3">
-          <ScheduleFields
-            draft={draft}
-            set={(key, value) => setDraft((old) => ({ ...old, [key]: value }))}
-          />
+          {!draft.eventTrigger && (
+            <ScheduleFields
+              draft={draft}
+              set={(key, value) => setDraft((old) => ({ ...old, [key]: value }))}
+            />
+          )}
           <label className="block space-y-2">
             {t("触发方式")}
             <select
@@ -210,21 +213,81 @@ export function Routines({ initial }: { initial: Overview }) {
                   "eventTrigger",
                   event.target.value === "time"
                     ? null
-                    : event.target.value === "webhook"
-                      ? { kind: "webhook" }
-                      : {
-                          kind: "url_change",
-                          url: "https://example.com",
-                          everyMinutes: 5,
+                    : event.target.value === "mailbox"
+                      ? {
+                          kind: "mailbox",
+                          connection: data.mailboxes[0]?.id ?? "",
+                          address: "",
+                          sender: "",
                         }
+                      : event.target.value === "webhook"
+                        ? { kind: "webhook" }
+                        : {
+                            kind: "url_change",
+                            url: "https://example.com",
+                            everyMinutes: 5,
+                          }
                 )
               }
             >
               <option value="time">{t("按时间")}</option>
               <option value="url_change">{t("网页内容变化")}</option>
+              <option value="mailbox">{t("专用邮箱收到新邮件")}</option>
               <option value="webhook">{t("外部事件")}</option>
             </select>
           </label>
+          {mailbox && (
+            <>
+              <label className="block space-y-2">
+                {t("专用邮箱连接")}
+                <select
+                  required
+                  className={selectClass}
+                  value={mailbox.connection}
+                  onChange={(e) =>
+                    set("eventTrigger", { ...mailbox, connection: e.target.value })
+                  }
+                >
+                  <option value="">{t("选择 Google 连接")}</option>
+                  {data.mailboxes.map((box) => (
+                    <option value={box.id} key={box.id}>
+                      {box.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block space-y-2">
+                {t("助手收件地址")}
+                <Input
+                  required
+                  type="email"
+                  value={mailbox.address}
+                  onChange={(e) =>
+                    set("eventTrigger", { ...mailbox, address: e.target.value })
+                  }
+                />
+              </label>
+              <label className="block space-y-2">
+                {t("你的转发地址")}
+                <Input
+                  required
+                  type="email"
+                  value={mailbox.sender}
+                  onChange={(e) =>
+                    set("eventTrigger", { ...mailbox, sender: e.target.value })
+                  }
+                />
+              </label>
+              <p className="text-xs text-muted-foreground sm:col-span-3">
+                {t(
+                  "选择已授权的独立 Gmail 账号。仅处理启用后来自指定地址且通过 Gmail 域名验证的新邮件，按上方的任务说明办理。"
+                )}{" "}
+                <Link className="underline" href="/settings?section=apps#connections">
+                  {t("检查 Google 连接")}
+                </Link>
+              </p>
+            </>
+          )}
           {draft.eventTrigger?.kind === "url_change" && (
             <>
               <label className="block space-y-2">
@@ -560,7 +623,8 @@ export function Routines({ initial }: { initial: Overview }) {
               </span>
             </h3>
             <p className="text-sm">
-              {routine.agentName} · {describeSchedule(routine.schedule, t)} ·{" "}
+              {routine.agentName} ·{" "}
+              {!routine.eventTrigger && describeSchedule(routine.schedule, t) + " · "}
               {routine.timeZone}
             </p>
             <p className="text-sm text-muted-foreground">
@@ -575,14 +639,29 @@ export function Routines({ initial }: { initial: Overview }) {
                   : t("关闭")
               )}
             </p>
-            <p className="text-sm text-muted-foreground">
-              {t("下次：{0}", date(routine.nextRunAt, routine.timeZone))}
+            <div className="text-sm text-muted-foreground">
+              {!routine.eventTrigger &&
+                t("下次：{0}", date(routine.nextRunAt, routine.timeZone))}
               {routine.eventTrigger && (
                 <p className="text-xs">
-                  {routine.eventTrigger.kind === "url_change"
-                    ? t("监听 {0}", routine.eventTrigger.url)
-                    : t("外部事件触发")}
+                  {routine.eventTrigger.kind === "mailbox"
+                    ? t(
+                        "收件：{0} · 来自 {1}",
+                        routine.eventTrigger.address,
+                        routine.eventTrigger.sender
+                      )
+                    : routine.eventTrigger.kind === "url_change"
+                      ? t("监听 {0}", routine.eventTrigger.url)
+                      : t("外部事件触发")}
                 </p>
+              )}
+              {routine.eventTrigger?.kind === "mailbox" && routine.lastError && (
+                <span role="alert" className="block text-destructive">
+                  {t(routine.lastError)}{" "}
+                  <Link href="/settings?section=apps#connections" className="underline">
+                    {t("检查 Google 连接")}
+                  </Link>
+                </span>
               )}
               {routine.eventTrigger?.kind === "webhook" && (
                 <Button
@@ -596,7 +675,7 @@ export function Routines({ initial }: { initial: Overview }) {
               {routine.schedule.kind === "once" && !routine.enabled
                 ? t("；已受理任务见下方历史。")
                 : ""}
-            </p>
+            </div>
             <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"
@@ -721,7 +800,11 @@ export function Routines({ initial }: { initial: Overview }) {
             <div className="flex flex-wrap justify-between gap-2">
               <p>
                 {run.name} · v{run.plan_version ?? t("旧版")} ·{" "}
-                {run.trigger === "manual" ? t("手动") : t("定时")}
+                {run.trigger === "manual"
+                  ? t("手动")
+                  : run.trigger === "event"
+                    ? t("外部事件")
+                    : t("定时")}
               </p>
               <p>
                 {t(

@@ -11,6 +11,7 @@ import { saveUpload } from "@/lib/uploads"
 import { indexDocuments } from "@/lib/document-index"
 import { searchSources, recallLibrary, deliverLibraryReminders } from "@/lib/library"
 import {
+  resumeWatch,
   changeWatchCompletion,
   startWatch,
   pollWatches,
@@ -183,6 +184,29 @@ try {
   assert.equal(await open(), 0)
   console.log(
     "PASS: price formatting ignored; one change after completion, still closed on replay"
+  )
+  await discoverConnection(owner, conn.id)
+  await pollWatches(new Date(ts + 1650000))
+  await assert.rejects(resumeWatch("other", purchase), /跟进已结束/)
+  const originalMessages = pricing.splice(0)
+  pricing.push(msg("unrelated", "报价：1 元", elapsed + 10000))
+  await assert.rejects(resumeWatch(owner, purchase), /未找到原会话/)
+  pricing.splice(0, 1, ...originalMessages, msg("gap", "报价：7,500 元", elapsed + 11000))
+  await resumeWatch(owner, purchase)
+  await pollWatches(new Date(ts + 1830000))
+  await pollWatches(new Date(ts + 2010000))
+  const caughtUp = await pool.query(
+    "SELECT content FROM companion_messages WHERE metadata->>'libraryEntryId'=$1 ORDER BY delivery_order",
+    [purchase]
+  )
+  assert.equal(caughtUp.rowCount, 3)
+  assert.match(caughtUp.rows[2].content, /7,250 元 → 7,500 元/)
+  assert.equal(
+    (await projectEvents(owner, purchase)).some((e) => e.origin.endsWith("unrelated")),
+    false
+  )
+  console.log(
+    "PASS: restored original timeline, unrelated thread refused and change during disconnect delivered once"
   )
   const pdf = execFileSync(process.platform === "win32" ? "python" : "python3", [
     "tests/document-text.py",

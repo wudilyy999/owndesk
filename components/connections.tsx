@@ -342,6 +342,13 @@ export function Connections() {
               {row.enabled ? t("停用") : t("启用")}
             </Button>
           </div>
+          {row.kind === "google" && (
+            <p className="text-sm text-muted-foreground">
+              {t(
+                "可读取邮件附件、保存 Gmail 草稿、管理全天与重复日程。已有连接请重新授权登录、发现工具，再到原项目恢复跟进。"
+              )}
+            </p>
+          )}
           <details>
             <summary className="text-xs text-muted-foreground">
               {t("查看工具和参数")}

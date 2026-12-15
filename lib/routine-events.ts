@@ -8,6 +8,8 @@ import { freezeRoutine, type RoutineTransaction } from "@/lib/routines"
 import { encryptSecret, decryptSecret } from "@/lib/secrets"
 import { env } from "@/lib/env"
 import { routineEventGoal, ROUTINE_EVENT_LABEL } from "./routine-event-goal"
+import { openMailbox } from "./connections"
+import { mail, mailHeader, mailText, mailFiles } from "./mail-text"
 import { HttpError } from "@/lib/errors"
 
 const eventSchema = z
@@ -195,4 +197,161 @@ export async function stageChangedRoutines(now = new Date()) {
     })
   }
   return triggered
+}
+
+const historyPage = z.object({
+  historyId: z.string().regex(/^\d+$/),
+  nextPageToken: z.string().optional(),
+  history: z
+    .array(
+      z.object({
+        messagesAdded: z
+          .array(z.object({ message: z.object({ id: z.string().min(1) }) }))
+          .optional(),
+      })
+    )
+    .default([]),
+})
+
+export async function stageMailboxRoutines(now = new Date()) {
+  const due = await db
+    .select()
+    .from(routines)
+    .where(
+      and(
+        eq(routines.enabled, true),
+        isNull(routines.deletedAt),
+        sql`${routines.eventTrigger}->>'kind'='mailbox' AND ${routines.nextWatchAt}<=${now}`
+      )
+    )
+    .orderBy(routines.nextWatchAt)
+    .limit(10)
+  if (!due.length) return 0
+  const {
+    rows: [owner],
+  } = await pool.query("SELECT user_id FROM owners")
+  let accepted = 0
+  for (const plan of due) {
+    const trigger = plan.eventTrigger
+    if (trigger?.kind !== "mailbox" || !plan.watchState) continue
+    const cursor = plan.watchState
+    try {
+      const inbox = await openMailbox(owner.user_id, trigger.connection, trigger.address)
+      const ids = new Set<string>()
+      let pageToken: string | undefined, through: string
+      do {
+        const query = new URLSearchParams({
+          startHistoryId: cursor.content,
+          historyTypes: "messageAdded",
+        })
+        if (pageToken) query.set("pageToken", pageToken)
+        const page = historyPage.parse(await inbox.get("history?" + query))
+        for (const item of page.history)
+          for (const m of item.messagesAdded ?? []) ids.add(m.message.id)
+        pageToken = page.nextPageToken
+        through = page.historyId
+      } while (pageToken)
+      const events: {
+        id: string
+        thread: string | null
+        from: string
+        subject: string
+        connection: string
+        attachments: { name: string; part: string }[]
+        body: string
+      }[] = []
+      for (const id of ids) {
+        const raw = await inbox.get("messages/" + encodeURIComponent(id) + "?format=full")
+        if (raw === null) continue // Deleted before the history poll.
+        const message = mail.parse(raw)
+        const from = mailHeader(message, "from")?.trim() ?? ""
+        const sender = from.match(/^[^<>]*<([^<>]+)>$/)?.[1] ?? from
+        // Filter using the receiving provider's result, not just the display name.
+        const result = mailHeader(message, "authentication-results") ?? ""
+        const domain = trigger.sender.split("@")[1].toLowerCase()
+        const verified =
+          /^\s*mx\.google\.com\s*;/i.test(result) &&
+          result
+            .split(";")
+            .some(
+              (rule) =>
+                /^\s*dmarc=pass\b/i.test(rule) &&
+                /\bheader\.from=([^\s;]+)/i.exec(rule)?.[1].toLowerCase() === domain
+            )
+        if (
+          !verified ||
+          id !== message.id ||
+          sender.toLowerCase() !== trigger.sender.toLowerCase() ||
+          !message.labelIds.includes("INBOX") ||
+          message.labelIds.some((v) => ["DRAFT", "SPAM", "TRASH", "SENT"].includes(v)) ||
+          (mailHeader(message, "auto-submitted") ?? "no").toLowerCase() !== "no"
+        )
+          continue
+        events.push({
+          id,
+          thread: message.threadId ?? null,
+          from: trigger.sender,
+          subject: (mailHeader(message, "subject") ?? "").slice(0, 500),
+          connection: trigger.connection,
+          attachments: mailFiles(message).map((f) => ({ name: f.name, part: f.part })),
+          body: mailText(message).slice(0, 8000),
+        })
+      }
+      accepted += await db.transaction(async (tx) => {
+        const [current] = await tx
+          .select()
+          .from(routines)
+          .where(eq(routines.id, plan.id))
+          .for("update")
+        if (
+          !current?.enabled ||
+          current.deletedAt ||
+          current.planVersion !== plan.planVersion ||
+          current.watchState?.content !== cursor.content
+        )
+          return 0
+        const bound = await tx.execute(
+          sql`SELECT id FROM app_connections WHERE owner_id=${owner.user_id} AND id=${trigger.connection} AND revision=${inbox.revision} AND enabled FOR SHARE`
+        )
+        if (!bound.rowCount) throw new HttpError(409, "Google 连接已变化")
+        let count = 0
+        for (const event of events) {
+          const result = await stageEvent(
+            tx,
+            plan.id,
+            owner.user_id,
+            "mail:" + event.id,
+            event,
+            now
+          )
+          if (!result.reused) count++
+        }
+        await tx
+          .update(routines)
+          .set({
+            nextWatchAt: new Date(+now + 120000),
+            watchState: { content: through, revision: inbox.revision },
+            lastError: null,
+          })
+          .where(eq(routines.id, plan.id))
+        return count
+      })
+    } catch (e) {
+      await db
+        .update(routines)
+        .set({
+          lastError:
+            e instanceof HttpError ? e.message : "邮箱同步失败，请核对连接后重试",
+          nextWatchAt: new Date(+now + 120000),
+        })
+        .where(
+          and(
+            eq(routines.id, plan.id),
+            eq(routines.planVersion, plan.planVersion),
+            eq(routines.nextWatchAt, plan.nextWatchAt!)
+          )
+        )
+    }
+  }
+  return accepted
 }

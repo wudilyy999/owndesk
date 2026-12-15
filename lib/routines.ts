@@ -16,6 +16,7 @@ import {
   type RoutineSchedule,
   type RoutineRunSnapshot,
 } from "@/db/schema"
+import { openMailbox } from "./connections"
 import { HttpError } from "@/lib/errors"
 import { assertDelegationRoster } from "@/lib/agent/roster"
 import type { ComparisonResult } from "@/lib/report-comparison"
@@ -23,6 +24,12 @@ import type { ComparisonResult } from "@/lib/report-comparison"
 export type RoutineTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 export const routineTriggerSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("webhook") }),
+  z.object({
+    kind: z.literal("mailbox"),
+    connection: z.uuid(),
+    address: z.email().max(254),
+    sender: z.email().max(254),
+  }),
   z.object({
     kind: z.literal("url_change"),
     url: z.url().refine((value) => {
@@ -203,7 +210,15 @@ export async function saveRoutine(
   ])
   if (!zone.rowCount)
     throw new HttpError(400, "The database does not support this time zone")
+  const trigger = input.eventTrigger
+  let inbox: { content: string; revision: number } | null = null
+  if (input.enabled && trigger?.kind === "mailbox") {
+    const [owner] = await db.select({ id: owners.userId }).from(owners)
+    const profile = await openMailbox(owner.id, trigger.connection, trigger.address)
+    inbox = { content: profile.historyId, revision: profile.revision }
+  }
   const save = async (tx: RoutineTransaction) => {
+    let watchState = inbox
     if (id) {
       const [old] = await tx
         .select()
@@ -213,6 +228,17 @@ export async function saveRoutine(
       if (!old) throw new HttpError(404, "Routine not found")
       if (old.planVersion !== expectedVersion)
         throw new HttpError(409, "The plan changed; refresh before editing")
+      const prior = old.eventTrigger
+      if (
+        inbox &&
+        trigger?.kind === "mailbox" &&
+        prior?.kind === "mailbox" &&
+        old.enabled &&
+        old.watchState &&
+        prior.address.toLowerCase() === trigger.address.toLowerCase() &&
+        prior.sender.toLowerCase() === trigger.sender.toLowerCase()
+      )
+        watchState = { ...inbox, content: old.watchState.content }
     }
     const nextRunAt =
       input.enabled && !input.eventTrigger ? await initialRun(input, new Date()) : null
@@ -221,9 +247,11 @@ export async function saveRoutine(
     const values = {
       ...input,
       eventTrigger: input.eventTrigger ?? null,
-      watchState: null,
+      watchState,
       nextWatchAt:
-        input.enabled && input.eventTrigger?.kind === "url_change" ? new Date() : null,
+        input.enabled && (input.eventTrigger?.kind === "url_change" || inbox)
+          ? new Date()
+          : null,
       squadId: null,
       nextRunAt,
       planVersion: id ? expectedVersion! + 1 : 1,
@@ -425,6 +453,12 @@ export async function routineOverview(ownerId: string) {
     LEFT JOIN tasks t ON t.id=rr.task_id ORDER BY rr.started_at DESC,rr.id DESC LIMIT 50`)
   return {
     ownerTimeZone: owner.timeZone,
+    mailboxes: (
+      await pool.query<{ id: string; name: string }>(
+        "SELECT id,name FROM app_connections WHERE owner_id=$1 AND kind='google' AND enabled AND tokens_cipher IS NOT NULL ORDER BY name",
+        [ownerId]
+      )
+    ).rows,
     agents: await db
       .select({ id: agents.id, name: agents.name })
       .from(agents)

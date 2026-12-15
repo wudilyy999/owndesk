@@ -1,4 +1,4 @@
-import { mail as email, mailText } from "./mail-text"
+import { mailSummary } from "./google-connection"
 import { z } from "zod"
 import { callConnection, connectionRow } from "@/lib/connections"
 import { HttpError } from "@/lib/errors"
@@ -8,6 +8,9 @@ export type LibraryDraft = {
   origin: string
   thread?: string
   connection?: string
+  messageId?: string
+  revision?: number
+  files?: z.infer<typeof mailSummary>["files"]
 }
 const calendar = z.object({
   items: z
@@ -62,15 +65,13 @@ export async function googleDrafts(
     .parse(await read("email_list", { query: query || "newer_than:7d", maxResults: 5 }))
   return Promise.all(
     listing.messages.slice(0, 5).map(async (m) => {
-      const e = email.parse(await read("email_read", { id: m.id }))
-      const header = (key: string) =>
-        e.payload?.headers?.find((h) => h.name.toLowerCase() === key)?.value
+      const e = mailSummary.parse(await read("email_read", { id: m.id }))
       return {
-        title: (header("subject") || "未命名邮件").slice(0, 180),
-        body: [header("from"), header("date"), mailText(e)]
-          .filter(Boolean)
-          .join("\n")
-          .slice(0, 4000),
+        messageId: m.id,
+        revision: row.revision,
+        files: e.files,
+        title: (e.subject || "未命名邮件").slice(0, 180),
+        body: [e.from, e.date, e.body].filter(Boolean).join("\n").slice(0, 4000),
         thread: e.threadId,
         connection: id,
         origin:
