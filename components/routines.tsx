@@ -548,7 +548,11 @@ export function Routines({ initial }: { initial: Overview }) {
           </p>
         )}
         {data.routines.map((routine) => (
-          <article key={routine.id} className="tile space-y-3 p-4">
+          <article
+            key={routine.id}
+            id={"routine-" + routine.id}
+            className="tile space-y-3 p-4"
+          >
             <h3 className="font-medium">
               {routine.name}
               <span className="ml-3 text-xs text-muted-foreground">

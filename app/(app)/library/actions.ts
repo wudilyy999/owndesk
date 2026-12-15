@@ -1,6 +1,6 @@
 "use server"
 import { pool } from "@/db"
-import { startWatch, attachSource } from "@/lib/project-tracking"
+import { startWatch, attachSource, changeWatchCompletion } from "@/lib/project-tracking"
 import { googleDrafts, type LibraryDraft } from "@/lib/library-google"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
@@ -116,6 +116,7 @@ export async function projectAction(form: FormData) {
           title: form.get("title"),
           connection: form.get("connection"),
           thread: form.get("thread"),
+          completion: form.get("completion") ?? undefined,
           due: form.get("due") || null,
           agent: form.get("agent") || null,
         })
@@ -125,6 +126,9 @@ export async function projectAction(form: FormData) {
           kind: form.get("sourceKind"),
           id: form.get("sourceId"),
         })
+        break
+      case "condition":
+        await changeWatchCompletion(userId, entry, form.get("completion"))
         break
       case "stop":
         await pool.query(

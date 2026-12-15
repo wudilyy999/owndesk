@@ -5,6 +5,14 @@ import { connectionRow, readWatchedThread } from "./connections"
 import { HttpError } from "./errors"
 import { mail, mailHeader, mailText } from "./mail-text"
 import { readSource, sourceRef } from "./library"
+import { quotedAmount, quoteKey } from "./project-facts"
+
+const completion = z.enum(["reply", "quote", "manual"])
+const waiting = {
+  reply: "等待所选邮件会话的新回复",
+  quote: "等待新回复中出现明确报价",
+  manual: "同步邮件，手动确认完成",
+}
 const threadData = z.object({ id: z.string(), messages: z.array(mail).min(1) })
 const gmailLink = (id: string) =>
   "https://mail.google.com/mail/u/0/#all/" + encodeURIComponent(id)
@@ -14,6 +22,7 @@ export async function startWatch(owner: string, raw: unknown) {
       title: z.string().trim().min(1).max(180),
       connection: z.string().min(1).max(100),
       thread: z.string().regex(/^[A-Za-z0-9_-]{1,200}$/),
+      completion: completion.default("reply"),
       due: z.iso.date().nullable(),
       agent: z.string().max(100).nullable(),
     })
@@ -35,10 +44,12 @@ export async function startWatch(owner: string, raw: unknown) {
     )
     if (!authorized.rowCount) throw new HttpError(409, "Google 连接已变化")
     const existing = await client.query(
-      "SELECT entry_id FROM library_mail_watches WHERE connection_id=$1 AND thread_id=$2",
+      "SELECT entry_id, completion FROM library_mail_watches WHERE connection_id=$1 AND thread_id=$2",
       [row.id, data.thread]
     )
     if (existing.rowCount) {
+      if (existing.rows[0].completion !== data.completion)
+        throw new HttpError(409, "此会话已有不同的完成条件，请在原项目中调整。")
       await client.query("COMMIT")
       return String(existing.rows[0].entry_id)
     }
@@ -53,12 +64,12 @@ export async function startWatch(owner: string, raw: unknown) {
     )
       throw new HttpError(404, "助手不存在")
     await client.query(
-      "INSERT INTO library_entries(id,owner_id,kind,title,body,due_date,reminder_agent) VALUES($1,$2,'followup',$3,'等待所选邮件会话的新回复',$4,$5)",
-      [id, owner, data.title, data.due, data.agent]
+      "INSERT INTO library_entries(id,owner_id,kind,title,body,due_date,reminder_agent) VALUES($1,$2,'followup',$3,$6,$4,$5)",
+      [id, owner, data.title, data.due, data.agent, waiting[data.completion]]
     )
     await client.query(
-      "INSERT INTO library_mail_watches(entry_id,connection_id,revision,thread_id,since) VALUES($1,$2,$3,$4,$5)",
-      [id, row.id, row.revision, data.thread, since]
+      "INSERT INTO library_mail_watches(entry_id,connection_id,revision,thread_id,since,completion) VALUES($1,$2,$3,$4,$5,$6)",
+      [id, row.id, row.revision, data.thread, since, data.completion]
     )
     for (const m of thread.messages.filter(
       (m) => !m.labelIds.some((l) => ["DRAFT", "TRASH", "SPAM"].includes(l))
@@ -82,6 +93,20 @@ export async function startWatch(owner: string, raw: unknown) {
     client.release()
   }
 }
+export async function changeWatchCompletion(owner: string, entry: string, raw: unknown) {
+  const mode = completion.parse(raw)
+  const result = await pool.query(
+    `WITH changed AS (
+      UPDATE library_mail_watches w SET completion=$3 FROM library_entries l
+      WHERE w.entry_id=$1 AND l.id=w.entry_id AND l.owner_id=$2 AND NOT l.done
+      RETURNING w.entry_id
+    ) UPDATE library_entries l SET updated_at=now(),body=CASE WHEN body=ANY($4::text[]) THEN $5 ELSE body END
+    FROM changed WHERE l.id=changed.entry_id AND NOT l.done`,
+    [entry, owner, mode, Object.values(waiting), waiting[mode]]
+  )
+  if (!result.rowCount) throw new HttpError(409, "跟进已结束或已停止同步")
+}
+
 export async function attachSource(owner: string, entry: string, raw: unknown) {
   const ref = sourceRef.parse(raw),
     source = await readSource(owner, ref)
@@ -145,11 +170,12 @@ export async function pollWatches(now = new Date()) {
     const c = await pool.connect()
     try {
       await c.query("BEGIN")
-      const valid = await c.query(
-        "SELECT w.entry_id FROM library_mail_watches w JOIN app_connections a ON a.id=w.connection_id AND a.revision=w.revision AND a.enabled WHERE w.entry_id=$1 AND w.revision=$2 FOR UPDATE OF w,a",
+      const valid = await c.query<{ completion: z.infer<typeof completion> }>(
+        "SELECT w.completion FROM library_mail_watches w JOIN app_connections a ON a.id=w.connection_id AND a.revision=w.revision AND a.enabled WHERE w.entry_id=$1 AND w.revision=$2 FOR UPDATE OF w,a",
         [w.entry_id, w.revision]
       )
       if (valid.rowCount) {
+        const mode = valid.rows[0].completion
         for (const m of thread.messages
           .filter(
             (m) =>
@@ -161,21 +187,54 @@ export async function pollWatches(now = new Date()) {
           )
           .sort((a, b) => Number(a.internalDate) - Number(b.internalDate))) {
           const at = new Date(Number(m.internalDate))
+          const amount = mode === "quote" ? quotedAmount(mailText(m, true)) : undefined
           const r = await c.query(
-            "INSERT INTO library_project_events(entry_id,origin,title,body,at) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING entry_id",
+            "INSERT INTO library_project_events(entry_id,origin,title,body,at,quote_amount) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING RETURNING entry_id",
             [
               w.entry_id,
               gmailLink(m.id),
               mailHeader(m, "from") || "收到回复",
               mailText(m),
               at,
+              amount ?? null,
             ]
           )
-          if (r.rowCount)
-            await c.query(
-              `WITH closed AS (UPDATE library_entries SET done=true,body=CASE WHEN body='等待所选邮件会话的新回复' THEN '已收到所选会话的新回复' ELSE body END,updated_at=now() WHERE id=$1 AND NOT done RETURNING *) INSERT INTO companion_messages(id,agent_id,role,kind,content,metadata,channel,created_at) SELECT gen_random_uuid()::text,reminder_agent,'assistant','objective_update','已收到回复：'||title,jsonb_build_object('libraryEntryId',id),'web',now() FROM closed WHERE reminder_agent IS NOT NULL`,
+          if (!r.rowCount || mode === "manual") continue
+          if (mode === "quote" && !amount) continue
+          let previous: string | undefined
+          if (amount) {
+            const {
+              rows: [latest, prior],
+            } = await c.query<{ origin: string; quote_amount: string }>(
+              "SELECT origin,quote_amount FROM library_project_events WHERE entry_id=$1 AND quote_amount IS NOT NULL ORDER BY at DESC,origin DESC LIMIT 2",
               [w.entry_id]
             )
+            if (latest.origin !== gmailLink(m.id)) continue
+            previous = prior?.quote_amount
+          }
+          const change = previous && amount && quoteKey(previous) !== quoteKey(amount)
+          const prefix = change
+            ? "报价变化（" + previous + " → " + amount + "）："
+            : amount
+              ? "已收到报价（" + amount + "）："
+              : "已收到回复："
+          await c.query(
+            `WITH closed AS (
+              UPDATE library_entries SET done=true,body=CASE WHEN body=$2 THEN $3 ELSE body END,updated_at=now()
+              WHERE id=$1 AND (NOT done OR $6) RETURNING *
+            ) INSERT INTO companion_messages(id,agent_id,role,kind,content,metadata,channel,created_at)
+            SELECT gen_random_uuid()::text,reminder_agent,'assistant','objective_update',$4||title,
+              jsonb_build_object('libraryEntryId',id,'origin',$5::text),'web',now()
+            FROM closed WHERE reminder_agent IS NOT NULL`,
+            [
+              w.entry_id,
+              waiting[mode],
+              amount ? "已收到明确报价" : "已收到所选会话的新回复",
+              prefix,
+              gmailLink(m.id),
+              !!change,
+            ]
+          )
         }
         await c.query(
           "UPDATE library_mail_watches SET last_error=NULL,last_checked=now() WHERE entry_id=$1",

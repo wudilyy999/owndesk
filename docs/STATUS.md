@@ -1,6 +1,6 @@
 # OwnDesk 当前状态
 
-更新：2026-12-07。本次交付：[文档整理 #54](https://github.com/wudilyy999/owndesk/pull/54) 与 [个人任务和自进化 #55](https://github.com/wudilyy999/owndesk/pull/55)。功能验证源码为 [d014d6b](https://github.com/wudilyy999/owndesk/commit/d014d6be7bb0dba37c104059c50a061a96cab375)，在 main / 820d741 基线上完成；后续文档更新单独检查。
+更新：2026-12-15。当前开发增量见下文。上次合并：[文档整理 #54](https://github.com/wudilyy999/owndesk/pull/54) 与 [个人任务和自进化 #55](https://github.com/wudilyy999/owndesk/pull/55)。功能验证源码为 [d014d6b](https://github.com/wudilyy999/owndesk/commit/d014d6be7bb0dba37c104059c50a061a96cab375)，在 main / 820d741 基线上完成；后续文档更新单独检查。
 
 [文档入口](README.md) · [下一步](ROADMAP.md) · [历史记录](archive/README.md)
 
@@ -8,14 +8,23 @@
 
 ## 版本与发布
 
-| 项目             | 核对结果                                 | 依据                                                |
-| ---------------- | ---------------------------------------- | --------------------------------------------------- |
-| 应用 / DBOS 协议 | `0.17.0-dev`                             | `lib/durable.ts`                                    |
-| npm 包版本       | `0.1.0`                                  | `package.json`；执行协议另列                        |
-| 业务迁移         | `0000`—`0039`，40 条                     | `db/migrations/`；最新为 `0039_optional_limits.sql` |
-| 工作站           | `owndesk-workstation:0.7.0` / protocol 6 | `lib/env.ts`、`lib/workstation.ts`                  |
-| 发布             | Alpha，公开源码；正式 Release 待发布     | 当前安装支持从源码构建                              |
-| 适用范围         | 单主人、自托管、网页与消息渠道           | 多用户团队功能未交付                                |
+| 项目             | 核对结果                                 | 依据                                              |
+| ---------------- | ---------------------------------------- | ------------------------------------------------- |
+| 应用 / DBOS 协议 | `0.17.0-dev`                             | `lib/durable.ts`                                  |
+| npm 包版本       | `0.1.0`                                  | `package.json`；执行协议另列                      |
+| 业务迁移         | `0000`—`0041`，42 条                     | `db/migrations/`；最新为 `0041_project_quote.sql` |
+| 工作站           | `owndesk-workstation:0.7.0` / protocol 6 | `lib/env.ts`、`lib/workstation.ts`                |
+| 发布             | Alpha，公开源码；正式 Release 待发布     | 当前安装支持从源码构建                            |
+| 适用范围         | 单主人、自托管、网页与消息渠道           | 多用户团队功能未交付                              |
+
+## P0 · 活动中心与条件跟进
+
+开发分支，使用见[快速开始](QUICKSTART.md#活动中心与邮件跟进)。活动中心按主人汇总待决定、持续关注和过去 24 小时完成项，按状态给出首项建议。可选每日简报由资料维护流程投递到默认网页对话。邮件跟进可选新回信、明确金额或手动完成。条件修改只影响新邮件，报价变化保留来源。
+
+- 本机 PostgreSQL 16：全新库 42 条迁移与重复执行通过；从 0039 带数据升级，4 条原邮件跟进保留 ID 和原完成条件。新库首次初始化时 Better Auth 提示待建表，迁移后复跑正常。
+- `npm run test:project-tracking`：合成 Gmail 接口、真实数据库和文件。承诺与引用保留待办，明确报价只通知一次，同价改写静默，变价新增一次通知。PDF 正文与原件读取通过。
+- `npm run test:activity`：隔离库按时区检查到期、并发、改时、跨日和停用。`npm run test:activity:ui`：先在同一 library_probe 测试库跑上述跟进测试，再启动隔离网页，使用合成主人登录，检查订阅、停用、键盘跳转、刷新保留和 390px 双语布局。
+- 真实 Gmail 账号联调仍待完成。晨报与建议依据已有状态和明确的正文规则，未验证真实外部投递。
 
 ## 已交付能力
 

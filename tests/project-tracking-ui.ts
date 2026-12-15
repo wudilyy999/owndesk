@@ -19,7 +19,7 @@ try {
   const {
     rows: [r],
   } = await pool.query(
-    "SELECT entry_id FROM library_mail_watches ORDER BY since DESC LIMIT 1"
+    "SELECT entry_id FROM library_mail_watches WHERE completion='reply' ORDER BY since DESC LIMIT 1"
   )
   assert(r)
   await page.goto(env.APP_URL + "/library?entry=" + encodeURIComponent(r.entry_id))

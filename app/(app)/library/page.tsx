@@ -1,4 +1,4 @@
-import { GoogleImport } from "@/components/library-google"
+import { GoogleImport, WatchCondition } from "@/components/library-google"
 import { listConnections } from "@/lib/connections"
 import Link from "next/link"
 import { headers } from "next/headers"
@@ -73,7 +73,7 @@ export default async function LibraryPage({
   const watch = entry
     ? (
         await pool.query(
-          "SELECT last_error,last_checked FROM library_mail_watches WHERE entry_id=$1",
+          "SELECT last_error,last_checked,completion FROM library_mail_watches WHERE entry_id=$1",
           [entry.id]
         )
       ).rows[0]
@@ -414,6 +414,21 @@ export default async function LibraryPage({
                 </div>
               ))}
             </dl>
+          )}
+          {watch && !entry.done && (
+            <form action={projectAction} className="flex flex-wrap items-center gap-3">
+              <input type="hidden" name="entry" value={entry.id} />
+              <WatchCondition key={watch.completion} value={watch.completion} />
+              <Button
+                type="submit"
+                size="sm"
+                variant="outline"
+                name="action"
+                value="condition"
+              >
+                {t("更新完成条件")}
+              </Button>
+            </form>
           )}
           {watch && (
             <form

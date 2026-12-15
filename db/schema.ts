@@ -123,6 +123,7 @@ export const libraryProjectEvents = pgTable(
       .notNull()
       .references(() => libraryEntries.id, { onDelete: "cascade" }),
     origin: text().notNull(),
+    quoteAmount: text(),
     title: text().notNull(),
     body: text().notNull(),
     at: pgTimestamp({ withTimezone: true }).notNull(),
@@ -140,6 +141,9 @@ export const libraryMailWatches = pgTable(
       .references(() => appConnections.id, { onDelete: "cascade" }),
     revision: integer().notNull(),
     threadId: text().notNull(),
+    completion: text({ enum: ["reply", "quote", "manual"] })
+      .notNull()
+      .default("reply"),
     since: pgTimestamp({ withTimezone: true }).notNull(),
     nextCheck: pgTimestamp({ withTimezone: true }).notNull().defaultNow(),
     lastError: text(),

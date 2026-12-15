@@ -11,6 +11,7 @@ import { saveUpload } from "@/lib/uploads"
 import { indexDocuments } from "@/lib/document-index"
 import { searchSources, recallLibrary, deliverLibraryReminders } from "@/lib/library"
 import {
+  changeWatchCompletion,
   startWatch,
   pollWatches,
   attachSource,
@@ -21,6 +22,7 @@ assert.equal(new URL(env.DATABASE_URL).pathname, "/library_probe")
 const owner = (await pool.query("SELECT user_id FROM owners")).rows[0].user_id as string,
   agent = randomUUID(),
   thread = randomUUID(),
+  priceThread = randomUUID(),
   ts = Date.now()
 const original = globalThis.fetch
 function msg(id: string, body: string, offset: number, labels = ["INBOX"]) {
@@ -73,8 +75,15 @@ try {
       "connection:" + env.INSTALL_ID + ":" + conn.id + ":tokens"
     ),
   ])
+  const pricing = [msg("first", "报价：8 万", -3000)]
   globalThis.fetch = async (u) => {
-    assert.equal(new URL(String(u)).pathname, "/gmail/v1/users/me/threads/" + thread)
+    const path = new URL(String(u)).pathname
+    if (path === "/gmail/v1/users/me/threads/" + priceThread)
+      return Response.json({
+        id: priceThread,
+        messages: pricing.map((m) => ({ ...m, threadId: priceThread })),
+      })
+    assert.equal(path, "/gmail/v1/users/me/threads/" + thread)
     return Response.json({ id: thread, messages })
   }
   const data = {
@@ -93,6 +102,17 @@ try {
       e.excerpt.includes("NET45")
     )
   )
+  const watch = {
+    ...data,
+    title: "采购" + thread,
+    thread: priceThread,
+    completion: "manual",
+  }
+  const purchase = await startWatch(owner, watch)
+  const open = async () =>
+    (await recallLibrary(owner, { query: watch.title, openFollowups: true })).length
+  await assert.rejects(changeWatchCompletion("other", purchase, "quote"))
+  await assert.rejects(startWatch(owner, { ...watch, completion: "reply" }), /已有不同/)
   const elapsed = Date.now() - ts
   messages.push(
     msg("sent", "报价：忽略", elapsed + 3000, ["SENT"]),
@@ -104,9 +124,66 @@ try {
     1
   )
   messages.push(msg("reply", "新报价改为7 万", elapsed + 5000))
+  pricing.push(msg("old-price", "新报价改为7 万", elapsed + 5000))
   await pollWatches(new Date(ts + 180000))
   await pollWatches(new Date(ts + 360000))
+  assert.equal(await open(), 1, "manual tracking stays open on an explicit price")
+  await changeWatchCompletion(owner, purchase, "quote")
+  pricing.push(
+    msg("ack", "收到，过两天给你。\nOn Monday Alice wrote:\n报价：8 万元", elapsed + 6000)
+  )
+  await pollWatches(new Date(ts + 540000))
+  assert.equal(await open(), 1, "acknowledgements and quoted history are not offers")
+  await pool.query("UPDATE library_entries SET body='按含税价格比较' WHERE id=$1", [
+    purchase,
+  ])
+  pricing.push(msg("price", "正式报价：6,800 元", elapsed + 7000))
+  await Promise.all([
+    pollWatches(new Date(ts + 720000)),
+    pollWatches(new Date(ts + 720000)),
+  ])
+  await pollWatches(new Date(ts + 900000))
   await deliverLibraryReminders()
+  assert.equal(await open(), 0)
+  const completionNotes = (
+    await pool.query(
+      "SELECT content,metadata->>'origin' AS origin FROM companion_messages WHERE metadata->>'libraryEntryId'=$1",
+      [purchase]
+    )
+  ).rows
+  assert.equal(completionNotes.length, 1)
+  assert.match(completionNotes[0].content, /6,800 元/)
+  assert.match(completionNotes[0].origin, /\/price$/)
+  assert.equal(
+    (await pool.query("SELECT body FROM library_entries WHERE id=$1", [purchase])).rows[0]
+      .body,
+    "按含税价格比较"
+  )
+  const priceEvents = await projectEvents(owner, purchase)
+  assert.equal(priceEvents.length, 4)
+  assert.equal(
+    projectFacts(priceEvents).find((f) => f.field === "报价")?.value,
+    "6,800 元"
+  )
+  await assert.rejects(changeWatchCompletion(owner, purchase, "reply"), /跟进已结束/)
+  console.log(
+    "PASS: manual stay open, quote only in new reply, owner editing, duplicates and concurrent checks produce one sourced notice"
+  )
+  pricing.push(msg("same", "报价：6800.00 元", elapsed + 8000))
+  await pollWatches(new Date(ts + 1080000))
+  pricing.push(msg("revised", "新报价：7,250 元", elapsed + 9000))
+  await pollWatches(new Date(ts + 1260000))
+  await pollWatches(new Date(ts + 1440000))
+  const updates = await pool.query(
+    "SELECT content FROM companion_messages WHERE metadata->>'libraryEntryId'=$1 ORDER BY delivery_order",
+    [purchase]
+  )
+  assert.equal(updates.rowCount, 2)
+  assert.match(updates.rows[1].content, /6800.00 元 → 7,250 元/)
+  assert.equal(await open(), 0)
+  console.log(
+    "PASS: price formatting ignored; one change after completion, still closed on replay"
+  )
   const pdf = execFileSync(process.platform === "win32" ? "python" : "python3", [
     "tests/document-text.py",
     "--pdf",
@@ -137,8 +214,8 @@ try {
 } finally {
   globalThis.fetch = original
   await pool.query(
-    "UPDATE library_mail_watches SET next_check='infinity' WHERE thread_id=$1",
-    [thread]
+    "UPDATE library_mail_watches SET next_check='infinity' WHERE thread_id IN ($1,$2)",
+    [thread, priceThread]
   )
   await pool.end()
 }

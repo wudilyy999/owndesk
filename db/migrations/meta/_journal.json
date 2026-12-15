@@ -281,6 +281,20 @@
       "when": 1795996800000,
       "tag": "0039_optional_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797292800000,
+      "tag": "0040_watch_completion",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797292801000,
+      "tag": "0041_project_quote",
+      "breakpoints": true
     }
   ]
 }

@@ -19,6 +19,8 @@
     "test:task:team": "tsx tests/task-team.ts",
     "test:evolution:subagents": "node --import ./tests/setup-env.mjs --import tsx tests/evolution-subagents.ts",
     "test:evolution:rebase": "tsx tests/evolution-historical-rebase.ts",
+    "test:activity": "node --import ./tests/setup-env.mjs --import tsx tests/activity.ts",
+    "test:activity:ui": "node --import ./tests/setup-env.mjs --import tsx tests/activity-ui.ts",
     "test:project-tracking": "node --import ./tests/setup-env.mjs --import tsx tests/project-tracking.ts",
     "test:library": "node --import ./tests/setup-env.mjs --import tsx tests/library-db.ts",
     "test:evolution:auto-adopt": "node --experimental-test-module-mocks --import ./tests/setup-env.mjs --import tsx tests/evolution-auto-adoption.ts",

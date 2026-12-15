@@ -183,6 +183,7 @@ export function Objectives({ initial }: { initial: Data }) {
           return (
             <article
               key={item.id}
+              id={"objective-" + item.id}
               aria-label={t("目标 {0}", item.title)}
               className="card space-y-3"
             >

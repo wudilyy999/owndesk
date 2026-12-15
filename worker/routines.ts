@@ -1,3 +1,4 @@
+import { deliverBrief } from "@/lib/activity"
 import { pollWatches } from "@/lib/project-tracking"
 import { collectWeaknesses } from "@/lib/evolution/weaknesses"
 import { indexDocuments } from "@/lib/document-index"
@@ -68,6 +69,7 @@ const libraryMaintenance = DBOS.registerWorkflow(
   async (_scheduledDate: Date, _context: unknown) => {
     await DBOS.runStep(() => pollWatches(), { name: "follow-selected-mail" })
     await DBOS.runStep(() => indexDocuments(), { name: "index-library-documents" })
+    await DBOS.runStep(() => deliverBrief(), { name: "daily-activity-brief" })
   },
   { name: "library-maintenance-v1" }
 )

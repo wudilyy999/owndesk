@@ -77,6 +77,7 @@ function Bubble({
     hasImage?: boolean
     imageId?: string
     attachments?: UploadReference[]
+    activityBrief?: boolean
     libraryEntryId?: string
     followupSourceId?: string
     taskId?: string
@@ -238,6 +239,11 @@ function Bubble({
                 }
               >
                 {t("核对原话并加入跟进")}
+              </a>
+            )}
+            {message.kind === "objective_update" && meta.activityBrief && (
+              <a href="/activity" className="block underline">
+                {t("打开活动中心")}
               </a>
             )}
             {message.kind === "objective_update" && meta.libraryEntryId && (

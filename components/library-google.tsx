@@ -6,6 +6,25 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { useT } from "@/lib/i18n/client"
 
+export function WatchCondition({ value = "reply" }: { value?: string }) {
+  const t = useT()
+  return (
+    <label className="block min-w-0 space-y-1.5 text-sm">
+      <span className="block text-muted-foreground">{t("跟进完成条件")}</span>
+      <select className="w-full" name="completion" defaultValue={value}>
+        <option value="reply">{t("收到新回复")}</option>
+        <option value="quote">{t("收到明确报价")}</option>
+        <option value="manual">{t("手动标记完成")}</option>
+      </select>
+      <span className="block text-xs text-muted-foreground">
+        {t(
+          "报价需在新回复正文中单独列明，如“报价：8 万元”或“Quote: USD 500”。附件请手动核对。"
+        )}
+      </span>
+    </label>
+  )
+}
+
 export function GoogleImport({
   connections,
   people,
@@ -95,7 +114,7 @@ export function GoogleImport({
                   </label>
                   <label className="space-y-1.5">
                     <span className="block text-muted-foreground">
-                      {t("未回复时的提醒日期")}
+                      {t("未完成时的提醒日期")}
                     </span>
                     <Input name="due" type="date" />
                   </label>
@@ -110,9 +129,12 @@ export function GoogleImport({
                       ))}
                     </select>
                   </label>
+                  <div className="sm:col-span-3">
+                    <WatchCondition />
+                  </div>
                   <p className="text-xs text-muted-foreground sm:col-span-3">
                     {t(
-                      "将此邮件会话的正文与后续回复共享给你的助手；收到新回复时结束催办。"
+                      "跟踪后，助手能看到本会话的正文和后续回复。完成跟进后仍会同步，直到你停止。"
                     )}
                   </p>
                   <div className="sm:col-span-3">

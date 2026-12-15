@@ -31,19 +31,27 @@ export const mail = z.object({
     })
     .optional(),
 })
-export function mailText(message: z.infer<typeof mail>) {
+export function mailText(message: z.infer<typeof mail>, currentOnly = false) {
   const parts: { plain: string[]; html: string[] } = { plain: [], html: [] }
   let remaining = 240000
   function visit(p: Part) {
     if (!remaining || p.filename || p.mimeType === "message/rfc822") return
     if (p.body?.data && ["text/html", "text/plain"].includes(p.mimeType || "")) {
       let value = Buffer.from(p.body.data.slice(0, 320000), "base64url").toString("utf8")
-      if (p.mimeType === "text/html")
+      if (p.mimeType === "text/html") {
+        if (currentOnly)
+          value = value
+            .split(
+              /<blockquote\b|<[^>]+(?:gmail_quote|yahoo_quoted|divRplyFwdMsg)/i,
+              1
+            )[0]
+            .replace(/<(?:br|div|p)\b[^>]*>/gi, "\n")
         value = value
           .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
           .replace(/<[^>]*>/g, " ")
           .replace(/&nbsp;/gi, " ")
           .replace(/&amp;/gi, "&")
+      }
       const target = p.mimeType === "text/plain" ? "plain" : "html"
       parts[target].push(value.slice(0, remaining))
       remaining -= Math.min(remaining, value.length)
@@ -53,7 +61,7 @@ export function mailText(message: z.infer<typeof mail>) {
   if (message.payload) visit(message.payload)
   return (
     (parts.plain.length ? parts.plain : parts.html).join("\n").trim() ||
-    message.snippet ||
+    (!currentOnly && message.snippet) ||
     ""
   ).replaceAll("\0", "")
 }

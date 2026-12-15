@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   Activity,
+  Inbox,
   BookOpen,
   Brain,
   CalendarClock,
@@ -33,6 +34,7 @@ const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
   {
     items: [
       { href: "/", label: "对话", icon: MessageCircle },
+      { href: "/activity", label: "活动中心", icon: Inbox },
       { href: "/tasks", label: "任务", icon: ListChecks },
       { href: "/room", label: "动态", icon: Activity },
     ],
