@@ -15,6 +15,12 @@ type Base = {
 }
 type Status = {
   channels: {
+    sms: Base & {
+      webhookUrl: string
+      ending?: string
+      peerEnding?: string
+      last?: string | null
+    }
     telegram: Base & { paired: boolean; usesThisCompanion: boolean }
     qq: Base & { configured: boolean; webhookUrl: string }
     wechat: Base & { connected: boolean; status: string | null }
@@ -165,7 +171,7 @@ export function Channels() {
   }, [qr, load, t])
 
   if (!status) return <p className="text-sm text-faint">{error || "…"}</p>
-  const { telegram, qq, wechat, wechat_oa } = status.channels
+  const { telegram, qq, wechat, wechat_oa, sms } = status.channels
   const bindCode = (channel: "qq" | "wechat_oa") =>
     code?.channel === channel && (
       <p className="rounded-lg bg-muted p-2 text-sm">
@@ -179,6 +185,79 @@ export function Channels() {
       <p className="text-xs text-faint">
         {t("在这些软件里聊天的是同一个助手，记忆和聊天记录都相通。")}
       </p>
+      <Card title={t("独立短信号码 · Twilio")} base={sms}>
+        <p className="text-xs break-all text-muted-foreground">
+          {t(
+            "把专用号码的短信回调设为 POST 到 {0}。只回复指定手机，费用由 Twilio 计收。",
+            sms.webhookUrl
+          )}
+        </p>
+        {sms.linked ? (
+          <>
+            <p>{t("专用号码尾号 {0} · 主人手机尾号 {1}", sms.ending, sms.peerEnding)}</p>
+            {sms.last && (
+              <p>
+                {t(
+                  "最近一条短信：{0}",
+                  t(
+                    (
+                      {
+                        sent: "服务商已受理",
+                        delivered: "已送达",
+                        failed: "发送失败",
+                        undelivered: "未送达",
+                        unknown: "结果待核对",
+                        pending: "等待发送",
+                      } as Record<string, string>
+                    )[sms.last] ?? sms.last
+                  )
+                )}
+              </p>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => void act({ action: "sms-disconnect" }, t("已断开短信号码"))}
+            >
+              {t("断开短信号码")}
+            </Button>
+          </>
+        ) : (
+          <>
+            {f("sms", "account", "Account SID")}
+            {f("sms", "token", "Auth Token", true)}
+            {f("sms", "line", t("专用短信号码（含国际区号，如 +1…）"))}
+            {f("sms", "peer", t("主人手机（含国际区号）"))}
+            <Button
+              type="button"
+              size="sm"
+              onClick={async () => {
+                const saved = await act(
+                  {
+                    action: "sms-link",
+                    values: Object.fromEntries(
+                      ["account", "token", "line", "peer"].map((k) => [
+                        k,
+                        secrets["sms." + k],
+                      ])
+                    ),
+                  },
+                  t("已绑定")
+                )
+                if (saved)
+                  setSecrets((prev) =>
+                    Object.fromEntries(
+                      Object.entries(prev).filter(([k]) => !k.startsWith("sms."))
+                    )
+                  )
+              }}
+            >
+              {t("核对并绑定号码")}
+            </Button>
+          </>
+        )}
+      </Card>
       <Card title="Telegram" base={telegram}>
         {!telegram.paired ? (
           <p className="text-xs">{t("先在上面配置并配对 Telegram 机器人。")}</p>

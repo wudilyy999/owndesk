@@ -231,6 +231,25 @@ async function deliverDue(now: Date, limit: number) {
       await hold(plan.reason)
       continue
     }
+    // Reserve a paid SMS before dispatch. A lost response or worker crash must
+    // leave a reconcilable row, never an automatic second send.
+    const sms = link.channel === "sms"
+    if (
+      sms &&
+      !(
+        await pool.query(
+          "UPDATE channel_outbox SET status='unknown' WHERE id=$1 AND status='pending' RETURNING id",
+          [row.id]
+        )
+      ).rowCount
+    )
+      continue
+    const deliveryRow = sms
+      ? and(
+          eq(channelOutbox.id, row.id),
+          sql`${channelOutbox.context}->>'smsStatus' IS NULL`
+        )
+      : eq(channelOutbox.id, row.id)
     try {
       const patch = await adapter.send(
         link,
@@ -241,13 +260,16 @@ async function deliverDue(now: Date, limit: number) {
       await db
         .update(channelOutbox)
         .set({ status: "sent", sentAt: now, lastError: null })
-        .where(eq(channelOutbox.id, row.id))
+        .where(deliveryRow)
       sent++
     } catch (error) {
       const failure =
         error instanceof ChannelSendError
           ? error
-          : new ChannelSendError((error as Error).message, { retryable: true })
+          : new ChannelSendError(
+              (error as Error).message,
+              sms ? { uncertain: true } : { retryable: true }
+            )
       if (failure.hold) {
         await hold(failure.message)
       } else if (failure.retryable && row.attempts + 1 < MAX_ATTEMPTS) {
@@ -256,19 +278,20 @@ async function deliverDue(now: Date, limit: number) {
           .set({
             attempts: row.attempts + 1,
             lastError: failure.message,
+            status: "pending",
             notBefore: new Date(now.getTime() + 5_000 * 2 ** row.attempts),
           })
-          .where(eq(channelOutbox.id, row.id))
+          .where(deliveryRow)
         blocked.add(row.linkId)
       } else {
         await db
           .update(channelOutbox)
           .set({
-            status: "failed",
+            status: failure.options.uncertain ? "unknown" : "failed",
             attempts: row.attempts + 1,
             lastError: failure.message,
           })
-          .where(eq(channelOutbox.id, row.id))
+          .where(deliveryRow)
       }
     }
   }
@@ -350,6 +373,10 @@ export async function processInbound(
       agentId: trusted.agentId,
       ownerId: trusted.ownerId,
     })
+  if (!link && inbound.channel === "sms") {
+    await finish("done")
+    return "unbound" as const
+  }
   if (!link) {
     const code = PAIR_PATTERN.exec(inbound.text)?.[1]
     const bound = code

@@ -15,7 +15,12 @@ export type OutboundItem = {
 export class ChannelSendError extends Error {
   constructor(
     message: string,
-    readonly options: { retryable?: boolean; hold?: boolean; code?: string | number } = {}
+    readonly options: {
+      retryable?: boolean
+      uncertain?: boolean
+      hold?: boolean
+      code?: string | number
+    } = {}
   ) {
     super(message)
     this.name = "ChannelSendError"

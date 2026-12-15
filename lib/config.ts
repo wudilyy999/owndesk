@@ -37,6 +37,7 @@ const integrationSettings = {
     internal: true,
   },
   // Companion channels (docs/channels.md). Nothing here is needed for the web chat.
+  "sms.account": { env: null, secret: true, internal: true },
   "qq.appId": { env: "QQ_BOT_APP_ID", internal: true },
   "qq.appSecret": { env: "QQ_BOT_APP_SECRET", secret: true, internal: true },
   "qq.apiBase": {

@@ -1791,7 +1791,7 @@ export const coviewRequests = pgTable(
 
 /* ─────────────────────── companion channels ─────────────────────── */
 
-export const channelIds = ["telegram", "qq", "wechat", "wechat_oa"] as const
+export const channelIds = ["telegram", "qq", "wechat", "wechat_oa", "sms"] as const
 export type ChannelId = (typeof channelIds)[number]
 
 // What the adapter needs to remember about one person's chat on one channel,
@@ -1878,7 +1878,9 @@ export const channelOutbox = pgTable(
     text: text().notNull(),
     // Reply context captured when it was queued (QQ msg_id, WeChat context_token)
     context: jsonb().$type<Record<string, unknown>>(),
-    status: text({ enum: ["pending", "held", "sent", "bundled", "failed", "skipped"] })
+    status: text({
+      enum: ["pending", "held", "sent", "bundled", "failed", "skipped", "unknown"],
+    })
       .notNull()
       .default("pending"),
     attempts: integer().notNull().default(0),

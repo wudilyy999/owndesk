@@ -8,6 +8,7 @@ import { getSetting, setSettings, type SettingKey } from "@/lib/config"
 import { ensureTelegramConnection } from "@/lib/telegram/state"
 import { HttpError } from "@/lib/errors"
 import { env } from "@/lib/env"
+import { smsStatus, configureSms, disconnectSms } from "./sms"
 import { adapters } from "./registry"
 import { bindChannel, createPairCode, unbindChannel } from "./pairing"
 import { pollWechatLogin, startWechatLogin, disconnectWechat } from "./wechat"
@@ -38,6 +39,10 @@ export async function channelStatus(ownerId: string, agentId: string) {
   }
   return {
     channels: {
+      sms: {
+        ...view("sms"),
+        ...(await smsStatus(links.find((l) => l.channel === "sms")?.id)),
+      },
       telegram: {
         ...view("telegram"),
         paired: !!telegram?.user_id,
@@ -70,6 +75,8 @@ export async function channelStatus(ownerId: string, agentId: string) {
 
 const text = z.string().trim().max(400)
 export const channelActionSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("sms-link"), values: z.unknown() }),
+  z.object({ action: z.literal("sms-disconnect") }),
   z.object({ action: z.literal("pair-code"), channel: z.enum(["qq", "wechat_oa"]) }),
   z.object({
     action: z.literal("unbind"),
@@ -111,6 +118,10 @@ export async function channelAction(
   input: z.infer<typeof channelActionSchema>
 ) {
   switch (input.action) {
+    case "sms-link":
+      return configureSms(ownerId, agentId, input.values)
+    case "sms-disconnect":
+      return disconnectSms(ownerId, agentId)
     case "pair-code":
       return createPairCode(ownerId, agentId)
     case "unbind":
