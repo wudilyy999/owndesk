@@ -34,12 +34,12 @@ npm run build
 
 分别创建临时 PostgreSQL 数据库，执行迁移，创建合成主人 `reader@example.test`，将同一个测试密码提供给浏览器进程的 `LIBRARY_TEST_PASS`。使用回环地址 `127.0.0.1`，测试与 Web 共用该库、端口、安装身份和成果目录。按需准备 Playwright Chromium 和文档解析器。在无真实连接、无常驻 Worker 的空闲环境中串行运行；团队用例自行启动隔离 Worker。
 
-| 隔离库          | 按需执行 `npm run` 后的脚本                                                                                                                             |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `library_probe` | `test:followup-routines` → `test:project-tracking` → `test:activity` → `test:activity:ui`；`test:pages:ui`、`test:mailbox`、`test:artifact-corrections` |
-| `team_probe`    | `test:project-team`、`test:capture:ui`、`test:voice-mobile`、`test:meetings`、`test:sms`、`test:wallet`、`test:health`、`test:device`                   |
+| 隔离库          | 按需执行 `npm run` 后的脚本                                                                                                                                                          |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `library_probe` | `test:followup-routines` → `test:google-write-replay` → `test:project-tracking` → `test:activity` → `test:activity:ui`；`test:pages:ui`、`test:mailbox`、`test:artifact-corrections` |
+| `team_probe`    | `test:project-team`、`test:capture:ui`、`test:voice-mobile`、`test:meetings`、`test:sms`、`test:wallet`、`test:health`、`test:device`                                                |
 
-在空闲 `library_probe` 先跑到期跟进用例，要求没有待同步邮件和启用中的计划。团队库先运行团队用例，再运行只验证任务入队的用例，以免消费先前的合成任务。联调环境、合成服务与设备缺口见[各阶段记录](STATUS.md#p0--活动中心与条件跟进)。
+在空闲 `library_probe` 先跑到期跟进用例，要求没有待同步邮件和启用中的计划。接着用未绑定应用连接的库检查草稿与日历写入回放。Node 24 测试模块只替代工作站健康调用，Google 请求留在本机受控服务内；`test:connections` 的附件取文需要 Python 3 和 `pdftotext`。团队库先运行团队用例，再运行只验证任务入队的用例，以免消费先前的合成任务。联调环境、合成服务与设备缺口见[各阶段记录](STATUS.md#p0--活动中心与条件跟进)。
 
 ## 实验隔离
 

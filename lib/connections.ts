@@ -40,6 +40,13 @@ const encode = (id: string, part: string, value: unknown) =>
   encryptSecret(JSON.stringify(value), binding(id, part))
 const decode = <T>(id: string, part: string, value: string) =>
   JSON.parse(decryptSecret(value, binding(id, part))) as T
+// Existing grants keep the discovered names. Built-in tools use today's input
+// schema so a defaulted field is optional even for pre-upgrade connections.
+function toolCatalog(kind: string, discovered: ConnectionTool[]) {
+  return kind === "google"
+    ? googleTools.filter((tool) => discovered.some((item) => item.name === tool.name))
+    : discovered
+}
 export async function connectionRow(ownerId: string, id: string) {
   const {
     rows: [row],
@@ -48,7 +55,7 @@ export async function connectionRow(ownerId: string, id: string) {
     [ownerId, id]
   )
   if (!row) throw new HttpError(404, "Connection not found")
-  return row
+  return { ...row, tools: toolCatalog(row.kind, row.tools) }
 }
 export async function listConnections(ownerId: string) {
   return (
@@ -56,7 +63,7 @@ export async function listConnections(ownerId: string) {
       'SELECT id,name,kind,enabled,revision,tools,tokens_cipher IS NOT NULL AS authorized,updated_at AS "updatedAt" FROM app_connections WHERE owner_id=$1 ORDER BY name,id',
       [ownerId]
     )
-  ).rows
+  ).rows.map((row) => ({ ...row, tools: toolCatalog(row.kind, row.tools) }))
 }
 export async function saveConnection(ownerId: string, raw: unknown) {
   const input = connectionInputSchema.parse(raw),
@@ -317,11 +324,11 @@ export async function connectionSnapshot(
   ownerId: string
 ): Promise<ConnectionReference[]> {
   return (
-    await pool.query<ConnectionReference>(
-      "SELECT id,name,revision,tools FROM app_connections WHERE owner_id=$1 AND enabled=true ORDER BY name,id",
+    await pool.query<ConnectionReference & { kind: string }>(
+      "SELECT id,name,kind,revision,tools FROM app_connections WHERE owner_id=$1 AND enabled=true ORDER BY name,id",
       [ownerId]
     )
-  ).rows
+  ).rows.map(({ kind, ...row }) => ({ ...row, tools: toolCatalog(kind, row.tools) }))
 }
 export function validateConnectionArguments(
   tool: ConnectionTool,

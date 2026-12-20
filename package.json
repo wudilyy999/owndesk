@@ -29,6 +29,7 @@
     "test:evolution:rebase": "tsx tests/evolution-historical-rebase.ts",
     "test:artifact-corrections": "node --import ./tests/setup-env.mjs --import tsx tests/artifact-corrections.ts",
     "test:pages:ui": "node --import ./tests/setup-env.mjs --import tsx tests/project-pages-ui.ts",
+    "test:google-write-replay": "node --experimental-test-module-mocks --import ./tests/setup-env.mjs --import tsx tests/google-write-replay.ts",
     "test:mailbox": "node --import ./tests/setup-env.mjs --import tsx tests/mailbox.ts",
     "test:followup-routines": "node --import ./tests/setup-env.mjs --import tsx tests/followup-routines.ts",
     "test:activity": "node --import ./tests/setup-env.mjs --import tsx tests/activity.ts",

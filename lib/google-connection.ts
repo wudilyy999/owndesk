@@ -16,7 +16,7 @@ const datePoint = z.union([
   }),
 ])
 const event = z
-  .object({
+  .strictObject({
     summary: z.string().min(1).max(1000),
     description: z.string().max(16000).optional(),
     start: datePoint,
@@ -32,7 +32,7 @@ const event = z
       .max(1)
       .optional(),
     attendees: z
-      .array(z.object({ email: z.email() }))
+      .array(z.strictObject({ email: z.email() }))
       .max(50)
       .optional(),
   })
@@ -45,7 +45,7 @@ const event = z
       return false
     return !e.recurrence || (!!e.start.timeZone && !!e.end.timeZone)
   }, "Use the same date type and a later end. Recurring timed events require a time zone.")
-const message = z.object({
+const message = z.strictObject({
   to: z.array(z.email()).min(1).max(50),
   subject: line,
   body: z.string().min(1).max(40000),
@@ -62,31 +62,31 @@ export const mailSummary = z.object({
   ),
 })
 const schemas = {
-  email_list: z.object({
+  email_list: z.strictObject({
     query: z.string().max(1000).optional(),
     pageToken: z.string().optional(),
     maxResults: z.number().int().min(1).max(50).default(20),
   }),
-  email_read: z.object({ id: z.string().min(1).max(200) }),
-  email_attachment: z.object({
+  email_read: z.strictObject({ id: z.string().min(1).max(200) }),
+  email_attachment: z.strictObject({
     id: z.string().min(1).max(200),
     part: z.string().min(1).max(200),
   }),
   email_draft: message,
   email_send: message,
-  calendar_list: z.object({
+  calendar_list: z.strictObject({
     calendarId: z.string().default("primary"),
     timeMin: z.iso.datetime({ offset: true }).optional(),
     timeMax: z.iso.datetime({ offset: true }).optional(),
     pageToken: z.string().optional(),
   }),
-  calendar_create: z.object({ calendarId: z.string().default("primary"), event }),
-  calendar_update: z.object({
+  calendar_create: z.strictObject({ calendarId: z.string().default("primary"), event }),
+  calendar_update: z.strictObject({
     calendarId: z.string().default("primary"),
     eventId: z.string().min(1),
     event,
   }),
-  calendar_delete: z.object({
+  calendar_delete: z.strictObject({
     calendarId: z.string().default("primary"),
     eventId: z.string().min(1),
   }),
@@ -109,7 +109,7 @@ export const googleTools: ConnectionTool[] = Object.entries(schemas).map(
   ([name, schema]) => ({
     name,
     description: descriptions[name as keyof typeof descriptions],
-    inputSchema: z.toJSONSchema(schema),
+    inputSchema: z.toJSONSchema(schema, { io: "input" }),
     readOnly: ["email_list", "email_read", "email_attachment", "calendar_list"].includes(
       name
     ),
