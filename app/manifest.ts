@@ -24,7 +24,53 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: "maskable",
       },
     ],
+    share_target: {
+      action: "/device/share",
+      method: "POST",
+      enctype: "multipart/form-data",
+      params: {
+        title: "title",
+        text: "text",
+        url: "url",
+        files: [
+          {
+            name: "files",
+            accept: [
+              ".pdf",
+              ".docx",
+              ".xlsx",
+              ".csv",
+              ".jpg",
+              ".jpeg",
+              ".png",
+              ".webp",
+              ".gif",
+            ],
+          },
+        ],
+      },
+    },
+    file_handlers: [
+      {
+        action: "/device",
+        accept: {
+          "text/csv": [".csv"],
+          "application/pdf": [".pdf"],
+          "image/png": [".png"],
+          "image/jpeg": [".jpg", ".jpeg"],
+          "image/webp": [".webp"],
+          "image/gif": [".gif"],
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [
+            ".docx",
+          ],
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
+        },
+      },
+    ],
+    launch_handler: { client_mode: "navigate-new" },
     shortcuts: [
+      { name: "活动中心 · Activity", url: "/activity" },
+      { name: "本机文件 · Device files", url: "/device" },
       {
         name: "对话 · Chat",
         url: "/companion",

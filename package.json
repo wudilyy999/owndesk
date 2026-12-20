@@ -16,6 +16,7 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
+    "test:device": "node --import ./tests/setup-env.mjs --import tsx tests/device.ts",
     "test:health": "node --import ./tests/setup-env.mjs --import tsx tests/health.ts",
     "test:wallet": "node --import ./tests/setup-env.mjs --import tsx tests/wallet.ts",
     "test:sms": "node --import ./tests/setup-env.mjs --import tsx tests/sms.ts",

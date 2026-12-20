@@ -1,6 +1,6 @@
 # OwnDesk 当前状态
 
-更新：2026-12-15。当前开发增量见下文。上次合并：[文档整理 #54](https://github.com/wudilyy999/owndesk/pull/54) 与 [个人任务和自进化 #55](https://github.com/wudilyy999/owndesk/pull/55)。功能验证源码为 [d014d6b](https://github.com/wudilyy999/owndesk/commit/d014d6be7bb0dba37c104059c50a061a96cab375)，在 main / 820d741 基线上完成；后续文档更新单独检查。
+更新：2026-12-19。当前开发增量见下文。上次合并：[文档整理 #54](https://github.com/wudilyy999/owndesk/pull/54) 与 [个人任务和自进化 #55](https://github.com/wudilyy999/owndesk/pull/55)。功能验证源码为 [d014d6b](https://github.com/wudilyy999/owndesk/commit/d014d6be7bb0dba37c104059c50a061a96cab375)，在 main / 820d741 基线上完成；后续文档更新单独检查。
 
 [文档入口](README.md) · [下一步](ROADMAP.md) · [历史记录](archive/README.md)
 
@@ -86,6 +86,8 @@
 
 **[健康记录](QUICKSTART.md#健康记录)。** 本机解析 Apple 健康导出 XML 和按日 CSV，选择一个数据来源、日期、指标，使用主人和版本绑定的密文保存。0047 已通过带数据升级、空库和重复运行。`npm run test:health` 使用合成 XML、CSV、真实 PostgreSQL 与 Chromium：两台设备独立、跨午夜重叠睡眠合计 420 分钟，重复日期被拒；保存两天的部分指标，实际提交的任务只含选定一天的步数。双语 390px、清除和旧写入拒绝通过。导出文件为受控样本，仍需真实手机导出文件联调，当前不持续读取设备传感器。
 
+**[本机文件与系统分享](QUICKSTART.md#本机文件与系统分享)。** 安装清单注册分享目标与文件打开方式。也可直接选择本机文件、连接只读目录和另存成果。`npm run test:device` 在隔离 team_probe 使用真实 Chromium、服务工作线程、浏览器私有文件系统、数据库与 DBOS。模拟系统文件选择器与打开事件，验证目录只读第一层、断开清空、实际表单分享交办前零上传、入队附件与保存副本字节相同、重新打开无旧草稿、英文 390px。真实系统菜单注册与原生目录选择器待设备联调。
+
 ## 已交付能力
 
 | 能力               | 当前行为                                                                 | 合并与说明                                                                                                                                                       |
@@ -148,7 +150,11 @@
 | [插件运行层](evidence/agent-zero-runtime.json)          | 5 个固定原插件、9 次操作、并发依赖准备和离线复用                                                                                  |
 | [插件宿主服务](evidence/agent-zero-host-services.json)  | 原模型摘要、记忆、子代理、Todo 面板、后台恢复、依赖与备份；云模型调用和真实外部账号为 0                                           |
 
-最近一次功能门槛为 [PR #55](https://github.com/wudilyy999/owndesk/pull/55)：Linux 单元 **247 通过 / 0 失败**，类型检查通过，lint **0 错误 / 88 条既有警告**，格式与构建通过。具体检查来源见[精选证据](evidence/personal-evolution.json)；后续改动按影响运行检查。
+P0—P7 开发分支整合检查：Ubuntu 22.04 临时目录、LF 源码、Node 24.20.0、Git 2.56.1。**253 项单元通过，0 失败，0 跳过**；类型检查、全仓格式通过，lint 0 错误、88 条警告，告警行均在本次新增行之外。Next.js 正式构建 40.5 秒，42 个静态页面生成完成。构建使用占位配置，Better Auth 提示数据库不可达；另有 5 条来自原有动态文件访问的追踪警告。实际登录、读写与迁移见各项 PostgreSQL 实测。
+
+Windows 首轮 246/253：Python `geteuid` 两项、CRLF 两项、POSIX 权限两项、符号链接权限一项。Linux 首轮 252/253，Git 2.34.1 不支持工作区合并参数；仅为测试进程更换 Git 后原套件全部通过。参见[开发检查](DEVELOPMENT-TESTS.md#单元与源码检查)。
+
+上次合并的功能门槛为 [PR #55](https://github.com/wudilyy999/owndesk/pull/55)：Linux 单元 **247 通过 / 0 失败**，类型检查通过，lint **0 错误 / 88 条既有警告**，格式与构建通过。具体检查来源见[精选证据](evidence/personal-evolution.json)；后续改动按影响运行检查。
 
 ## 验证尚未覆盖的环境
 

@@ -25,8 +25,52 @@ self.addEventListener("activate", (event) => {
   )
 })
 
+// One-use handoff from the operating system. Keep shared content only in this
+// worker's memory. The URL and server never receive the text or files at this step.
+const shares = new Map()
+async function receiveShare(request) {
+  const next = new URL("/device", self.location.origin)
+  const data = await request.formData()
+  const files = data.getAll("files").filter((file) => file instanceof File && file.name)
+  const text = ["title", "text", "url"]
+    .map((k) => data.get(k))
+    .filter((v) => typeof v === "string" && v.trim())
+    .join("\n")
+  if (
+    files.length > 8 ||
+    files.some((f) => f.size > 20 * 1024 * 1024) ||
+    text.length > 8000 ||
+    (!text && !files.length)
+  ) {
+    next.hash = "invalid"
+    return Response.redirect(next.href, 303)
+  }
+  const key = crypto.randomUUID()
+  shares.set(key, { text, files, until: Date.now() + 120000 })
+  setTimeout(() => shares.delete(key), 120000)
+  next.hash = "share=" + key
+  return Response.redirect(next.href, 303)
+}
+self.addEventListener("message", (e) => {
+  if (e.data?.type !== "device-share" || !e.ports[0] || !e.source?.url) return
+  const url = new URL(e.source.url)
+  if (url.origin !== self.location.origin || url.pathname !== "/device") return
+  const key = e.data.key,
+    item = shares.get(key)
+  shares.delete(key)
+  e.ports[0].postMessage(item && Date.now() < item.until ? item : null)
+})
+
 self.addEventListener("fetch", (event) => {
   const request = event.request
+  if (
+    request.mode === "navigate" &&
+    request.method === "POST" &&
+    request.url === self.location.origin + "/device/share"
+  ) {
+    event.respondWith(receiveShare(request))
+    return
+  }
   // Only page loads fall back to the offline page; everything else goes straight to the network
   if (request.mode !== "navigate") return
   event.respondWith(fetch(request).catch(() => caches.match(OFFLINE)))

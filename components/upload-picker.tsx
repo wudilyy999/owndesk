@@ -4,6 +4,20 @@ import { Paperclip } from "lucide-react"
 import type { UploadReference } from "@/lib/uploads"
 import { translateMessage, useT } from "@/lib/i18n/client"
 
+export async function uploadTaskFile(
+  agentId: string,
+  file: File
+): Promise<UploadReference> {
+  const form = new FormData()
+  form.set("file", file)
+  const response = await fetch(`/api/uploads?agentId=${encodeURIComponent(agentId)}`, {
+    method: "POST",
+    body: form,
+  })
+  const result = await response.json()
+  if (!response.ok) throw new Error(translateMessage(result.error))
+  return result
+}
 export function UploadPicker({
   agentId,
   files,
@@ -46,14 +60,7 @@ export function UploadPicker({
           const uploaded = [...files]
           try {
             for (const file of selected) {
-              const form = new FormData()
-              form.set("file", file)
-              const response = await fetch(
-                `/api/uploads?agentId=${encodeURIComponent(agentId)}`,
-                { method: "POST", body: form }
-              )
-              const result = await response.json()
-              if (!response.ok) throw new Error(translateMessage(result.error))
+              const result = await uploadTaskFile(agentId, file)
               uploaded.push(result)
               onChange([...uploaded])
             }

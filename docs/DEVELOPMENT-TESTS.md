@@ -18,6 +18,8 @@
 
 ## 单元与源码检查
 
+完整套件使用 Linux 文件系统、LF 源码、Node 24.20.0 或兼容版本、Python 3 和支持 `git merge-tree --write-tree --name-only --no-messages` 的 Git（已验 2.56.1）。Windows 上可在单个隔离 WSL 发行版内检出并执行 `npm ci`。直接从 Windows 挂载目录运行会受到换行、权限、链接和 Python 平台接口影响。
+
 ```sh
 npm test
 npm run typecheck
@@ -27,6 +29,17 @@ npm run build
 ```
 
 `npm test` 运行 `tests/*.test.ts`，使用 `tests/setup-env.mjs` 提供必要占位环境；其余 `test:*` 按各自脚本要求准备独立 PostgreSQL、Docker、浏览器及部分模型服务。源码检查与真实模型效果分别记录。
+
+## 个人助手的定向复验
+
+分别创建临时 PostgreSQL 数据库，执行迁移，创建合成主人 `reader@example.test`，将同一个测试密码提供给浏览器进程的 `LIBRARY_TEST_PASS`。使用回环地址 `127.0.0.1`，测试与 Web 共用该库、端口、安装身份和成果目录。按需准备 Playwright Chromium 和文档解析器。在无真实连接、无常驻 Worker 的空闲环境中串行运行；团队用例自行启动隔离 Worker。
+
+| 隔离库          | 按需执行 `npm run` 后的脚本                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `library_probe` | `test:project-tracking` → `test:activity` → `test:activity:ui`；`test:pages:ui`、`test:mailbox`、`test:artifact-corrections`          |
+| `team_probe`    | `test:project-team`、`test:capture:ui`、`test:voice-mobile`、`test:meetings`、`test:sms`、`test:wallet`、`test:health`、`test:device` |
+
+先在空库运行团队用例，再运行只验证任务入队的用例，以免消费先前的合成任务。联调环境、合成服务与设备缺口见[各阶段记录](STATUS.md#p0--活动中心与条件跟进)。
 
 ## 实验隔离
 

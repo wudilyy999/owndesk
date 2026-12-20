@@ -1,10 +1,10 @@
 # 换一台电脑继续开发
 
-更新：2026-12-03。本仓库包含当前源码、锁定依赖、数据库迁移、Docker 构建文件、测试、设计文档与脱敏文字报告。新电脑使用独立配置和数据库；当前版本与后续计划见[路线图](ROADMAP.md)。
+更新：2026-12-19。本仓库包含当前源码、锁定依赖、数据库迁移、Docker 构建文件、测试、设计文档与脱敏文字报告。新电脑使用独立配置和数据库；当前版本与后续计划见[路线图](ROADMAP.md)。
 
 ## 1. 获取工程与依赖
 
-先安装 Node.js 24、Git、Docker，并准备 PostgreSQL 16。macOS 可使用 Docker Desktop 或自己的 Colima；Windows 可使用 Docker Desktop 的 Linux 容器环境。不同 CPU 架构分别重新构建镜像，已有实验不代表跨架构恢复已经通过。
+先安装 Node.js 24.20.0、支持 `merge-tree --write-tree` 的 Git（见[复验环境](DEVELOPMENT-TESTS.md#单元与源码检查)）、Docker，并准备 PostgreSQL 16。macOS 可使用 Docker Desktop 或自己的 Colima；Windows 可使用 Docker Desktop 的 Linux 容器环境。不同 CPU 架构分别重新构建镜像，已有实验不代表跨架构恢复已经通过。
 
 ```sh
 gh auth login
@@ -77,7 +77,7 @@ Linux 私有服务器的 Compose、HTTPS 与网络配置见 [部署说明](../de
 4. `docs/AT-SPI-MIGRATION.md`：Linux 原生控件与视觉能力。
 5. `docs/MANUALS.md`、`docs/design/`：操作手册与详细设计。
 
-常用桌面软件与统一执行内核、子代理、Full Access 已合入。后续按[路线图](ROADMAP.md)处理真实环境、个人留出任务集和更多质量验证。
+常用桌面软件与统一执行内核、子代理、Full Access 已合入。P0—P7 进度和真实账号、设备联调缺口见[路线图](ROADMAP.md)和[开发检查](DEVELOPMENT-TESTS.md#个人助手的定向复验)。
 
 按改动范围运行定向检查。真实模型验收会产生费用，历史报告中的授权仅属于当时任务。部分集成测试依赖专用测试数据库、`data/dev-owner.json` 或旧实验数据；这些私有数据没有上传，不要直接在日常数据库运行整套集成测试。
 
