@@ -28,7 +28,13 @@ const statusLabels: Record<string, string> = {
   skipped: "已跳过",
 }
 
-export function Routines({ initial }: { initial: Overview }) {
+export function Routines({
+  initial,
+  followup,
+}: {
+  initial: Overview
+  followup?: string
+}) {
   const t = useT()
   const locale = useLocale()
 
@@ -47,7 +53,27 @@ export function Routines({ initial }: { initial: Overview }) {
     budget: {},
     delegateAgentIds: [],
   }
-  const [draft, setDraft] = useState<RoutinePlan>(empty)
+  const [draft, setDraft] = useState<RoutinePlan>(() => {
+    if (!followup) return empty
+    const entry = initial.followups.find((f) => f.id === followup)
+    return {
+      ...empty,
+      name: entry?.title.slice(0, 60) ?? "",
+      prompt: t("根据当前进展起草一条跟进消息，交给我查看。"),
+      eventTrigger: { kind: "followup_due", entryId: entry?.id ?? "", time: "09:00" },
+    }
+  })
+  const due = draft.eventTrigger?.kind === "followup_due" ? draft.eventTrigger : null
+  const conditionLabel = (key: string) =>
+    t(
+      key === "quote"
+        ? "等待明确报价"
+        : key === "reply"
+          ? "等待新回复"
+          : key === "manual"
+            ? "等待手动完成"
+            : "等待完成"
+    )
   const mailbox = draft.eventTrigger?.kind === "mailbox" ? draft.eventTrigger : null
   const [editing, setEditing] = useState<{ id: string; version: number } | null>(null)
   const [busy, setBusy] = useState(false),
@@ -213,29 +239,72 @@ export function Routines({ initial }: { initial: Overview }) {
                   "eventTrigger",
                   event.target.value === "time"
                     ? null
-                    : event.target.value === "mailbox"
-                      ? {
-                          kind: "mailbox",
-                          connection: data.mailboxes[0]?.id ?? "",
-                          address: "",
-                          sender: "",
-                        }
-                      : event.target.value === "webhook"
-                        ? { kind: "webhook" }
-                        : {
-                            kind: "url_change",
-                            url: "https://example.com",
-                            everyMinutes: 5,
+                    : event.target.value === "followup_due"
+                      ? { kind: "followup_due", entryId: "", time: "09:00" }
+                      : event.target.value === "mailbox"
+                        ? {
+                            kind: "mailbox",
+                            connection: data.mailboxes[0]?.id ?? "",
+                            address: "",
+                            sender: "",
                           }
+                        : event.target.value === "webhook"
+                          ? { kind: "webhook" }
+                          : {
+                              kind: "url_change",
+                              url: "https://example.com",
+                              everyMinutes: 5,
+                            }
                 )
               }
             >
               <option value="time">{t("按时间")}</option>
               <option value="url_change">{t("网页内容变化")}</option>
+              <option value="followup_due">{t("跟进到期仍未完成")}</option>
               <option value="mailbox">{t("专用邮箱收到新邮件")}</option>
               <option value="webhook">{t("外部事件")}</option>
             </select>
           </label>
+          {due && (
+            <>
+              <label className="min-w-0 space-y-2">
+                {t("跟进事项")}
+                <select
+                  aria-label={t("跟进事项")}
+                  required
+                  className={selectClass + " w-full min-w-0"}
+                  value={due.entryId}
+                  onChange={(e) =>
+                    set("eventTrigger", { ...due, entryId: e.target.value })
+                  }
+                >
+                  <option value="">{t("请选择有到期日期的未完成跟进")}</option>
+                  {data.followups.map((f) => (
+                    <option value={f.id} key={f.id}>
+                      {f.due} · {f.title} · {conditionLabel(f.condition)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block space-y-2">
+                {t("检查时间（{0}）", draft.timeZone)}
+                <Input
+                  type="time"
+                  required
+                  value={due.time}
+                  onChange={(e) => set("eventTrigger", { ...due, time: e.target.value })}
+                />
+              </label>
+              <p className="text-sm text-muted-foreground sm:col-span-3">
+                {t(
+                  "到期后仍未完成，才把标题和备注交给助手。每个到期日执行一次。关联邮件会先等同步成功。"
+                )}{" "}
+                <Link href="/library?view=open" className="underline">
+                  {t("管理跟进")}
+                </Link>
+              </p>
+            </>
+          )}
           {mailbox && (
             <>
               <label className="block space-y-2">
@@ -642,7 +711,14 @@ export function Routines({ initial }: { initial: Overview }) {
             <div className="text-sm text-muted-foreground">
               {!routine.eventTrigger &&
                 t("下次：{0}", date(routine.nextRunAt, routine.timeZone))}
-              {routine.eventTrigger && (
+              {routine.eventTrigger?.kind === "followup_due" && (
+                <FollowupStatus
+                  data={data}
+                  plan={routine}
+                  trigger={routine.eventTrigger}
+                />
+              )}
+              {routine.eventTrigger && routine.eventTrigger.kind !== "followup_due" && (
                 <p className="text-xs">
                   {routine.eventTrigger.kind === "mailbox"
                     ? t(
@@ -707,41 +783,43 @@ export function Routines({ initial }: { initial: Overview }) {
               >
                 {routine.enabled ? t("暂停") : t("启用")} {routine.name}
               </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={busy}
-                onClick={async () => {
-                  const key = `personal-agent:routine-run:${routine.id}`
-                  try {
-                    let requestId = sessionStorage.getItem(key)
-                    if (!requestId) {
-                      requestId = crypto.randomUUID()
-                      sessionStorage.setItem(key, requestId)
-                    }
-                    if (
-                      await mutate({
-                        action: "run",
-                        id: routine.id,
-                        version: routine.planVersion,
-                        requestId,
-                      })
-                    ) {
-                      setMessage(t("已受理。工作站忙时等待排队，可在历史中打开任务。"))
-                      sessionStorage.removeItem(key)
-                    }
-                  } catch (error) {
-                    setError(
-                      t(
-                        "请求键存储失败，请先核对运行历史：{0}",
-                        error instanceof Error ? error.message : String(error)
+              {routine.eventTrigger?.kind !== "followup_due" && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={async () => {
+                    const key = `personal-agent:routine-run:${routine.id}`
+                    try {
+                      let requestId = sessionStorage.getItem(key)
+                      if (!requestId) {
+                        requestId = crypto.randomUUID()
+                        sessionStorage.setItem(key, requestId)
+                      }
+                      if (
+                        await mutate({
+                          action: "run",
+                          id: routine.id,
+                          version: routine.planVersion,
+                          requestId,
+                        })
+                      ) {
+                        setMessage(t("已受理。工作站忙时等待排队，可在历史中打开任务。"))
+                        sessionStorage.removeItem(key)
+                      }
+                    } catch (error) {
+                      setError(
+                        t(
+                          "请求键存储失败，请先核对运行历史：{0}",
+                          error instanceof Error ? error.message : String(error)
+                        )
                       )
-                    )
-                  }
-                }}
-              >
-                {t("立即运行 {0}", routine.name)}
-              </Button>
+                    }
+                  }}
+                >
+                  {t("立即运行 {0}", routine.name)}
+                </Button>
+              )}
               <Button
                 size="sm"
                 variant="ghost"
@@ -800,11 +878,20 @@ export function Routines({ initial }: { initial: Overview }) {
             <div className="flex flex-wrap justify-between gap-2">
               <p>
                 {run.name} · v{run.plan_version ?? t("旧版")} ·{" "}
-                {run.trigger === "manual"
-                  ? t("手动")
-                  : run.trigger === "event"
-                    ? t("外部事件")
-                    : t("定时")}
+                {run.followup_id ? (
+                  <Link
+                    href={"/library?entry=" + encodeURIComponent(run.followup_id)}
+                    className="underline"
+                  >
+                    {t("到期自动跟进")}
+                  </Link>
+                ) : run.trigger === "manual" ? (
+                  t("手动")
+                ) : run.trigger === "event" ? (
+                  t("外部事件")
+                ) : (
+                  t("定时")
+                )}
               </p>
               <p>
                 {t(
@@ -827,7 +914,7 @@ export function Routines({ initial }: { initial: Overview }) {
             {run.comparison && <ReportComparison result={run.comparison} />}
             {run.task_id && (
               <Link
-                href={`/?task=${encodeURIComponent(run.task_id)}`}
+                href={`/tasks?task=${encodeURIComponent(run.task_id)}`}
                 className="underline underline-offset-4"
               >
                 {t("打开任务")}
@@ -837,5 +924,32 @@ export function Routines({ initial }: { initial: Overview }) {
         ))}
       </section>
     </PageLayout>
+  )
+}
+
+function FollowupStatus({
+  data,
+  plan,
+  trigger,
+}: {
+  data: Overview
+  plan: Overview["routines"][number]
+  trigger: Extract<RoutinePlan["eventTrigger"], { kind: "followup_due" }>
+}) {
+  const t = useT()
+  const entry = data.followups.find((f) => f.id === trigger.entryId)
+  if (!entry) return <p>{t("跟进已结束或未设日期，计划不触发。")}</p>
+  return (
+    <p className="[overflow-wrap:anywhere]">
+      <Link className="underline" href={"/library?entry=" + encodeURIComponent(entry.id)}>
+        {entry.title}
+      </Link>
+      {" · "}
+      {entry.due} {trigger.time}
+      {" · "}
+      {plan.enabled && plan.followupCondition !== entry.condition
+        ? t("完成条件已变，请检查后重新保存计划。")
+        : t("跟进到期仍未完成")}
+    </p>
   )
 }

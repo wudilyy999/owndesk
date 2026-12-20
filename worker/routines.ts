@@ -10,7 +10,11 @@ import { db, pool } from "@/db"
 import { routineRuns } from "@/db/schema"
 import { HttpError } from "@/lib/errors"
 import { companionTick } from "@/lib/companion/tick"
-import { stageChangedRoutines, stageMailboxRoutines } from "@/lib/routine-events"
+import {
+  stageChangedRoutines,
+  stageMailboxRoutines,
+  stageFollowupRoutines,
+} from "@/lib/routine-events"
 import { advanceObjectives } from "@/lib/objectives"
 import { stageDueRoutines } from "@/lib/routines"
 import { submitTask } from "@/lib/tasks"
@@ -75,6 +79,7 @@ const libraryMaintenance = DBOS.registerWorkflow(
     await DBOS.runStep(() => monitorCorrections(), {
       name: "observe-artifact-corrections",
     })
+    await DBOS.runStep(() => stageFollowupRoutines(), { name: "followup-deadlines" })
   },
   { name: "library-maintenance-v1" }
 )

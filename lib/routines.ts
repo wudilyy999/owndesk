@@ -25,6 +25,11 @@ export type RoutineTransaction = Parameters<Parameters<typeof db.transaction>[0]
 export const routineTriggerSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("webhook") }),
   z.object({
+    kind: z.literal("followup_due"),
+    entryId: z.string().min(1).max(100),
+    time: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
+  }),
+  z.object({
     kind: z.literal("mailbox"),
     connection: z.uuid(),
     address: z.email().max(254),
@@ -240,6 +245,24 @@ export async function saveRoutine(
       )
         watchState = { ...inbox, content: old.watchState.content }
     }
+    if (input.enabled && trigger?.kind === "followup_due") {
+      const {
+        rows: [entry],
+      } = await tx.execute<{ condition: string }>(sql`
+        SELECT coalesce(w.completion,'open') AS condition FROM library_entries l
+        JOIN owners o ON o.user_id=l.owner_id LEFT JOIN library_mail_watches w ON w.entry_id=l.id
+        WHERE l.id=${trigger.entryId} AND l.kind='followup' AND NOT l.done AND l.due_date IS NOT NULL
+        FOR UPDATE OF l`)
+      if (!entry) throw new HttpError(409, "请选择有到期日期的未完成跟进")
+      const active =
+        await tx.execute(sql`SELECT 1 FROM routines WHERE enabled AND deleted_at IS NULL
+        AND event_trigger->>'kind'='followup_due' AND event_trigger->>'entryId'=${trigger.entryId}
+        AND id<>${id ?? ""}`)
+      if (active.rowCount) throw new HttpError(409, "此跟进已有自动计划，请编辑原计划")
+      // A disconnected mailbox or a changed completion condition must not turn a
+      // conditional action into an unconditional one.
+      watchState = { content: entry.condition, revision: 1 }
+    }
     const nextRunAt =
       input.enabled && !input.eventTrigger ? await initialRun(input, new Date()) : null
     if (input.enabled && !input.eventTrigger && !nextRunAt)
@@ -330,6 +353,8 @@ export async function runRoutineNow(
     if (routine.deletedAt) throw new HttpError(404, "Routine was removed")
     if (routine.planVersion !== expectedVersion)
       throw new HttpError(409, "The plan changed; refresh before running it")
+    if (routine.eventTrigger?.kind === "followup_due")
+      throw new HttpError(409, "到期计划只在跟进条件满足时运行")
     const due = new Date()
     const snapshot = await freezeRoutine(routine, ownerId, due, key)
     const [run] = await tx
@@ -436,6 +461,7 @@ export async function routineOverview(ownerId: string) {
     routine_id: string
     plan_version: number | null
     trigger: string
+    followup_id: string | null
     status: string
     detail: string | null
     due_at: Date | null
@@ -448,11 +474,21 @@ export async function routineOverview(ownerId: string) {
     comparison: ComparisonResult | null
   }>(`SELECT rr.id,rr.routine_id,rr.plan_version,rr.trigger,rr.status,
     rr.detail,rr.due_at,rr.started_at,rr.task_id, t.status AS task_status,r.name,
+    CASE WHEN starts_with(rr.request_key,'routine:'||rr.routine_id||':event:followup:') THEN rr.snapshot->'eventData'->>'entryId' END AS followup_id,
     rr.snapshot->>'timeZone' AS time_zone,rr.snapshot->'range' AS range,t.result->'comparison' AS comparison
     FROM routine_runs rr JOIN routines r ON r.id=rr.routine_id
     LEFT JOIN tasks t ON t.id=rr.task_id ORDER BY rr.started_at DESC,rr.id DESC LIMIT 50`)
   return {
     ownerTimeZone: owner.timeZone,
+    followups: (
+      await pool.query<{ id: string; title: string; due: string; condition: string }>(
+        `SELECT l.id,l.title,l.due_date::text AS due,coalesce(w.completion,'open') AS condition
+       FROM library_entries l LEFT JOIN library_mail_watches w ON w.entry_id=l.id
+       WHERE l.owner_id=$1 AND l.kind='followup' AND NOT l.done AND l.due_date IS NOT NULL
+       ORDER BY l.due_date,l.title,l.id`,
+        [ownerId]
+      )
+    ).rows,
     mailboxes: (
       await pool.query<{ id: string; name: string }>(
         "SELECT id,name FROM app_connections WHERE owner_id=$1 AND kind='google' AND enabled AND tokens_cipher IS NOT NULL ORDER BY name",
@@ -466,6 +502,10 @@ export async function routineOverview(ownerId: string) {
     routines: plans.map(({ routine, agentName }) => ({
       ...routine,
       webhookCipher: undefined,
+      followupCondition:
+        routine.eventTrigger?.kind === "followup_due"
+          ? routine.watchState?.content
+          : undefined,
       watchState: undefined,
       agentName,
       createdAt: routine.createdAt.toISOString(),

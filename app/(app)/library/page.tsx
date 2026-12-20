@@ -70,6 +70,15 @@ export default async function LibraryPage({
     : []
   if (arg("entry") && !entry) notFound()
   const events = entry ? await projectEvents(owner.userId, entry.id) : []
+  const deadlinePlan =
+    entry?.kind === "followup" && entry.dueDate && !entry.done
+      ? (
+          await pool.query<{ id: string }>(
+            "SELECT id FROM routines WHERE enabled AND deleted_at IS NULL AND event_trigger->>'kind'='followup_due' AND event_trigger->>'entryId'=$1",
+            [entry.id]
+          )
+        ).rows[0]
+      : undefined
   const watch = entry
     ? (
         await pool.query(
@@ -357,6 +366,18 @@ export default async function LibraryPage({
           )}
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit">{t("保存")}</Button>
+            {entry?.kind === "followup" && entry.dueDate && !entry.done && (
+              <Link
+                className={link}
+                href={
+                  deadlinePlan
+                    ? "/routines#routine-" + encodeURIComponent(deadlinePlan.id)
+                    : "/routines?followup=" + encodeURIComponent(entry.id)
+                }
+              >
+                {deadlinePlan ? t("查看自动跟进计划") : t("设置到期自动跟进")}
+              </Link>
+            )}
             {entry?.sourceKind && entry.sourceId && (
               <Link className={link} href={srcUrl(entry.sourceKind, entry.sourceId)}>
                 {t("查看原始出处")}

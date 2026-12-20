@@ -39,6 +39,15 @@ try {
     schedule: { kind: "daily", time: "09:00" },
     timeZone: "Asia/Shanghai",
   })
+  const conditional = await saveRoutine({
+    agentId: agent,
+    name: "Deadline",
+    prompt: "Follow up",
+    enabled: false,
+    schedule: { kind: "daily", time: "09:00" },
+    timeZone: "Asia/Shanghai",
+    eventTrigger: { kind: "followup_due", entryId: entry.id, time: "09:00" },
+  })
   await addPrice("5,000 元", 1)
   await pool.query(
     `INSERT INTO library_project_events(entry_id,origin,title,body,at) SELECT $1,'https://example.test/note/'||n,'其他回复','收到',now()+n*interval '1 hour' FROM generate_series(2,16) n`,
@@ -66,6 +75,22 @@ try {
   assert.deepEqual(await pageRows("someone-else", id), [])
   await assert.rejects(
     updatePage("someone-else", { page: id, action: "delete", revision: 2 })
+  )
+  await assert.rejects(
+    updatePage(owner, {
+      page: id,
+      action: "edit",
+      revision: 2,
+      title,
+      routine: conditional.id,
+    }),
+    /不可手动运行/
+  )
+  assert.equal(
+    await page
+      .locator('select[name=routine] option[value="' + conditional.id + '"]')
+      .count(),
+    0
   )
   const other = await page.context().newPage()
   await other.goto(url)

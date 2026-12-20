@@ -591,7 +591,7 @@ async function chatTurn(
     const tools = {
       manage_routine: tool({
         description:
-          "管理这个助手的自动化。用户要求创建、修改、暂停、恢复、删除时调用；先 list 获取 ID 和版本。创建/修改明确名称、工作、时间与启用状态；eventTrigger 可设置 webhook 或网页变化。用户只问现有计划时使用 list。",
+          "管理这个助手的自动化。用户要求创建、修改、暂停、恢复、删除时调用；先 list 获取 ID 和版本。创建/修改明确名称、工作、时间与启用状态；eventTrigger 可设置 webhook、网页变化、专用邮箱或跟进到期仍未完成（followup_due，entryId 从用户指定的资料库链接取，time 为当地 HH:mm，缺少目标时先问清楚）。用户只问现有计划时使用 list。",
         inputSchema: chatRoutineSchema,
         execute: async (command, options) => {
           if (readOnly && command.action !== "list") return frozen

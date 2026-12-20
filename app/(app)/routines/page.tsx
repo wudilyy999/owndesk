@@ -5,7 +5,11 @@ import { HttpError } from "@/lib/errors"
 import { routineOverview } from "@/lib/routines"
 import { Routines } from "@/components/routines"
 
-export default async function RoutinesPage() {
+export default async function RoutinesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ followup?: string }>
+}) {
   let owner
   try {
     owner = await requireOwner(await headers())
@@ -13,5 +17,12 @@ export default async function RoutinesPage() {
     if (error instanceof HttpError && error.status === 401) redirect("/login")
     throw error
   }
-  return <Routines initial={await routineOverview(owner.userId)} />
+  const { followup } = await searchParams
+  return (
+    <Routines
+      key={followup}
+      followup={followup}
+      initial={await routineOverview(owner.userId)}
+    />
+  )
 }

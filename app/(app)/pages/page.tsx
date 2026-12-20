@@ -3,12 +3,12 @@ import { randomUUID } from "node:crypto"
 import { headers } from "next/headers"
 import { notFound, redirect } from "next/navigation"
 import Link from "next/link"
-import { and, desc, eq, isNull } from "drizzle-orm"
+import { and, desc, eq } from "drizzle-orm"
 import { db } from "@/db"
 import { projectPages, libraryEntries, routines } from "@/db/schema"
 import { requireOwner } from "@/lib/auth"
 import { HttpError } from "@/lib/errors"
-import { pageRows } from "@/lib/project-pages"
+import { pageRows, pageRoutine } from "@/lib/project-pages"
 import { getT, getLocale } from "@/lib/i18n/server"
 import { PageLayout, EmptyState } from "@/components/page-header"
 import { Input } from "@/components/ui/input"
@@ -90,7 +90,7 @@ export default async function Pages({
     db
       .select({ id: routines.id, name: routines.name, version: routines.planVersion })
       .from(routines)
-      .where(isNull(routines.deletedAt))
+      .where(pageRoutine)
       .orderBy(routines.name),
   ])
   const plan = plans.find((r) => r.id === page.routineId)

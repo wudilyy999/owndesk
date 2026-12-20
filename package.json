@@ -30,6 +30,7 @@
     "test:artifact-corrections": "node --import ./tests/setup-env.mjs --import tsx tests/artifact-corrections.ts",
     "test:pages:ui": "node --import ./tests/setup-env.mjs --import tsx tests/project-pages-ui.ts",
     "test:mailbox": "node --import ./tests/setup-env.mjs --import tsx tests/mailbox.ts",
+    "test:followup-routines": "node --import ./tests/setup-env.mjs --import tsx tests/followup-routines.ts",
     "test:activity": "node --import ./tests/setup-env.mjs --import tsx tests/activity.ts",
     "test:activity:ui": "node --import ./tests/setup-env.mjs --import tsx tests/activity-ui.ts",
     "test:project-tracking": "node --import ./tests/setup-env.mjs --import tsx tests/project-tracking.ts",

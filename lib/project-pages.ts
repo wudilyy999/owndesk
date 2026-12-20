@@ -4,6 +4,11 @@ import { db, pool } from "@/db"
 import { projectPages, projectPageRows, libraryEntries, routines } from "@/db/schema"
 import { HttpError } from "./errors"
 
+export const pageRoutine = and(
+  isNull(routines.deletedAt),
+  sql`${routines.eventTrigger}->>'kind' IS DISTINCT FROM 'followup_due'`
+)
+
 const id = z.string().min(1).max(100)
 const title = z.string().trim().min(1).max(120)
 const revision = z.coerce.number().int().positive()
@@ -73,8 +78,8 @@ export async function updatePage(owner: string, input: unknown) {
         const [routine] = await tx
           .select({ id: routines.id })
           .from(routines)
-          .where(and(eq(routines.id, data.routine), isNull(routines.deletedAt)))
-        if (!routine) throw new HttpError(409, "例程已移除，请重新选择")
+          .where(and(eq(routines.id, data.routine), pageRoutine))
+        if (!routine) throw new HttpError(409, "此计划不可手动运行，请重新选择")
       }
       await tx
         .update(projectPages)

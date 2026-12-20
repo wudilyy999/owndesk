@@ -11,6 +11,7 @@ import { routineEventGoal, ROUTINE_EVENT_LABEL } from "./routine-event-goal"
 import { openMailbox } from "./connections"
 import { mail, mailHeader, mailText, mailFiles } from "./mail-text"
 import { HttpError } from "@/lib/errors"
+import { redactSecrets } from "./redact-secrets"
 
 const eventSchema = z
   .object({ id: z.string().min(1).max(200), data: z.unknown() })
@@ -34,7 +35,8 @@ async function stageEvent(
   ownerId: string,
   eventId: string,
   data: unknown,
-  at: Date
+  at: Date,
+  startedAt = at
 ) {
   const [routine] = await tx
     .select()
@@ -70,7 +72,7 @@ async function stageEvent(
     planVersion: routine.planVersion,
     snapshot,
     dueAt: at,
-    startedAt: at,
+    startedAt,
   })
   return { runId, reused: false }
 }
@@ -197,6 +199,68 @@ export async function stageChangedRoutines(now = new Date()) {
     })
   }
   return triggered
+}
+
+// The user's due date travels with the follow-up, not the plan version. A
+// pause, edit or restart cannot repeat a run for the same entry and date.
+export async function stageFollowupRoutines(now = new Date()) {
+  return db.transaction(async (tx) => {
+    const { rows } = await tx.execute<{
+      id: string
+      entry: string
+      owner: string
+      due: string
+      deadline: Date
+      title: string
+      body: string
+      condition: string
+    }>(sql`
+      SELECT r.id,l.id AS entry,l.owner_id AS owner,l.due_date::text AS due,at.deadline,
+        l.title,l.body,r.watch_state->>'content' AS condition
+      FROM routines r JOIN library_entries l ON l.id=r.event_trigger->>'entryId'
+      JOIN owners o ON o.user_id=l.owner_id
+      CROSS JOIN LATERAL (SELECT (l.due_date+(r.event_trigger->>'time')::time) AT TIME ZONE r.time_zone AS deadline) at
+      WHERE r.enabled AND r.deleted_at IS NULL AND r.event_trigger->>'kind'='followup_due'
+        AND l.kind='followup' AND NOT l.done
+        AND (r.watch_state->>'content' <> 'open' OR NOT EXISTS (SELECT 1 FROM library_mail_watches w WHERE w.entry_id=l.id))
+        AND at.deadline<=${now.toISOString()}::timestamptz
+        AND NOT EXISTS (SELECT 1 FROM routine_runs rr
+          WHERE rr.request_key='routine:'||r.id||':event:followup:'||l.id||':'||l.due_date::text)
+      ORDER BY at.deadline,r.id FOR UPDATE OF r,l SKIP LOCKED`)
+    let staged = 0
+    for (const row of rows) {
+      const deadline = new Date(row.deadline)
+      if (row.condition !== "open") {
+        const verified = await tx.execute(sql`
+          SELECT 1 FROM library_mail_watches w JOIN app_connections a ON a.id=w.connection_id
+          WHERE w.entry_id=${row.entry} AND a.owner_id=${row.owner} AND w.completion=${row.condition}
+            AND a.enabled AND a.tokens_cipher IS NOT NULL AND a.revision=w.revision
+            AND w.last_error IS NULL AND w.last_checked>=${deadline.toISOString()}::timestamptz
+            AND w.next_check>${now.toISOString()}::timestamptz FOR SHARE OF w,a SKIP LOCKED`)
+        if (!verified.rowCount) continue
+      }
+      const run = await stageEvent(
+        tx,
+        row.id,
+        row.owner,
+        `followup:${row.entry}:${row.due}`,
+        {
+          kind: "followup_due",
+          entryId: row.entry,
+          due: row.due,
+          deadline: deadline.toISOString(),
+          condition: row.condition,
+          title: redactSecrets(row.title),
+          notes: redactSecrets(row.body),
+          source: "/library?entry=" + encodeURIComponent(row.entry),
+        },
+        deadline,
+        now
+      )
+      if (!run.reused) staged++
+    }
+    return staged
+  })
 }
 
 const historyPage = z.object({
